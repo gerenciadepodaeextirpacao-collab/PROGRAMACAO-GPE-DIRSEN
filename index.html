@@ -2981,7 +2981,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.11.30z30";
+const APP_VERSAO="2026.11.30z36";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -3193,11 +3193,13 @@ const relTem=r=>r&&(r.tipo==="O.S"||r.tipo==="PROCESSO")&&!r.ocorrencia;
 // relatório só é liberado (assinatura e download) quando o serviço é executado na totalidade;
 // se parte foi remarcada (parcial / não executado), ele sai na baixa que concluir o serviço, somando todas as etapas
 const relCadeia=r=>{ const L=[r]; let x=r, n=0; while(x&&x.remarcadaDe&&n++<30){ x=todosGlobal().find(y=>y.id===x.remarcadaDe); if(x) L.unshift(x); } return L; };
-const relLiberado=r=>relTem(r)&&(r.status==="SIM"||(r.status==="NÃO"&&!!r.jaExecutado))&&!!r.relat?.ass; // também o serviço que o fiscal achou já executado
+const morMot=m=>/^Morador (impediu|não autorizou)/i.test(m||"");
+const morDe=r=>{ if(!r||!relTem(r)||r.jaExecutado||r.proxData||r.outraEquipe) return false; const fx=r.osDia?.sv?.[r.id]?.fim?.exec; if(r.status==="NÃO") return !!r.termoResp||morMot(r.motivo); return (!r.status||r.status==="PROGRAMADO")&&fx?.sit==="NÃO"&&(!!r.termoResp||morMot(fx.motivo)); }; // proprietário/morador não autorizou (termo de responsabilidade)
+const relLiberado=r=>relTem(r)&&(r.status==="SIM"||(r.status==="NÃO"&&(!!r.jaExecutado||morDe(r))))&&!!r.relat?.ass; // também o serviço que o fiscal achou já executado
 // processo / O.S que o fiscal achou já executado: o relatório sai com 1 foto e o texto de quem executou (para a baixa no processo)
 let relJa=false;
-const relJaB=b=>!!b&&relTem(b)&&form?.mode==="baixa"&&form.st==="NÃO"&&(!!b.jaExecutado||(typeof MOT_JA!=="undefined"&&MOT_JA.includes($("#motivo")?.value)));
-const relSlots=()=>relJa?JA_SLOTS:REL_SLOTS; // executado na totalidade e assinado pelo supervisor
+const relJaB=b=>{ if(!(!!b&&relTem(b)&&form?.mode==="baixa"&&form.st==="NÃO")) return false; if(!!b.jaExecutado||(typeof MOT_JA!=="undefined"&&MOT_JA.includes($("#motivo")?.value))) return true; return (typeof MOT_MOR!=="undefined"&&$("#motivo")?.value===MOT_MOR&&!(typeof outraEq==="function"&&outraEq()))?"mor":false; };
+const relSlots=()=>relJa==="mor"?[]:relJa?JA_SLOTS:REL_SLOTS; // executado na totalidade e assinado pelo supervisor
 const ehFiscal=()=>sessao?.perfil==="fiscal";
 // fotos (antes, durante, depois) só são exigidas na O.S (Intranet) e no processo SEI; processo GED segue o mesmo fluxo, sem fotos
 const fotosPede=r=>!!r&&relTem(r)&&(r.tipo==="O.S"||(r.tipo==="PROCESSO"&&["SEI","INTRANET"].includes(r.procSist||"SEI"))); // SEI e Intranet: 3 fotos obrigatórias
@@ -3298,7 +3300,7 @@ function relSync(){ const b=form.base, ja=!ehFiscal()&&relJaB(b); const alvo=!(f
   if(alvo==="sub"){ relTipo=$("#s_tipo").value; if(!$("#rlProc").value.trim()) $("#rlProc").value=$("#s_processo").value.trim(); relIdUI(); }
   relAlvo=alvo; const rb=$("#relBloq"); if(rb&&alvo==="sub") rb.hidden=true; }
 const relQtd=r=>{ if(r.status==="NÃO") return {}; const T={}; relCadeia(r).forEach(x=>{ if(x.status==="SIM"||x.status==="PARCIAL") Object.entries(x.qtd||{}).forEach(([c,v])=>T[c]=Math.round(((T[c]||0)+(+v||0))*100)/100); }); return T; };
-const relExecTxt=r=>{ if(r.status==="NÃO") return ""; const ds=[...new Set(relCadeia(r).filter(x=>x.status==="SIM"||x.status==="PARCIAL").map(x=>x.dataExec||x.data))].sort(); return ds.length>1?ds.map(fmtD).join(", ")+" (concluído em "+ds.length+" etapas)":fmtD(r.dataExec||r.data); };
+const relExecTxt=r=>{ if(r.status==="NÃO") return morDe(r)?fmtD(r.dataExec||r.data):""; const ds=[...new Set(relCadeia(r).filter(x=>x.status==="SIM"||x.status==="PARCIAL").map(x=>x.dataExec||x.data))].sort(); return ds.length>1?ds.map(fmtD).join(", ")+" (concluído em "+ds.length+" etapas)":fmtD(r.dataExec||r.data); };
 const REL_SLOTS=[
   {k:"antes",t:"1 · ANTES: a árvore por completo, sem mostrar equipe nem servidor trabalhando",tipo:"foto",galeria:true,janelaH:24,curto:"ANTES",dica:"árvore inteira, sem equipe"},
   {k:"durante",t:"2 · DURANTE: as equipes e o maquinário executando o serviço",tipo:"foto",galeria:true,janelaH:24,curto:"DURANTE",dica:"equipe e máquinas trabalhando"},
@@ -3320,7 +3322,7 @@ const fotosRot=r=>!!r&&!relTem(r)&&!r.ocorrencia; // inclui serviço extra (sem 
 // serviço que o fiscal encontrou já feito: 1 foto do local
 const JA_SLOTS=[{k:"ja",t:"Foto do local mostrando que o serviço já estava feito",tipo:"foto",janelaH:24,curto:"JÁ FEITO",dica:"local com o serviço já feito"}];
 const jaDe=r=>r?.jaExecutado||r?.osDia?.sv?.[r?.id]?.fim?.exec?.ja||"";
-const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?ROT_SLOTS:[];
+const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?ROT_SLOTS:[];
 const fotosOk=r=>fotoObrig(r).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]);
 const relMatSup=sup=>{ const u=Object.values(acesso||{}).find(x=>x.perfil==="supervisor"&&x.ativo&&x.sup===sup); return u?String(u.matricula||"").replace(/^m/i,""):""; };
 function relCarregar(r){ let R=r.relat||null; if(!R){ const ant=relCadeia(r).slice(0,-1).reverse().find(x=>x.relat); R=ant?{...ant.relat,ass:null}:{}; } relMidia={...(R.midia||{})};
@@ -3329,7 +3331,8 @@ function relCarregar(r){ let R=r.relat||null; if(!R){ const ant=relCadeia(r).sli
   $("#rlParecer").value=R.parecer||r.parecer||""; $("#rlVist").value=R.vistoria||""; $("#rlSolic").value=R.solicitante||r.solicitante||""; $("#rlArv").value=R.arvore||""; $("#rlGalho").value=R.galho||"";
   $("#rlMat").value=R.matricula||relMatSup(r.supervisao);
   $("#rlSig").innerHTML=sigBlocoHtml("rS",r.supervisao).replace("Supervisor que entrega","Supervisor responsável pelo serviço");
-  const h=$("#rlFotos"); if(relJa){ h.innerHTML=midSecHtml(relMidia,true,JA_SLOTS,"Registro fotográfico – serviço já executado (1 foto)","O fiscal encontrou o serviço já feito. A foto do local vai para o relatório, com o texto de quem executou."); midLigar(h,relMidia,true,JA_SLOTS); return; }
+  const h=$("#rlFotos"); if(relJa==="mor"){ h.innerHTML=`<div class="ckgrp">📷 Registro fotográfico</div><p class="note" style="margin:0">O proprietário/morador <b>não autorizou</b> o serviço: o relatório sai <b>sem fotos</b>, informando a não autorização. Anexe ao processo junto com o <b>termo de responsabilidade</b>.</p>`; return; }
+  if(relJa){ h.innerHTML=midSecHtml(relMidia,true,JA_SLOTS,"Registro fotográfico – serviço já executado (1 foto)","O fiscal encontrou o serviço já feito. A foto do local vai para o relatório, com o texto de quem executou."); midLigar(h,relMidia,true,JA_SLOTS); return; }
   const RS=galAutOk(r)?REL_SLOTS.map(x=>({...x,galeria:true,janelaH:24*30})):REL_SLOTS; h.innerHTML=midSecHtml(relMidia,true,RS,"Registro fotográfico – 3 fotos obrigatórias",galAutOk(r)?`📷 Como <b>${isGerente()?"gerente":"supervisor"}</b>, você pode tirar na hora ou <b>anexar da galeria</b> do celular (até 30 dias). As 3 fotos vão para o relatório de resposta do processo.`:"Tire na hora pela câmera ou anexe a foto tirada no dia do serviço (antes de começar, durante e depois). As 3 fotos vão para o relatório."); midLigar(h,relMidia,true,RS); }
 let relTipo="";
 function relIdUI(){ const pr=relTipo==="PROCESSO"; { const o=$("#rlFotoOpc"); if(o) o.hidden=!(pr&&$("#rlSist").value==="GED"); } $("#rlSistW").hidden=!pr; $("#rlProcLbl").textContent=pr?($("#rlSist").value?`Nº do ${$("#rlSist").value} (obrigatório)`:"Nº do processo (obrigatório)"):"Nº da O.S (obrigatório)"; }
@@ -3356,8 +3359,10 @@ function wmCanvas(cv){ try{ if(!cv||cv.__wm||!WM_IMG.complete||!WM_IMG.naturalWi
 { const tb=HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob=function(cb,tipo,q){ if(tipo==="image/png") wmCanvas(this); return tb.call(this,cb,tipo,q); }; }
 function wmPdf(pdf){ try{ const n=pdf.internal.getNumberOfPages(), w=120, h=w*WM_RAZ; for(let i=1;i<=n;i++){ pdf.setPage(i); let gs=false; try{ pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({opacity:WM_OPA})); gs=true; }catch(e){} if(!gs) continue; pdf.addImage(LOGO_WM,"PNG",(210-w)/2,(297-h)/2,w,h,"gpewm","FAST"); pdf.restoreGraphicsState(); } }catch(e){} }
 const relAssTxt=a=>a&&a.em?`Documento assinado eletronicamente por ${a.nome}, ${a.cargo||"Supervisor"}, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${a.mat||"—"}) no sistema GPE Gestão – COMURG. Código verificador: ${a.cod||"—"}.`:"";
-function relDocHtml(r){ const R=r.relat||{}, q=relQtd(r), v=x=>x?esc(String(x)):"", jaR=r.status==="NÃO"&&!!r.jaExecutado;
-  const naoExec=jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`)
+const morTxt=r=>"Serviço não executado: o proprietário/morador não autorizou a execução.";
+const morObs=r=>`O proprietário/morador${r.termoResp?.morador?.nome?" ("+r.termoResp.morador.nome+")":""} não aceitou a execução do serviço, conforme Termo de Responsabilidade${r.termoResp?.num?" nº "+r.termoResp.num:""} assinado (anexo).`+(r.obs&&!/Morador não autorizou/i.test(r.obs)?" "+r.obs:"");
+function relDocHtml(r){ const R=r.relat||{}, q=relQtd(r), v=x=>x?esc(String(x)):"", jaR=r.status==="NÃO"&&!!r.jaExecutado, moR=r.status==="NÃO"&&morDe(r);
+  const naoExec=moR?morTxt(r):jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`)
     :r.status==="PARCIAL"?`Executado parcialmente. Faltou: ${qtdTxtPlano(r.qtdRemarcada||{})||"—"}. Motivo: ${r.motivo||"—"}${r.proxData?` · restante remarcado para ${fmtD(r.proxData)}`:""}`:"";
   const fot=REL_SLOTS.map(x=>{ const u=midUrl(R.midia?.[x.k]); return `<td class="ft">${u?`<img src="${esc(u)}" alt="">`:""}</td>`; }).join("");
   return `<div class="rel"><style>
@@ -3407,13 +3412,13 @@ function relDocHtml(r){ const R=r.relat||{}, q=relQtd(r), v=x=>x?esc(String(x)):
      const n=1+Math.max(1,L.length)+(O.length?1+O.length:0);
      return `<tr><td class="k" rowspan="${n}">DISCRIMINAÇÃO DO SERVIÇO EXECUTADO:</td><td class="h c">ITENS DO CONTRATO</td><td class="h rq">Quant.</td></tr>`+linhas; })()}
    <tr><td class="k">Serviços não executados: (descreva o motivo)</td><td colspan="2">${esc(naoExec)}</td></tr>
-   <tr><td class="k">Observação:</td><td colspan="2">${esc(r.obs||"")}</td></tr>
+   <tr><td class="k">Observação:</td><td colspan="2">${esc(moR?morObs(r):(r.obs||""))}</td></tr>
    <tr><td class="k" rowspan="4">Assinatura do Supervisor Responsável Pelo Serviço:</td><td colspan="2"><b>Nome:</b> ${esc(R.ass?.nome||nomeSupDe(r.supervisao)||"")}</td></tr>
    <tr><td colspan="2"><b>Matrícula:</b> ${v(R.matricula)}</td></tr>
    <tr><td colspan="2"><b>Data da Vistoria:</b> ${R.vistoria?fmtD(R.vistoria):""}</td></tr>
-   <tr><td colspan="2"><b>Data da Execução do Serviço:</b> ${relExecTxt(r)}</td></tr></table>
+   <tr><td colspan="2"><b>${moR?"Data do Atendimento:":"Data da Execução do Serviço:"}</b> ${relExecTxt(r)}</td></tr></table>
   <p class="ftit">REGISTRO FOTOGRÁFICO</p>
-  ${jaR?(()=>{ const u=midUrl(R.midia?.ja); return `<table><tr><td class="h">LOCAL DO SERVIÇO – SERVIÇO JÁ EXECUTADO</td></tr><tr><td class="ft" style="height:240px;width:100%">${u?`<img src="${esc(u)}" alt="" style="max-height:230px">`:""}</td></tr></table>`; })():`<table><tr><td class="h">ANTES</td><td class="h">DURANTE</td><td class="h">DEPOIS</td></tr><tr>${fot}</tr></table>`}
+  ${moR?`<table><tr><td class="h">LOCAL DO SERVIÇO</td></tr><tr><td style="height:90px;text-align:center;vertical-align:middle;font-weight:700">SERVIÇO NÃO EXECUTADO – O PROPRIETÁRIO/MORADOR NÃO AUTORIZOU.<br>VER TERMO DE RESPONSABILIDADE ANEXO.</td></tr></table>`:jaR?(()=>{ const u=midUrl(R.midia?.ja); return `<table><tr><td class="h">LOCAL DO SERVIÇO – SERVIÇO JÁ EXECUTADO</td></tr><tr><td class="ft" style="height:240px;width:100%">${u?`<img src="${esc(u)}" alt="" style="max-height:230px">`:""}</td></tr></table>`; })():`<table><tr><td class="h">ANTES</td><td class="h">DURANTE</td><td class="h">DEPOIS</td></tr><tr>${fot}</tr></table>`}
   ${R.ass?.em?`<div class="esig"><div class="i">${SELO_PNG?`<img src="${SELO_PNG}" alt="">`:SELO}</div><p>${esc(relAssTxt(R.ass))}</p></div>`:`<p style="text-align:center;font-size:11px;color:#9b1f18;margin:26px 0 0">Relatório ainda sem assinatura eletrônica do supervisor.</p>`}
   <div class="ass" style="margin-top:${R.ass?.em?"10px":"40px"}">${R.ass?.em?esc(R.ass.nome)+"<br>":""}ASSINATURA DO RESPONSÁVEL</div></div>`; }
 async function relPdf(r,btn){ await Promise.all([...REL_SLOTS,...JA_SLOTS].map(x=>midCarregar(r.relat?.midia?.[x.k])));
@@ -3439,19 +3444,20 @@ async function relDocx(r,btn){
   if(!downloads){ toast("Download não disponível aqui."); return; }
   const t0=btn.textContent; btn.disabled=true; btn.textContent="Gerando Word…";
   try{ await loadJSZip(); const R=r.relat||{}, q=relQtd(r);
-    await Promise.all([...REL_SLOTS,...JA_SLOTS].map(x=>midCarregar(R.midia?.[x.k]))); const jaR=r.status==="NÃO"&&!!r.jaExecutado;
+    await Promise.all([...REL_SLOTS,...JA_SLOTS].map(x=>midCarregar(R.midia?.[x.k]))); const jaR=r.status==="NÃO"&&!!r.jaExecutado, moR=r.status==="NÃO"&&morDe(r);
     const bin=Uint8Array.from(atob(REL_DOCX_B64),c=>c.charCodeAt(0)); const zip=await JSZip.loadAsync(bin);
     let x=await zip.file("word/document.xml").async("string"), rels=await zip.file("word/_rels/document.xml.rels").async("string");
-    const naoExec=jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`):r.status==="PARCIAL"?`Executado parcialmente. Faltou: ${qtdTxtPlano(r.qtdRemarcada||{})||"—"}. Motivo: ${r.motivo||"—"}${r.proxData?` · restante remarcado para ${fmtD(r.proxData)}`:""}`:"";
+    const naoExec=moR?morTxt(r):jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`):r.status==="PARCIAL"?`Executado parcialmente. Faltou: ${qtdTxtPlano(r.qtdRemarcada||{})||"—"}. Motivo: ${r.motivo||"—"}${r.proxData?` · restante remarcado para ${fmtD(r.proxData)}`:""}`:"";
     const V={PROCLBL:relId(r).lbl,PROC:relId(r).num+"   ·   PED Nº: "+(relId(r).ped||"—"),PARECER:relId(r).par,EQUIPE:relEquipe(r),SOLIC:R.solicitante||r.solicitante||"",LOCAL:[r.bairro,r.logradouro].filter(Boolean).join(" — "),
-      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:r.obs||"",FISCAL:r.fiscal||"",SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:R.matricula||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
+      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:moR?morObs(r):(r.obs||""),FISCAL:r.fiscal||"",SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:R.matricula||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
     ITENS.forEach((it,i)=>V["Q"+(i+1)]=+q[it.c]?String(q[it.c]).replace(".",","):"");
     // Word também só com os itens que tiveram quantidade (poupa espaço)
     { const vaz=k=>{ const t=String(V[k]||"").trim(); return !t||t==="0"; };
       x=x.replace(/<w:tr[ >][\s\S]*?<\/w:tr>/g,tr=>{ const m=tr.match(/\{\{(Q\d|ARV|GALHO)\}\}/); if(m&&vaz(m[1])) return "";
         if(vaz("ARV")&&vaz("GALHO")&&/^\s*OUTROS\s*Quant\.?\s*$/.test(tr.replace(/<[^>]+>/g,""))) return ""; return tr; }); }
+    if(moR){ x=x.replace("Data da Execução do Serviço: ","Data do Atendimento: "); x=x.replace(/<w:t>ANTES<\/w:t>/,"<w:t></w:t>").replace(/<w:t>DURANTE<\/w:t>/,"<w:t>PROPRIETÁRIO NÃO AUTORIZOU – VER TERMO ANEXO</w:t>").replace(/<w:t>DEPOIS<\/w:t>/,"<w:t></w:t>"); }
     if(jaR){ x=x.replace(/<w:t>ANTES<\/w:t>/,"<w:t></w:t>").replace(/<w:t>DURANTE<\/w:t>/,"<w:t>SERVIÇO JÁ EXECUTADO</w:t>").replace(/<w:t>DEPOIS<\/w:t>/,"<w:t></w:t>"); }
-    for(let i=0;i<REL_SLOTS.length;i++){ const k="FOTO"+(i+1), f=await relFotoJpg(midUrl(jaR?(i===1?R.midia?.ja:null):R.midia?.[REL_SLOTS[i].k])); let run="";
+    for(let i=0;i<REL_SLOTS.length;i++){ const k="FOTO"+(i+1), f=await relFotoJpg(midUrl(moR?null:jaR?(i===1?R.midia?.ja:null):R.midia?.[REL_SLOTS[i].k])); let run="";
       if(f){ const id="rIdGpeF"+(i+1), nm=`media/gpe_foto${i+1}.jpg`; zip.file("word/"+nm,f.buf); rels=rels.replace("</Relationships>",`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${nm}"/></Relationships>`);
         const MW=1950000, MH=1350000, k2=Math.min(MW/f.w,MH/f.h), cx=Math.round(f.w*k2), cy=Math.round(f.h*k2);
         run=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${900+i}" name="Foto ${i+1}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${900+i}" name="foto${i+1}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; }
@@ -3763,21 +3769,21 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-pxdir]");
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-pxoff]"); if(!b) return; window._pxOff=+b.dataset.pxoff||0; renderProxSem(); });
 $("#data").onchange=dataUI;
 function lerMotivo(){ const v=$("#motivo").value; return v==="Outro" ? $("#motivoTxt").value.trim() : v; }
-function setMotivo(m){ const opts=[...$("#motivo").options].map(o=>o.value); if(!m){$("#motivo").value="";$("#motivoTxt").value=""} else if(opts.includes(m)&&m!=="Outro"){$("#motivo").value=m;$("#motivoTxt").value=""} else {$("#motivo").value="Outro";$("#motivoTxt").value=m==="Outro"?"":m} motivoUI(); }
+function setMotivo(m){ const opts=[...$("#motivo").options].map(o=>o.value); if(morMot(m)&&opts.includes(MOT_MOR)) m=MOT_MOR; if(!m){$("#motivo").value="";$("#motivoTxt").value=""} else if(opts.includes(m)&&m!=="Outro"){$("#motivo").value=m;$("#motivoTxt").value=""} else {$("#motivo").value="Outro";$("#motivoTxt").value=m==="Outro"?"":m} motivoUI(); }
 const MOT_OUTRA="Executado por outra equipe";
 const outraEq=()=>form.mode==="baixa"&&form.st==="NÃO"&&$("#motivo").value===MOT_OUTRA;
 // morador impediu: não remarca (não pede nova data)
 const MOT_MOR="Morador impediu", MOT_JA=["Já executado antes por outra equipe da COMURG","Executado por terceiro (não identificamos o executor)"];
-const semRemarcar=()=>form.mode==="baixa"&&(form.st==="NÃO"||form.st==="PARCIAL")&&($("#motivo").value===MOT_MOR||MOT_JA.includes($("#motivo").value));
+const semRemarcar=()=>form.mode==="baixa"&&(form.st==="NÃO"||form.st==="PARCIAL")&&(($("#motivo").value===MOT_MOR)||MOT_JA.includes($("#motivo").value));
 const remTxt=(r,pre)=>r.proxData?(pre||"remarcado p/ ")+fmtD(r.proxData):"não remarcado";
 const outraTxt=r=>{ const o=r.outraEquipe; if(!o) return ""; return `Executado por outra equipe: ${[o.sup==="OUTRA"?(o.outro||"outra equipe"):o.sup,o.equipe].filter(Boolean).join(" · ")}${o.data?" em "+fmtD(o.data):""}`; };
 function motivoUI(){ $("#motivoTxtW").hidden = $("#motivo").value!=="Outro";
   try{ relSync(); }catch(e){}
-  const oe=outraEq(), sr=semRemarcar(), pd=$("#proxData").closest("label"); if(pd){ pd.hidden=oe||sr; pd.parentElement.style.gridTemplateColumns=oe||sr?"1fr":""; } $("#remDica").hidden=oe||sr; if(sr) $("#proxData").value=""; $("#outraBox").hidden=!oe;
+  const oe=outraEq(), sr=semRemarcar(), mo=form.mode==="baixa"&&(form.st==="NÃO"||form.st==="PARCIAL")&&$("#motivo").value===MOT_MOR, esc2=oe||(sr&&!mo), pd=$("#proxData").closest("label"); const pdOff=esc2||mo; if(pd){ pd.hidden=pdOff; pd.parentElement.style.gridTemplateColumns=pdOff?"1fr":""; const tx=pd.firstChild; if(tx&&tx.nodeType===3) tx.nodeValue="Remarcar para"; } $("#remDica").hidden=pdOff; if(sr) $("#proxData").value=""; $("#outraBox").hidden=!oe;
   if(oe){ const sel=$("#oeSup"), cur=sel.value; sel.innerHTML=`<option value="">Selecione…</option>${SUPS_ALL.filter(x=>x.id!==form.base?.supervisao).map(x=>`<option value="${esc(x.id)}">${esc(x.id)}</option>`).join("")}<option value="OUTRA">Outra (digitar)</option>`; sel.value=cur; }
   $("#oeOutroW").hidden=!(oe&&$("#oeSup").value==="OUTRA");
   const rb=$("#relBloq"); if(rb&&oe) rb.hidden=true;
-  if(sr){ const ja=MOT_JA.includes($("#motivo").value), q=ja?"O serviço já estava feito":"Morador impediu"; $("#naoNote").innerHTML = form.st==="PARCIAL" ? q+": o que faltou <b>não é remarcado</b>." : q+": o serviço <b>não é remarcado</b>. Abaixo, registre o <b>outro serviço que a equipe fez no dia</b>."; }
+  if(sr){ const ja=MOT_JA.includes($("#motivo").value), q=ja?"O serviço já estava feito":"Morador impediu"; $("#naoNote").innerHTML = form.st==="PARCIAL" ? q+": o que faltou <b>não é remarcado</b>"+"." : ja ? q+": o serviço <b>não é remarcado</b>. Abaixo, registre o <b>outro serviço que a equipe fez no dia</b>." : "Proprietário/morador não autorizou (termo de responsabilidade): o serviço é <b>finalizado sem execução</b> – não é remarcado e não precisa de fotos. Sai o <b>relatório de serviço</b> (com os dados do processo e, na observação, que o morador não aceitou a execução) para anexar ao processo junto com o <b>termo de responsabilidade</b>. Abaixo, registre o <b>outro serviço que a equipe fez no dia</b>."; }
   else if(form.mode==="baixa"&&form.st==="NÃO") $("#naoNote").innerHTML = oe ? "Outra equipe já executou: o serviço programado <b>não é remarcado</b>. Abaixo, registre o <b>outro serviço que a equipe fez no dia</b> – se for O.S ou processo, o relatório de serviço sai para ele." : "O serviço programado será <b>remarcado</b> para a nova data. Abaixo, registre o <b>outro serviço que a equipe fez no dia</b>."; }
 $("#oeSup").onchange=()=>motivoUI();
 $("#motivo").onchange=()=>{ motivoUI(); if($("#motivo").value==="Outro") $("#motivoTxt").focus(); };
@@ -4251,7 +4257,7 @@ $("#form").addEventListener("submit", async ev=>{
       const relFaz=relTem(base)&&!ehFiscal()&&(form.st==="SIM"||relJaB(base));
       if(relFaz) e.push(...relIdErros());
       if(relFaz){ if([...document.querySelectorAll("#rlFotos .midst")].some(x=>/enviando/.test(x.textContent))) e.push("espere terminar o envio das fotos do relatório");
-        else if(relJa){ if(!relMidia.ja) e.push("anexe a foto do local (serviço já executado) para o relatório"); }
+        else if(relJa){ if(relJa!=="mor"&&!relMidia.ja) e.push("anexe a foto do local (serviço já executado) para o relatório"); }
         else if(fotosPede({...base,procSist:$("#rlSist").value||base.procSist})){ const f=REL_SLOTS.filter(x=>!relMidia[x.k]).map(x=>x.k); if(f.length) e.push("anexe as fotos do relatório que faltam: "+f.join(", ")+" (antes de começar, durante e depois do serviço)"); }
         body.relat=relLer();
         try{ const ff0=body.fotosFiscal||base.fotosFiscal||{}, md=body.relat?.midia||{}, nov=REL_SLOTS.filter(x=>md[x.k]&&md[x.k]!==ff0[x.k]); if(nov.length){ const geo={...(ff0.geo||{})}; nov.forEach(x=>{ if(!ff0[x.k]||!geo[x.k]) geo[x.k]={sem:true,galeria:true,em:now}; }); const f2={...ff0}; nov.forEach(x=>f2[x.k]=md[x.k]); body.fotosFiscal={...f2,geo,por:ff0.por||(sessao.nome||"")+" (supervisor, na baixa)",uid:ff0.uid||sessao.id,em:ff0.em||now}; } }catch(x){}
@@ -4276,7 +4282,7 @@ $("#form").addEventListener("submit", async ev=>{
       body.motivo=MOT_OUTRA; body.outraEquipe={sup:os, outro:os==="OUTRA"?oo:"", equipe:$("#oeEq").value, data:od}; }
     if(m==="baixa" && form.st==="PARCIAL"){ const pv=prevQ(base); remQ={}; ITENS.forEach(i=>{const d=Math.round(((+pv[i.c]||0)-(+q[i.c]||0))*100)/100; if(d>0) remQ[i.c]=d}); if(!Object.keys(remQ).length) remQ=null; }
     body.proxData=""; if(!body.outraEquipe) body.motivo=""; body.substituto=null; body.semSubstituto=false; body.semRemarcar=false;
-    if(semRemarcar()){ body.motivo=$("#motivo").value; body.semRemarcar=true; if(MOT_JA.includes(body.motivo)&&!body.jaExecutado) body.jaExecutado=body.motivo===MOT_JA[0]?"comurg":"outro"; if(!MOT_JA.includes(body.motivo)){ delete body.jaExecutado; } body.qtdRemarcada=form.st==="PARCIAL"?remQ:null; remQ=null; }
+    if(semRemarcar()){ body.motivo=$("#motivo").value; if(body.motivo===MOT_MOR&&base?.termoResp) body.motivo="Morador não autorizou (termo de responsabilidade assinado)"; body.semRemarcar=true; if(MOT_JA.includes(body.motivo)&&!body.jaExecutado) body.jaExecutado=body.motivo===MOT_JA[0]?"comurg":"outro"; if(!MOT_JA.includes(body.motivo)){ delete body.jaExecutado; } body.qtdRemarcada=form.st==="PARCIAL"?remQ:null; remQ=null; }
     if(m==="baixa" && form.st==="NÃO"){
       const sem=$("#semSub").checked;
       let sub=null;
@@ -4379,7 +4385,7 @@ $("#form").addEventListener("submit", async ev=>{
   else if(m==="ocorr") toast(body.ocorrencia.impacto?.houve?"Atendimento registrado. "+body.ocorrencia.impacto.servicos.length+" serviço(s) da programação marcado(s) como afetado(s): dê a baixa deles na aba Serviços em abertas.":body.ocorrencia.impacto?.pend?"Atendimento registrado. O supervisor da turma vai confirmar se afetou a programação do dia.":"Atendimento registrado.",6000);
   else if(m==="prog"&&body?.status==="VALIDAR") toast("Serviço fora de programação salvo. Ele vai para o gerente ou coordenador validar: só depois da validação entra na programação e na baixa.",7000);
   else toast(m==="prog" ? (base?"Programação corrigida.":extraMulti?`Programado em ${extraMulti.length+1} dias: de ${fmtD(body.data)} a ${fmtD(extraMulti[extraMulti.length-1].body.data)}.`:"Programado para "+fmtD(body.data)+".") : body.proxData ? (form.st==="PARCIAL"?"Baixa salva. O que faltou foi remarcado para ":"Baixa salva. Remarcado para ")+fmtD(body.proxData)+"." : "Baixa salva.");
-  if(m==="baixa"&&relTem(base)&&(body?.status==="SIM"||body?.jaExecutado)&&body?.relat?.ass&&downloads&&res!=="perm"&&res!=="quota") setTimeout(()=>relOferecer(id),400);
+  if(m==="baixa"&&relTem(base)&&(body?.status==="SIM"||body?.jaExecutado||(body?.status==="NÃO"&&morDe({...base,...body})))&&body?.relat?.ass&&downloads&&res!=="perm"&&res!=="quota") setTimeout(()=>relOferecer(id),400);
   else if(m==="baixa"&&body?.substituto?.relat?.ass&&downloads&&res!=="perm"&&res!=="quota") setTimeout(()=>relOferecer(id+"~s"),400);
   if(m==="prog"){ const av=avisoContrato(id,body); if(av) setTimeout(()=>toast(av,7000),3100); }
   if(m==="prog"&&!base&&body?.extra&&res!=="perm"&&res!=="quota"&&body.supervisao&&body.data===diaOS(body.supervisao)&&osPodeIniciar(body.supervisao)) setTimeout(()=>extraOsOferecer(id,body.supervisao,body.equipe||""),500);
@@ -8272,7 +8278,7 @@ function detalhe(r, abrirAdiar=false, soVer=false){
     ${hist.length?`<div class="hist"><b style="color:var(--ink)">Histórico de remarcações</b>${hist.map(h=>`<span>${fmtD(h.de)} → ${fmtD(h.para)} · ${esc(h.motivo||"")}</span>`).join("")}</div>`:""}
     ${r.dupCiente?`<p class="note" style="margin:6px 0 0;color:var(--warn)">⚠ Programado mesmo com outra programação no mesmo endereço${r.dupCiente.por?" – ciente: <b>"+esc(r.dupCiente.por)+"</b>":""}${r.dupCiente.em?" em "+fmtHora(r.dupCiente.em):""}.</p>`:""}
     ${(r.log||[]).length?`<div class="hist"><b style="color:var(--ink)">Histórico de alterações</b><div class="logl">${r.log.slice().reverse().map(l=>`<span>${new Date(l.em).toLocaleDateString("pt-BR")} ${new Date(l.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · <b>${esc(l.por)}</b> · ${esc(l.acao)}</span>`).join("")}</div></div>`:""}
-    ${(!isProg(r)&&relTem(r)&&r.status==="SIM"&&!r.relat?.ass)?`<p class="note" style="margin:4px 0 0">🔒 Relatório de serviço: aguardando a <b>assinatura do supervisor</b>${ehFiscal()?"":" – toque em Corrigir baixa, confira os dados e as fotos e assine"}.</p>`:""}${(!isProg(r)&&relTem(r)&&r.status!=="SIM"&&!r.outraEquipe)?`<p class="note" style="margin:4px 0 0">🔒 Relatório de serviço: liberado só quando o serviço for executado na totalidade${r.remarcadaPara?(()=>{const nx=todosGlobal().find(x=>x.id===r.remarcadaPara);return nx?` – o restante está programado para ${fmtD(nx.data)}${nx.status==="SIM"?" (já concluído: o relatório está nessa baixa)":""}`:"";})():""}.</p>`:""}${(!isProg(r)&&relLiberado(r)&&downloads)?`<div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}">📝 Relatório (Word)</button></div>`:""}${(relSubTemRec(r)&&downloads)?`<p class="note" style="margin:6px 0 0">Relatório do serviço feito no lugar: <b>${esc(r.substituto.tipo)} ${esc(r.substituto.processo||"")}</b> · ${esc(r.substituto.bairro||"")}</p><div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}~s">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}~s">📝 Relatório (Word)</button></div>`:""}
+    ${(!isProg(r)&&relTem(r)&&r.status==="SIM"&&!r.relat?.ass)?`<p class="note" style="margin:4px 0 0">🔒 Relatório de serviço: aguardando a <b>assinatura do supervisor</b>${ehFiscal()?"":" – toque em Corrigir baixa, confira os dados e as fotos e assine"}.</p>`:""}${(morDe(r)&&!r.relat?.ass)?`<p class="note" style="margin:4px 0 0">📄 Relatório de serviço: o proprietário/morador <b>não autorizou</b> – ${ehFiscal()?"o supervisor dá a baixa e assina o relatório":"toque em "+(isProg(r)?"Dar baixa":"Corrigir baixa")+", deixe <b>Não executado · Morador impediu</b> (sem data) e assine"}. Não precisa de fotos. Anexe ao processo o <b>relatório</b> + o <b>termo de responsabilidade</b>.</p>`:""}${(morDe(r)&&r.termoResp&&downloads)?`<div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-termopdf="${esc(r.id)}">📜 Termo de responsabilidade (PDF)</button></div>`:""}${(!isProg(r)&&relTem(r)&&r.status!=="SIM"&&!r.outraEquipe&&!morDe(r)&&!r.jaExecutado)?`<p class="note" style="margin:4px 0 0">🔒 Relatório de serviço: liberado só quando o serviço for executado na totalidade${r.remarcadaPara?(()=>{const nx=todosGlobal().find(x=>x.id===r.remarcadaPara);return nx?` – o restante está programado para ${fmtD(nx.data)}${nx.status==="SIM"?" (já concluído: o relatório está nessa baixa)":""}`:"";})():""}.</p>`:""}${(!isProg(r)&&relLiberado(r)&&downloads)?`<div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}">📝 Relatório (Word)</button></div>`:""}${(relSubTemRec(r)&&downloads)?`<p class="note" style="margin:6px 0 0">Relatório do serviço feito no lugar: <b>${esc(r.substituto.tipo)} ${esc(r.substituto.processo||"")}</b> · ${esc(r.substituto.bairro||"")}</p><div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}~s">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}~s">📝 Relatório (Word)</button></div>`:""}
     ${detOsHtml(r)}
     ${fotosFisHtml(r)}
     ${galAutHtml(r)}
