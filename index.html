@@ -2986,7 +2986,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.01w";
+const APP_VERSAO="2026.12.01z1";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4192,6 +4192,7 @@ $("#form").addEventListener("submit", async ev=>{
     if(ehExtra()){ if(!$("#extraOrigem").value) e.push("serviço extra: informe quem enviou / determinou"); else if($("#extraOrigem").value==="Outro"&&!$("#extraOutro").value.trim()) e.push("serviço extra: digite quem enviou");
       if(!$("#extraJustSel").value) e.push("serviço extra: escolha a justificativa"); else if($("#extraJustSel").value==="Outra"&&$("#extraJust").value.trim().length<10) e.push("serviço extra: escreva a justificativa (mínimo 10 letras)"); if(common.data&&common.data<hoje()) e.push("serviço extra: a data não pode ser antes de hoje"); }
     // gerente / administrador corrigindo uma programação já lançada pode pôr qualquer data (conserta data lançada por engano)
+    if(m==="prog"&&TIPOS_180.has(form.tipo)){ try{ areaLer(); }catch(x){} if(!areaLista($("#areaId").value||"").length) e.push("informe o ID da área no URBANTRIM (obrigatório para praça, entre-pista e área pública)"); }
     if(m==="prog"&&!ehExtra()&&common.data&&(!base||base.data!==common.data)&&!(base&&isGerente())){ const P=proxSemInfo(); if(common.data<P.ini) e.push(`a programação é sempre para a próxima semana: escolha uma data a partir de ${diaDe(P.ini)} ${fmtD(P.ini)} (${P.sem}ª semana). Não é permitido programar para a semana atual nem para datas passadas`); }
     if(m==="prog"&&common.supervisao&&common.data&&escCfg(common.supervisao)&&!trabalha(common.supervisao,common.data)) e.push(`${diaDe(common.data)} ${fmtDs(common.data)} é folga da ${common.supervisao} pela escala de trabalho – programe num dia de trabalho`);
     if(m==="prog" ? errDataProg(common.data) : errDataExec(common.data)) e.push(m==="prog"?"informe uma data programada válida":"a data da execução não pode ser futura nem ter ano errado");
@@ -7422,9 +7423,9 @@ async function supaFoto(id){
 async function dbUpdate(ref,parte){ if(typeof ref.update==="function") return ref.update(parte);
   const atual=(await ref.get()).data()||{}; const mesclar=(a,b)=>{ const o={...a}; for(const [k,v] of Object.entries(b)) o[k]=(v&&typeof v==="object"&&!Array.isArray(v)&&a&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))?mesclar(a[k],v):v; return o; };
   return ref.set(mesclar(atual,parte)); }
-const midUrl=m=>!m?"":m.id?(window.GPE_NETLIFY?(midCache["a:"+m.id]||SUPA_MIDIA+m.id):"/_blob/"+m.id):(midCache[m.db]||"");
+const midUrl=m=>!m?"":m.id?(window.GPE_NETLIFY?(midCache["a:"+m.id]||(typeof gdFid==="function"&&gdFid(m.id)?gdThumb(gdFid(m.id)):SUPA_MIDIA+m.id)):"/_blob/"+m.id):(midCache[m.db]||"");
 async function midCarregar(m){
-  if(m?.id&&window.GPE_NETLIFY){ if(midCache["a:"+m.id]) return; try{ midCache["a:"+m.id]=await supaFoto(m.id); delete midErroTxt[m.id]; }catch(e){ midErroTxt[m.id]=String(e?.message||e||"erro"); console.error("foto",m.id,e); } return; }
+  if(m?.id&&window.GPE_NETLIFY){ if(midCache["a:"+m.id]) return; try{ midCache["a:"+m.id]=(typeof gdFid==="function"&&gdFid(m.id))?await gdFoto(m.id):await supaFoto(m.id); delete midErroTxt[m.id]; }catch(e){ midErroTxt[m.id]=String(e?.message||e||"erro"); console.error("foto",m.id,e); } return; }
   if(!m?.db||midCache[m.db]||!db) return; try{ const s=await db.collection(MID_COL).doc(m.db).get(); if(s.exists) midCache[m.db]=s.data().img||""; }catch(e){} }
 function imgReduzir(file,lado,q){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
   im.onload=()=>{ const k=Math.min(1,lado/Math.max(im.naturalWidth,im.naturalHeight)); const cv=document.createElement("canvas"); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k);
@@ -11391,6 +11392,93 @@ grant execute on function public.gpe_uso() to anon, authenticated;`;
 const USO_LIM={banco:8*1024**3, midia:100*1024**3}; // plano Pro do Supabase: 8 GB de banco por projeto e 100 GB de arquivos
 const USO_NOME={lancamentos:"Programação, O.S e baixas dos serviços",assinaturas:"Assinaturas, O.S do dia, triturador, escalas e configurações",manutencao:"Manutenção dos equipamentos",checklist:"Checklist dos equipamentos",vistoria:"Vistoria de processos",orcamentos:"Orçamentos",chkmidia:"Registros de fotos/vídeos do checklist",horimetro:"Horímetro",cfg:"Acessos e configurações do app"};
 const usoNome=c=>/^proc\d+$/.test(c)?"Controle de processos ("+c+")":USO_NOME[c]||c;
+// ---------- ☁️ Backup das fotos e vídeos no Google Drive (gerente) ----------
+// As fotos/vídeos antigos são copiados para uma pasta do Drive da gerência (link público de leitura), o app guarda o mapa
+// (id da foto → arquivo do Drive) na coleção "gdrive" e apaga a cópia do Supabase. Quando alguém abre a foto, o app puxa do Drive.
+let GD_MAP={};
+const gdCfg=()=>(assins||{}).gdcfg||{};
+const gdFid=id=>GD_MAP[id]||"";
+const gdThumb=fid=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(fid)+"&sz=w1600";
+async function gdFoto(id){ const fid=gdFid(id), key=gdCfg().apiKey; if(!fid) throw new Error("sem drive");
+  const CK="gpe-fotos-v1", chave="gd:"+fid; let cx=null;
+  try{ if(window.caches){ cx=await caches.open(CK); const hit=await cx.match("https://gd.local/"+fid); if(hit){ const b=await hit.blob(); if(b.size) return URL.createObjectURL(b); } } }catch(e){}
+  let b=null;
+  if(key){ try{ const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(fid)+"?alt=media&key="+encodeURIComponent(key)); if(r.ok) b=await r.blob(); }catch(e){} }
+  if(!b||!b.size) return gdThumb(fid);
+  try{ if(cx) cx.put("https://gd.local/"+fid,new Response(b,{headers:{"Content-Type":b.type||"image/jpeg"}})).catch(()=>{}); }catch(e){}
+  void chave; return URL.createObjectURL(b); }
+// --- Google (login da gerência só para enviar) ---
+let GD_TOK=null, GD_TOK_ATE=0;
+function gdCarregaGis(){ return new Promise((ok,f)=>{ if(window.google?.accounts?.oauth2) return ok(); const s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.onload=()=>ok(); s.onerror=()=>f(new Error("Não carregou o login do Google")); document.head.appendChild(s); }); }
+async function gdToken(forcar){ if(!forcar&&GD_TOK&&Date.now()<GD_TOK_ATE-60000) return GD_TOK; const cid=gdCfg().clientId; if(!cid) throw new Error("Falta o ID do cliente OAuth do Google");
+  await gdCarregaGis(); return new Promise((ok,f)=>{ const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:gdCfg().pastaPropria?"https://www.googleapis.com/auth/drive":"https://www.googleapis.com/auth/drive.file",callback:r=>{ if(r&&r.access_token){ GD_TOK=r.access_token; GD_TOK_ATE=Date.now()+(+r.expires_in||3600)*1000; ok(GD_TOK); } else f(new Error(r?.error||"login cancelado")); },error_callback:e=>f(new Error(e?.message||e?.type||"login cancelado"))}); tc.requestAccessToken({prompt:GD_TOK?"":"consent"}); }); }
+async function gdApi(url,opt){ const t=await gdToken(); const r=await fetch(url,{...(opt||{}),headers:{...((opt||{}).headers||{}),Authorization:"Bearer "+t}}); if(r.status===401){ GD_TOK=null; const t2=await gdToken(true); return fetch(url,{...(opt||{}),headers:{...((opt||{}).headers||{}),Authorization:"Bearer "+t2}}); } return r; }
+async function gdCfgSalva(p){ const doc={...gdCfg(),...p,em:new Date().toISOString(),por:sessao?.nome||""}; await db.collection(ASS_COL).doc("gdcfg").set(doc); assins.gdcfg=doc; return doc; }
+async function gdPasta(){ const c=gdCfg();
+  if(c.folderId&&c.pastaPropria&&!c.permOk){ // pasta escolhida pela gerência: libera o link de leitura (para o app mostrar as fotos a todos)
+    const p=await gdApi("https://www.googleapis.com/drive/v3/files/"+c.folderId+"/permissions?supportsAllDrives=true",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+    if(!p.ok) throw new Error("Drive: não consegui acessar a pasta escolhida ("+p.status+"). Confira o link da pasta e se você entrou com a conta dona dela."); await gdCfgSalva({permOk:true}); return c.folderId; }
+  if(c.folderId) return c.folderId;
+  const r=await gdApi("https://www.googleapis.com/drive/v3/files?fields=id,webViewLink",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"GPE Gestão – Backup de fotos e vídeos",mimeType:"application/vnd.google-apps.folder"})});
+  if(!r.ok) throw new Error("Drive: não criou a pasta ("+r.status+")"); const j=await r.json();
+  const p=await gdApi("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  if(!p.ok) throw new Error("Drive: não liberou o link da pasta ("+p.status+")");
+  await gdCfgSalva({folderId:j.id,folderUrl:j.webViewLink||""}); return j.id; }
+async function gdEnvia(blob,nome,pasta){ const meta={name:nome,parents:[pasta]}, fd=new FormData(); fd.append("metadata",new Blob([JSON.stringify(meta)],{type:"application/json"})); fd.append("file",blob,nome);
+  const r=await gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",body:fd}); if(!r.ok) throw new Error("Drive: envio falhou ("+r.status+")"); return (await r.json()).id; }
+// --- Supabase (bucket "midia") ---
+const gdSupaH=()=>({apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY});
+async function gdListar(){ const out=[]; for(let off=0;;off+=1000){ const r=await fetch(SUPA_URL+"/storage/v1/object/list/midia",{method:"POST",headers:{...gdSupaH(),"Content-Type":"application/json"},body:JSON.stringify({prefix:"",limit:1000,offset:off,sortBy:{column:"created_at",order:"asc"}})});
+  if(!r.ok) throw new Error("Supabase: não listou as fotos ("+r.status+"). Rode o SQL do backup no Supabase."); const L=await r.json(); out.push(...L.filter(x=>x&&x.name&&x.id!==null)); if(L.length<1000) break; } return out; }
+async function gdBaixaSupa(id){ for(const u of [SUPA_URL+"/storage/v1/object/midia/"+id,SUPA_MIDIA+id]){ try{ const r=await fetch(u,{headers:gdSupaH()}); if(r.ok){ const b=await r.blob(); if(b.size) return b; } }catch(e){} } throw new Error("não baixou "+id); }
+async function gdApagaSupa(ids){ const r=await fetch(SUPA_URL+"/storage/v1/object/midia",{method:"DELETE",headers:{...gdSupaH(),"Content-Type":"application/json"},body:JSON.stringify({prefixes:ids})}); if(!r.ok) throw new Error("Supabase: não apagou ("+r.status+")"); const j=await r.json().catch(()=>[]); return Array.isArray(j)?j.length:0; }
+const GD_SQL=`-- Backup no Google Drive: permite LISTAR as fotos do bucket "midia" e APAGAR só as que já foram copiadas para o Drive
+drop policy if exists "gpe_midia_listar" on storage.objects;
+create policy "gpe_midia_listar" on storage.objects for select to anon, authenticated using (bucket_id = 'midia');
+drop policy if exists "gpe_midia_apagar_drive" on storage.objects;
+create policy "gpe_midia_apagar_drive" on storage.objects for delete to anon, authenticated
+  using (bucket_id = 'midia' and exists (select 1 from public.documentos d where d.colecao = 'gdrive' and (d.dados->'m') ? storage.objects.name));`;
+const GD_UI={meses:6,rodando:false,parar:false,log:""};
+async function gdExecutar(onProg){ const c=gdCfg(); if(!c.clientId||!c.apiKey) throw new Error("Preencha o ID do cliente e a chave da API");
+  const ate=new Date(); ate.setMonth(ate.getMonth()-(+GD_UI.meses||0)); const lim=ate.toISOString();
+  onProg("Listando as fotos do app…"); const L=(await gdListar()).filter(o=>!gdFid(o.name)&&String(o.created_at||"")<lim);
+  if(!L.length) return {n:0,bytes:0,msg:"Nenhuma foto ou vídeo antes de "+fmtD(lim.slice(0,10))+" para enviar."};
+  onProg("Conectando ao Google…"); const pasta=await gdPasta(); let lote={}, nL=0, bytes=0, feitos=0, falhas=0; const liberar=[];
+  const fecha=async()=>{ const ks=Object.keys(lote); if(!ks.length) return; const k="lote_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await db.collection("gdrive").doc(k).set({m:lote,n:ks.length,em:new Date().toISOString(),por:sessao?.nome||""}); Object.assign(GD_MAP,lote); liberar.push(...ks); lote={}; nL=0; };
+  for(const o of L){ if(GD_UI.parar) break; try{ const b=await gdBaixaSupa(o.name); const ext=/video/.test(b.type)?".mp4":/png/.test(b.type)?".png":".jpg";
+      const d=String(o.created_at||"").slice(0,7)||"sem-data"; const fid=await gdEnvia(b,d+"_"+o.name+ext,pasta); lote[o.name]=fid; nL++; bytes+=b.size; feitos++; if(nL>=40) await fecha(); }
+    catch(e){ falhas++; console.warn("backup",o.name,e); if(/401|403|login/i.test(String(e?.message))) break; }
+    onProg(`Enviando para o Drive: ${feitos+falhas} de ${L.length} · ${usoMB(bytes)}${falhas?" · "+falhas+" com erro":""}`); }
+  await fecha();
+  onProg("Liberando espaço no app…"); let apag=0; for(let i=0;i<liberar.length;i+=100){ try{ apag+=await gdApagaSupa(liberar.slice(i,i+100)); }catch(e){ console.warn(e); } }
+  await gdCfgSalva({ult:{em:new Date().toISOString(),n:feitos,bytes,apag,falhas,ate:lim.slice(0,10)}});
+  return {n:feitos,bytes,apag,falhas,msg:`${feitos} arquivo${feitos===1?"":"s"} (${usoMB(bytes)}) copiado${feitos===1?"":"s"} para o Drive · ${apag} apagado${apag===1?"":"s"} do app${falhas?` · ${falhas} com erro (tente de novo depois)`:""}${GD_UI.parar?" · parado por você":""}.`}; }
+function abrirGDrive(){ if(!isGerente()&&!isAdm()) return; const host=$("#sheetHost"), c=gdCfg(), nMap=Object.keys(GD_MAP).length, u=c.ult;
+  host.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Backup no Google Drive"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:21px">☁️ Backup de fotos e vídeos no Google Drive</b><button type="button" class="btn sec" id="gdX" style="min-height:44px;padding:0 14px">Fechar</button></div>
+    <p class="note" style="margin:4px 0 8px">Copia as fotos e vídeos antigos para o Drive da gerência e <b>apaga do app</b> para liberar espaço. Os dados dos serviços continuam no app. Quando alguém abrir uma foto que foi para o Drive, o app <b>puxa de lá</b> sozinho (PDF e relatório também).</p>
+    <div class="note" style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line)"><b>☁️ Já no Drive:</b> ${nMap} arquivo${nMap===1?"":"s"}${c.folderUrl?` · <a href="${esc(c.folderUrl)}" target="_blank" rel="noopener">abrir a pasta</a>`:""}${u?`<br><small>Último backup: ${new Date(u.em).toLocaleString("pt-BR")} · ${u.n} arquivo(s), ${usoMB(u.bytes)} · fotos até ${fmtD(u.ate)}</small>`:""}</div>
+    <details ${c.clientId&&c.apiKey?"":"open"} style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;font-weight:800">⚙️ Ligação com o Google ${c.clientId&&c.apiKey?"(feita)":"(fazer 1 vez)"}</summary>
+      <ol class="note" style="margin:8px 0;padding-left:18px;display:grid;gap:4px"><li>Em <b>console.cloud.google.com</b>, com a conta da gerência: crie um projeto (ex.: "GPE Backup") e ative a <b>Google Drive API</b>.</li><li>Em <b>Tela de consentimento OAuth</b>: tipo Externo, nome "GPE Gestão", e adicione a conta da gerência como <b>usuário de teste</b>.</li><li>Em <b>Credenciais → Criar → ID do cliente OAuth</b> (Aplicativo da Web): em "Origens JavaScript autorizadas" coloque <b>${esc(location.origin)}</b>. Copie o <b>ID do cliente</b>.</li><li>Em <b>Credenciais → Criar → Chave de API</b>: restrinja à <b>Google Drive API</b> e ao site <b>${esc(location.origin)}/*</b>. Copie a <b>chave</b>.</li><li>No Supabase, em <b>SQL Editor</b>, rode o SQL abaixo (uma vez).</li></ol>
+      <label class="f">ID do cliente OAuth<input id="gdCid" value="${esc(c.clientId||"")}" placeholder="....apps.googleusercontent.com"></label>
+      <label class="f">Chave da API (só leitura das fotos)<input id="gdKey" value="${esc(c.apiKey||"")}" placeholder="AIza..."></label>
+      <label class="f">Pasta do Drive onde salvar (cole o link da pasta)<input id="gdPastaL" value="${esc(c.pastaPropria?(c.folderUrl||""):"")}" placeholder="https://drive.google.com/drive/folders/..."><small class="note" style="margin:0">Abra a pasta no Drive e copie o endereço da barra (tem /folders/ no meio). Em branco: o app cria a pasta "GPE Gestão – Backup de fotos e vídeos".</small></label>
+      <div class="row2"><button type="button" class="btn pri" id="gdSalvaCfg">Salvar a ligação</button><button type="button" class="btn sec" id="gdSql">📋 Copiar o SQL do Supabase</button></div>
+      <p class="note" style="margin:6px 0 0">O ID do cliente e a chave da API não são senhas (o Google só aceita pedidos vindos deste site). Nunca coloque aqui senha nem chave secreta.</p></details>
+    <label class="f">Enviar para o Drive as fotos e vídeos com mais de<select id="gdMes">${[1,3,6,12,24].map(m=>`<option value="${m}" ${+GD_UI.meses===m?"selected":""}>${m} ${m===1?"mês":"meses"}</option>`).join("")}</select></label>
+    <div class="row2"><button type="button" class="btn pri" id="gdGo" style="min-height:52px" ${GD_UI.rodando?"disabled":""}>☁️ Fazer o backup agora</button>${GD_UI.rodando?`<button type="button" class="btn sec" id="gdStop">Parar</button>`:""}</div>
+    <p class="note" id="gdLog" style="margin:8px 0 0">${esc(GD_UI.log||"Ao tocar, o Google pede para entrar com a conta da gerência (só na primeira vez). Pode demorar: não feche o app até terminar.")}</p></div></div>`;
+  const close=()=>{ host.innerHTML=""; }; $("#gdX").onclick=close; $("#sh").addEventListener("click",e=>{ if(e.target.id==="sh") close(); });
+  $("#gdMes").onchange=e=>{ GD_UI.meses=+e.target.value; };
+  $("#gdSql").onclick=async()=>{ try{ await navigator.clipboard.writeText(GD_SQL); toast("SQL copiado: cole no SQL Editor do Supabase e clique em Run."); }catch(e){ const t=document.createElement("textarea"); t.value=GD_SQL; t.style.cssText="width:100%;height:160px"; $("#gdLog").replaceWith(t); t.select(); } };
+  $("#gdSalvaCfg").onclick=async()=>{ const cid=$("#gdCid").value.trim(), key=$("#gdKey").value.trim(); if(!/\.apps\.googleusercontent\.com$/.test(cid)) return toast("O ID do cliente termina com .apps.googleusercontent.com"); if(!/^AIza[\w-]{20,}$/.test(key)) return toast("A chave da API começa com AIza");
+    const pl=$("#gdPastaL").value.trim(); let pasta={}; if(pl){ const m=pl.match(/folders\/([\w-]{10,})/)||pl.match(/[?&]id=([\w-]{10,})/)||pl.match(/^([\w-]{20,})$/); if(!m) return toast("Esse link não é de uma pasta: abra a pasta no Drive e copie o endereço (com /folders/)"); if(m[1]!==gdCfg().folderId) pasta={folderId:m[1],folderUrl:"https://drive.google.com/drive/folders/"+m[1],pastaPropria:true,permOk:false}; }
+    else if(gdCfg().pastaPropria) pasta={folderId:"",folderUrl:"",pastaPropria:false,permOk:false};
+    try{ await gdCfgSalva({clientId:cid,apiKey:key,...pasta}); GD_TOK=null; toast("Ligação com o Google salva"); abrirGDrive(); }catch(e){ toast("Não foi possível salvar agora."); } };
+  const st=$("#gdStop"); if(st) st.onclick=()=>{ GD_UI.parar=true; toast("Vai parar depois do arquivo atual"); };
+  $("#gdGo").onclick=async()=>{ if(GD_UI.rodando) return; GD_UI.rodando=true; GD_UI.parar=false; const lg=t=>{ GD_UI.log=t; const el=$("#gdLog"); if(el) el.textContent=t; };
+    try{ abrirGDrive(); const r=await gdExecutar(lg); GD_UI.log="✔ "+r.msg; toast(r.msg,8000); }catch(e){ GD_UI.log="⚠ "+String(e?.message||e); toast(GD_UI.log,8000); } GD_UI.rodando=false; if($("#gdLog")) abrirGDrive(); }; }
+
 const usoMB=b=>{ b=+b||0; return b>=1024**3?(b/1024**3).toLocaleString("pt-BR",{maximumFractionDigits:2})+" GB":b>=1024**2?(b/1024**2).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB":Math.max(1,Math.round(b/1024)).toLocaleString("pt-BR")+" KB"; };
 const usoBarra=(v,lim,cor,al=true)=>{ const p=Math.min(100,lim?v/lim*100:0); return `<div style="height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(p,0.6).toFixed(1)}%;background:${al&&p>85?"#cc3a22":al&&p>60?"#e8731f":cor}"></i></div>`; };
 const usoTab=(L,tot,nm)=>`<div style="display:grid;gap:6px">${L.map(x=>{ const p=tot?x.bytes/tot*100:0; return `<div style="display:grid;gap:3px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span>${esc(nm(x))}</span><b style="white-space:nowrap">${usoMB(x.bytes)} <small style="color:var(--muted);font-weight:600">${p.toFixed(0)}% · ${(+x.n||0).toLocaleString("pt-BR")} itens</small></b></div>${usoBarra(x.bytes,tot,"var(--brand)",false)}</div>`; }).join("")}</div>`;
@@ -11431,6 +11519,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   if(isGerente()&&!sessao?.porGerente) itens.push({k:"a:zerar",t:"Zerar dados de teste",i:ICO.alerta});
   if(cobVeTudo()||cobPodeCiente()) itens.push({k:"a:cob",t:"Cobranças da turma (ciência do coordenador)",i:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>')});
   if(rmVe()) itens.push({k:"a:rm",t:"R.M e controle de insumos",i:svgI('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>')});
+  if(isGerente()||isAdm()) itens.push({k:"a:gdrive",t:"Backup de fotos no Google Drive",i:svgI('<path d="M7 18a5 5 0 0 1-.5-9.98A6 6 0 0 1 18 9a4 4 0 0 1 0 8H7z"/><path d="M12 12v6m-3-3 3-3 3 3"/>')});
   if(isGerente()) itens.push({k:"a:uso",t:"Uso do banco e armazenamento",i:svgI('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')});
   if(isGerente()) itens.push({k:"a:acessos",t:"Acessos",i:ICO.acessos},{k:"a:teste",t:modoTeste()?"Desligar modo teste":"Modo teste",i:ICO.teste});
   if(false) itens.push(emTreino()?{k:"a:treinosair",t:"Sair do treinamento (voltar ao app de verdade)",i:svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')}:{k:"a:treino",t:"Modo treinamento (ensinar sem mexer nos dados reais)",i:svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')});
@@ -11441,6 +11530,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   if(podeEquip()) itens.push({k:"a:equip",t:"Equipamentos (cadastrar)",i:svgI('<rect x="2" y="9" width="13" height="8" rx="1"/><path d="M15 12h4l3 3v2h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')});
   if(!PERF_ABAIXO.includes(sessao?.perfil)||abaOn(sessao.perfil,"busca")) itens.push({k:"a:busca",t:"Pesquisar serviço por endereço",i:svgI('<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>')});
   if(!soLeitura()&&SUPS.some(x=>podeEditarEscala(x.id))) itens.push({k:"a:escala",t:travado()?"Minha escala de trabalho":"Escala de trabalho das turmas",i:ICO.form});
+  { const K=window.__inTiles; if(K&&K.size){ for(let i=itens.length-1;i>=0;i--) if(K.has(itens[i].k)) itens.splice(i,1); } }
   itens.push({k:"a:ajuda",t:"Ajuda desta tela",i:svgI('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>')},{k:"a:sair",t:"Sair",i:ICO.sair,c:"sair"});
   host.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Mais opções">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:22px">Mais opções</b><button type="button" class="btn sec" id="maisFechar" style="min-height:44px;padding:0 14px">Fechar</button></div>
@@ -11450,7 +11540,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   const close=()=>host.innerHTML="";
   $("#sh").onclick=e=>{ if(e.target.id==="sh") close(); const b=e.target.closest("[data-mk]"); if(!b) return; const [t,k]=b.dataset.mk.split(":"); close();
     if(t==="v") irPara(k);
-    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
+    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="gdrive") abrirGDrive(); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
   $("#maisFechar").onclick=close;
 }
 // aba Pendências: junta os avisos do Painel, o checklist obrigatório e as pendências do checklist; o número aparece no ícone do sino
@@ -12864,6 +12954,8 @@ function renderInicio(){
     tiles.push({a:"escala",t:minha?"Minha escala de trabalho":"Escala de trabalho das turmas",sub:minha?(cfg?(trabalha(sessao.sup,hoje())?"(hoje: dia de trabalho)":"(hoje: folga)"):"(ainda não cadastrada)"):"",i:svgI('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>'),c:minha&&!cfg?"t-warn":"t-gr"}); }
   if(trPainelVe()) tiles.push({a:"trit",t:"Triturador",sub:trTileSub(),i:svgI('<path d="M3 17h11V8H3z"/><path d="M14 11h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M6 8V5h5v3"/>'),c:"t-gr"});
   if(isGerente()) tiles.push({a:"acessos",t:"Acessos",i:ICO.acessos,c:"t-pu"});
+  // o que está no Início não se repete no menu Mais
+  { const K=new Set(); tiles.forEach(x=>{ if(x.a&&!x.v) K.add("a:"+x.a); if(x.v&&!x.a) K.add("v:"+x.v); if(x.a==="extra") K.add("v:oc"); }); window.__inTiles=K; }
   if(travado()&&(ehSup()||sessao.perfil==="supervisor1")&&podeEditarEscala(sessao.sup)&&!escCfg(sessao.sup)) av+=`<button type="button" class="inav warn" data-escala="${esc(sessao.sup)}">${ICO.form}<span><b>Cadastre a escala de trabalho da sua turma</b><small>Assim o app só cobra nos seus dias de trabalho</small></span><em>Cadastrar</em></button>`;
   const escHj=travado()&&escCfg(sessao.sup)?(trabalha(sessao.sup,hoje())?" · hoje: dia de trabalho":" · hoje: FOLGA"):"";
   h.innerHTML=`<div class="inhead"><span>${sau},</span><b>${esc(nome)}</b><small>${esc(onde)} · ${dsTxt}${escHj}${hj?` · ${hj} ${hj===1?"serviço programado":"serviços programados"} hoje`:""}</small></div>
@@ -13051,6 +13143,7 @@ limpar("prog"); ajudaMontar(); show(sessao?"inicio":ls.get("gpe_tab","campo")); 
   db.collection(CHK_COL).where("data",">=",CHK_CORTE).onSnapshot(snap=>{
     chks=snap.docs.map(d=>({...d.data(),id:d.id})); try{renderChk();renderChkGraf()}catch(e){} try{renderAvisoGlobal()}catch(e){} try{avChkFeitos()}catch(e){} try{renderPend()}catch(e){}
   }, err=>{});
+  db.collection("gdrive").onSnapshot(snap=>{ const M={}; snap.docs.forEach(d=>Object.assign(M,(d.data()||{}).m||{})); GD_MAP=M; }, err=>{});
   db.collection(ORC_COL).onSnapshot(snap=>{ orcs=snap.docs.map(d=>({...d.data(),id:d.id})); try{ if(curView==="orc") renderOrc(); }catch(e){} }, err=>{});
   db.collection(MAN_COL).where("data",">=",MAN_CORTE).onSnapshot(snap=>{ mans=snap.docs.map(d=>({...d.data(),id:d.id})); try{renderChk();renderChkGraf()}catch(e){} }, err=>{});
   db.collection(ASS_COL).onSnapshot(snap=>{ assins={}; const et={}; const cd={}; const cp={}; const co={}; snap.docs.forEach(d=>{ if(d.id.startsWith("esc_")) et[d.id]=d.data(); else if(d.id.startsWith("canc_")) cd[d.id]=d.data(); else if(d.id.startsWith("ctp_")) cp[d.id]=d.data(); else if(d.id.startsWith("ctpo_")) co[d.id]=d.data(); else assins[d.id]=d.data(); }); window.__ctpS=cp; window.__ctpO=co; ctpDocs=cp; try{ if(typeof cppAjustaDocs==="function") cppAjustaDocs(); }catch(x){} try{ cppAgendar(); }catch(e){} escTurmas=et; escMesclar(); cancDocs=cd; cancMesclar(); setTimeout(()=>{ try{ cfgLimpar(); }catch(e){} },8000); equipAplicar(); assIniLembrar(); try{ cfgLimpar(); }catch(e){} if(sessao?.perfil==="fiscal"||PERF_ABAIXO.includes(sessao?.perfil)){ try{applyPerms()}catch(e){} } try{renderAll()}catch(e){} }, err=>{});
