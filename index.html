@@ -2683,6 +2683,7 @@ const histFotos=r=>{ const S=fotoSlots(r); return S.filter(x=>r.fotosFiscal?.[x.
 const histSit=r=>{ if(jaDe(r)||(r.status==="NÃO"&&r.outraEquipe)) return "JA"; if(r.status==="SIM"||r.status==="PARCIAL") return r.status; const x=r.osDia?.sv?.[r.id]?.fim?.exec; return isProg(r)&&(x?.sit==="SIM"||x?.sit==="PARCIAL")?x.sit:""; };
 const histExec=r=>!!histSit(r);
 const jaTxt=r=>{ const j=jaDe(r); if(!j) return ""; if(j!=="comurg"){ const qm=r.jaQuem||r.osDia?.sv?.[r.id]?.fim?.exec?.jaQuem; return qm?"Serviço já executado anteriormente por terceiro: "+qm:"Serviço executado por terceiros – não identificamos o executor"; } const sp=r.jaSup||r.osDia?.sv?.[r.id]?.fim?.exec?.jaSup; return "Serviço já executado anteriormente por equipe da COMURG"+(sp?" – "+supNome(sp):" (equipe não identificada)"); };
+const histTipoTxt=r=>r.ocorrencia?"🌳 EMERGÊNCIA – "+(OC[r.ocorrencia.tipo]||"galho / árvore caída").toUpperCase()+(r.tipo?" · "+(tipoTxt(r)||r.tipo):""):(tipoTxt(r)||r.tipo||"");
 const histSitTxt=r=>{ const h=histSit(r); if(h==="JA") return r.outraEquipe&&!jaDe(r)?outraTxt(r):jaTxt(r); if(r._sub) return "Executado (feito no lugar do programado)"; return h==="SIM"?"Executado":"Parcial"; };
 // espaço ocupado pelo Histórico de execução: fotos e vídeos (tamanho real quando gravado; estimado nas antigas) + dados
 function histEspaco(){ const vis=new Set(), A=todosGlobal().filter(r=>!r.arquivado&&!r.ocorrencia); let nf=0,nv=0,kbR=0,nR=0,dados=0;
@@ -2694,7 +2695,7 @@ function histEspacoHtml(){ try{ const e=histEspaco(), f=x=>x>=1024?(x/1024).toLo
     <small style="color:var(--muted)">📷 ${e.nf} fotos${e.nv?` · 🎥 ${e.nv} vídeos`:""}: <b>${f(e.mbF)}</b> · 🗂 dados dos serviços: <b>${f(e.mbD)}</b> · atualiza sozinho a cada foto nova.${e.nR<e.nf?` Fotos antigas sem tamanho gravado: estimadas em ~180 KB cada.`:""} Limite do plano grátis do banco: ${f(e.lim)}.</small></div>`; }catch(x){ return ""; } }
 const histLista=()=>{ const d1=HIST.dia||hoje(), d0=HIST.dia?HIST.dia:HIST.per==="tudo"?"":(()=>{ const d=new Date(hoje()+"T12:00"); d.setDate(d.getDate()-(+HIST.per-1)); return iso(d); })(), q=semAcento(HIST.q||"").toUpperCase(), qe=semAcento(HIST.end||"").toUpperCase().replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(Boolean);
   return histFonte().filter(r=>!r.arquivado&&(!r.ocorrencia||!isProg(r)||OC_SLOTS.some(x=>r.fotosFiscal?.[x.k]))&&r.supervisao&&histExec(r)&&(travado()?r.supervisao===sessao.sup:noEscopo(r.supervisao))&&(!HIST.sup||r.supervisao===HIST.sup)&&(!d0||histData(r)>=d0)&&histData(r)<=d1
-    &&(!HIST.tipo||(HIST.tipo==="rot"?fotosRot(r):relTem(r)))&&(!HIST.fot||(HIST.fot==="com"?histFotos(r)>0:histFotos(r)===0))&&(!HIST.st||histSit(r)===HIST.st)
+    &&(!HIST.tipo||(HIST.tipo==="oc"?!!r.ocorrencia:HIST.tipo==="rot"?(fotosRot(r)&&!r.ocorrencia):relTem(r)))&&(!HIST.fot||(HIST.fot==="com"?histFotos(r)>0:histFotos(r)===0))&&(!HIST.st||histSit(r)===HIST.st)
     &&(!qe.length||(()=>{ const t=semAcento([r.logradouro,r.bairro].join(" ")).toUpperCase().replace(/[^A-Z0-9 ]/g," "); return qe.every(w=>t.includes(w)); })())
     &&(!q||semAcento([r.supervisao,r.equipe,tipoTxt(r),r.servico,r.processo,r.fotosFiscal?.por,r.osDia?.fiscal?.nome,r.osDia?.num].join(" ")).toUpperCase().includes(q)))
     .sort((a,b)=>histData(b).localeCompare(histData(a))||(histHora(b)||"").localeCompare(histHora(a)||"")); };
@@ -2723,7 +2724,7 @@ function histCard(r){ const ff=r.fotosFiscal||{}, G=ff.geo||{}, sv=r.osDia?.sv?.
   return `<article class="hs-c${relTem(r)?" hs-p":""}"><div class="hs-tx"><b>${esc(r.supervisao||"")}${r.equipe?" · "+esc(r.equipe):""} <em class="hs-st hs-${esc(histSit(r))}">${histSitTxt(r)}${isProg(r)?" · aguardando baixa":""}</em></b>
     <span><b>DATA</b> ${fmtD(histData(r))} (${diaDe(histData(r))})${histData(r)!==(r.data||"")&&r.data&&!r._sub?` <small style="opacity:.75">· programado p/ ${fmtD(r.data)}</small>`:""}</span>
     <span><b>HORÁRIO</b> ${h0?hm(h0):"—"}${hf?" às "+hm(hf):""}</span>
-    <span><b>TIPO DE ATENDIMENTO</b> ${esc(tipoTxt(r)||r.tipo||"")}</span>
+    <span><b>TIPO DE ATENDIMENTO</b> ${esc(histTipoTxt(r))}</span>
     <span><b>PROCESSO</b> ${r.processo?esc(procNum(r)):"—"}</span>
     <span><b>ENDEREÇO</b> ${esc(r.logradouro||"")}${r.bairro?" – "+esc(r.bairro):""}</span>
     ${r.obs?`<span><b>OBS</b> ${esc(r.obs)}</span>`:""}
@@ -2739,7 +2740,7 @@ function histDocHtml(L,tit){ const nw="white-space:normal;text-align:left;word-b
       return `<td style="width:50%;padding:4px;vertical-align:top;white-space:normal;text-align:left"><img src="${u}" style="width:100%;height:210px;object-fit:cover;border-radius:6px;display:block"><div style="font-size:10px;margin-top:3px;line-height:1.35"><b>${esc(s.curto)}</b> · ${g?.em?hm(g.em)+" de "+fmtD(iso(new Date(g.em))):""}${g&&g.lat!=null?`<br>📍 ${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}${g.prec?" (±"+g.prec+" m)":""}`:""}</div></td>`; }).filter(Boolean);
     const lin=[]; for(let i=0;i<fs.length;i+=2) lin.push(`<tr>${fs[i]}${fs[i+1]||'<td style="width:50%"></td>'}</tr>`);
     return `<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 14px;border:1px solid #cfd8cc;border-radius:8px;padding:8px">
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed">${[["Supervisão / equipe",esc(r.supervisao||"")+(r.equipe?" · "+esc(r.equipe):"")],["Data",fmtD(histData(r))+" ("+diaDe(histData(r))+")"],["Horário",(h0?hm(h0):"—")+(hf?" às "+hm(hf):"")],["Tipo de atendimento",esc(tipoTxt(r)||r.tipo||"")],["Processo",r.processo?esc(procNum(r)):"—"],["Endereço",esc(r.logradouro||"")+(r.bairro?" – "+esc(r.bairro):"")],["Situação",histSitTxt(r)+(x&&!jaDe(r)?" · fiscal: "+esc(svExecTxt(x)):"")],...histInfo(r).map(([a,b])=>[a.charAt(0)+a.slice(1).toLowerCase(),b]),["Supervisor",esc(supNomeDe(r)||"—")],["Fiscal",esc(fis||"—")+(r.osDia?.num?" · O.S nº "+esc(r.osDia.num):"")],...(r.obs?[["Obs.",esc(r.obs)]]:[])].map(([a,b])=>`<tr><th style="${th}">${a}</th><td style="${td}">${b}</td></tr>`).join("")}</table>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed">${[["Supervisão / equipe",esc(r.supervisao||"")+(r.equipe?" · "+esc(r.equipe):"")],["Data",fmtD(histData(r))+" ("+diaDe(histData(r))+")"],["Horário",(h0?hm(h0):"—")+(hf?" às "+hm(hf):"")],["Tipo de atendimento",esc(histTipoTxt(r))],["Processo",r.processo?esc(procNum(r)):"—"],["Endereço",esc(r.logradouro||"")+(r.bairro?" – "+esc(r.bairro):"")],["Situação",histSitTxt(r)+(x&&!jaDe(r)?" · fiscal: "+esc(svExecTxt(x)):"")],...histInfo(r).map(([a,b])=>[a.charAt(0)+a.slice(1).toLowerCase(),b]),["Supervisor",esc(supNomeDe(r)||"—")],["Fiscal",esc(fis||"—")+(r.osDia?.num?" · O.S nº "+esc(r.osDia.num):"")],...(r.obs?[["Obs.",esc(r.obs)]]:[])].map(([a,b])=>`<tr><th style="${th}">${a}</th><td style="${td}">${b}</td></tr>`).join("")}</table>
       ${lin.length?`<table style="width:100%;border-collapse:collapse;margin-top:6px;table-layout:fixed">${lin.join("")}</table>`:`<p style="font-size:11px;color:#667;margin:6px 0 0">Sem fotos registradas.</p>`}</div>`; };
   return `<div class="fdoc lx"><style>${typeof FDOC_CSS!=="undefined"?FDOC_CSS:""}</style><div class="r-body">${fhead("HISTÓRICO DE EXECUÇÃO",tit)}<p style="font-size:11px;margin:6px 0 10px">${L.length} serviço${L.length===1?"":"s"} · gerado em ${fmtD(hoje())} às ${hm(new Date().toISOString())} por ${esc(sessao?.nome||"")}</p>${L.map(bloco).join("")}</div></div>`; }
 async function histBaixar(btn,L,tipo){ if(!L.length) return toast("Nenhum registro para baixar.");
@@ -2759,7 +2760,7 @@ function renderHist(){ const host=$("#histBody"); if(!host) return; if(!sessao){
     <div class="hs-g2"><label class="hs-lb">Dia<input type="date" id="hsDia" value="${esc(HIST.dia)}" max="${hoje()}"></label><label class="hs-lb">Endereço<input type="search" id="hsEnd" value="${esc(HIST.end)}" placeholder="Rua, avenida, quadra, bairro…"></label>${HIST.dia?`<button type="button" class="btn sec" id="hsDiaX">Limpar dia</button>`:""}</div>
     <div class="hs-flt" style="margin-top:8px">${HIST.dia?"":sel("hsPer",HIST.per,[["tudo","Todo o período"],["1","Hoje"],["7","7 dias"],["30","30 dias"],["90","90 dias"]])}
       ${sups.length>1?sel("hsSup",HIST.sup,[["","Todas as supervisões"],...sups.map(x=>[x.id,x.id])]):""}
-      ${sel("hsTipo",HIST.tipo,[["","Todos os tipos"],["rot","Rotina (entre-pistas, praças…)"],["proc","Processo SEI / Intranet"]])}
+      ${sel("hsTipo",HIST.tipo,[["","Todos os tipos"],["rot","Rotina (entre-pistas, praças…)"],["proc","Processo SEI / Intranet"],["oc","Emergência (galho / árvore caída)"]])}
       ${sel("hsFot",HIST.fot,[["","Com e sem foto"],["com","Só com fotos"],["sem","Só sem fotos"]])}
       ${sel("hsSt",HIST.st,[["","Todos"],["SIM","Só executado"],["PARCIAL","Só parcial"],["JA","Já estava feito"]])}
       <input type="search" id="hsQ" value="${esc(HIST.q)}" placeholder="Buscar fiscal, equipe, O.S, processo…"></div>
@@ -2985,7 +2986,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.01v";
+const APP_VERSAO="2026.12.01w";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -8122,12 +8123,15 @@ function renderLista(){
   const tot=rs=>{ const p=rs.reduce((a,r)=>a+(r.avulso?0:receitaDe(prevQ(r))),0), e=rs.reduce((a,r)=>a+execRec(r),0), ex=rs.filter(r=>r.status==="SIM"||r.status==="PARCIAL").length;
     const ap=rs.reduce((a,r)=>a+(r.avulso?0:somaG(prevQ(r),"P")+somaG(prevQ(r),"E")),0), ae=rs.reduce((a,r)=>{const q=execQ(r),s2=subQ(r);return a+somaG(q,"P")+somaG(q,"E")+somaG(s2,"P")+somaG(s2,"E")},0); return {p,e,ex,ap,ae}; };
   const abre=agr==="nada"||gs.length<=3; LXEQ.length=0; LXG_K.length=0; gs.forEach(g=>LXG_K.push(g.k));
-  $("#list").innerHTML = (gs.length>1?`<div class="lxag"><b>${gs.length}</b> ${AGR_NOME[agr]==="mês"?"meses":AGR_NOME[agr]==="situação"?"situações":AGR_NOME[agr]+"s"} · ${rows.length} serviço${rows.length===1?"":"s"} · toque no grupo para abrir</div>`:"")+gs.map((g,i)=>{ const t=tot(g.rs); const lim=Math.max(0,300-mostrados); const vis=g.rs.slice(0,lim); mostrados+=vis.length;
+  $("#list").innerHTML = (gs.length>1?`<div class="lxag"><b>${gs.length}</b> ${AGR_NOME[agr]==="mês"?"meses":AGR_NOME[agr]==="situação"?"situações":AGR_NOME[agr]+"s"} · ${rows.length} serviço${rows.length===1?"":"s"} · toque no grupo para abrir</div>`:"")+gs.map((g,i)=>{ const t=tot(g.rs); const aberto=abre||i===0||(agr==="dia"&&g.rs.some(r=>r.data===hoje())); const vis=g.rs.slice(0,400); // cada grupo mostra os seus serviços (antes o limite de 300 era somado entre os grupos e cortava os dias seguintes)
+    LXG_R[i]=()=>vis.map(recHtml).join("")+(g.rs.length>vis.length?`<p class="note">Mostrando ${vis.length} de ${g.rs.length}. Use os filtros para refinar.</p>`:"");
     const eqs=[]; g.rs.forEach(r=>{ if(r.avulso||r.ocorrencia) return; const k=(r.supervisao||"")+"|"+(r.equipe||""); let x=eqs.find(e=>e.k===k); if(!x){ x={k,sup:r.supervisao||"",eq:r.equipe||"",rs:[]}; eqs.push(x); } x.rs.push(r); });
     eqs.sort((a,b)=>(SUPS.findIndex(s=>s.id===a.sup)-SUPS.findIndex(s=>s.id===b.sup))||a.eq.localeCompare(b.eq)); LXEQ[i]=eqs;
     const eqHtml=false&&eqs.length?`<div class="lxeqs"><span>Baixar uma equipe por vez:</span>${eqs.map((e,j)=>`<div class="lxeq"><b>${esc(e.sup)} · ${esc(e.eq||"—")}</b><small>${e.rs.length} serviço${e.rs.length===1?"":"s"}</small><button type="button" class="btn sec" data-lxeq="${i}|${j}" data-lxt="pdf">📄 PDF</button><button type="button" class="btn sec" data-lxeq="${i}|${j}" data-lxt="img">🖼 Imagem</button></div>`).join("")}</div>`:"";
-    return `<details class="lxg" ${abre||i===0?"open":""}><summary><span class="lxgk">${esc(g.k)}</span><span class="lxgn">${g.rs.length} serviço${g.rs.length===1?"":"s"} · previsto ${brlS(t.p)} (${nf0(t.ap)} ${t.ap===1?"árvore":"árvores"}) · executado ${brlS(t.e)} (${nf0(t.ae)} ${t.ae===1?"árvore":"árvores"})</span></summary>${eqHtml}${vis.map(recHtml).join("")}${g.rs.length>vis.length?`<p class="note">Mostrando ${vis.length} de ${g.rs.length}. Use os filtros para refinar.</p>`:""}</details>`; }).join("");
+    return `<details class="lxg" data-lxi="${i}" ${aberto?"open":""}><summary><span class="lxgk">${esc(g.k)}</span><span class="lxgn">${g.rs.length} serviço${g.rs.length===1?"":"s"} · previsto ${brlS(t.p)} (${nf0(t.ap)} ${t.ap===1?"árvore":"árvores"}) · executado ${brlS(t.e)} (${nf0(t.ae)} ${t.ae===1?"árvore":"árvores"})</span></summary>${eqHtml}<div data-lxc="${i}">${aberto?LXG_R[i]():""}</div></details>`; }).join("");
+  $("#list").querySelectorAll("details.lxg").forEach(d=>d.addEventListener("toggle",()=>{ const c=d.querySelector("[data-lxc]"); if(d.open&&c&&!c.innerHTML){ const f=LXG_R[+d.dataset.lxi]; if(f) c.innerHTML=f(); } }));
 }
+const LXG_R=[];
 ["fSem","fSup","fSt","fPend"].forEach(id=>{ $("#"+id).onchange=renderLista; msMontar($("#"+id)); }); $("#fTxt").oninput=renderLista; $("#fDia").onchange=renderLista; $("#fEq").onchange=renderLista;
 $("#fAgr").addEventListener("change",()=>{ ls.set("gpe_agr",$("#fAgr").value); renderLista(); }); try{ const a0=ls.get("gpe_agr",""); if(a0&&[...$("#fAgr").options].some(o=>o.value===a0)) $("#fAgr").value=a0; }catch(e){}
 $("#lxHist").onclick=()=>{ $("#lxHist").disabled=true; $("#lxHist").textContent="Carregando histórico…"; carregarHistorico().then(()=>{ $("#lxHist").disabled=false; $("#lxHist").textContent="Carregar histórico anterior"; renderLista(); }); };
