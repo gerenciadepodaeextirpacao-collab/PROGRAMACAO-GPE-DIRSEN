@@ -1042,7 +1042,9 @@ input::placeholder,textarea::placeholder{text-transform:none}
 .detos{display:grid;gap:6px;margin:8px 0;padding:10px;border:2px dashed var(--accent,#f37020);border-radius:12px}.detos.ok{border:2px solid var(--ok);background:var(--ok-bg)}.detos small{font-size:13px;color:var(--muted)}.detos b{font-size:15px}.detos .btn[disabled]{opacity:.55;cursor:not-allowed}
 .osdc{border:2px solid var(--warn);border-radius:14px;padding:12px;display:grid;gap:8px;background:var(--surface)}.osdc.ok{border-color:var(--ok)}
 .osdt{display:grid;gap:2px}.osdt b{font-size:17px}.osdt span{font-size:13px;color:var(--muted)}
-.osdl{margin:0;padding-left:22px;display:grid;gap:6px}.osdl li{font-size:14px}.osdl li b{display:block;font-size:14px}.osdl li small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
+.osdl{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:osdl}.osdl li{box-sizing:border-box;min-width:0;max-width:100%;font-size:14px;counter-increment:osdl;position:relative;padding:12px 10px 12px 44px;border:1.5px solid var(--line);border-left:5px solid var(--brand);border-radius:14px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.osdl .oset{gap:3px}.osdl .oset span{padding:5px 1px}.osdl .oset span b{font-size:10px;letter-spacing:-.2px}
+.osdl li::before{content:counter(osdl);position:absolute;left:10px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font:700 14px/26px var(--body);text-align:center}.osdl li b{display:block;font-size:14px}.osdl li small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
 .pxf{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.pxf .chip{min-height:38px;padding:6px 12px;font-size:13px}
 .pendf{margin:0 0 10px}.pendf select{min-height:48px;font-size:15px}
 .orcfx{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 12px}
@@ -1088,8 +1090,9 @@ body.sofiscal nav.tabs{display:none!important}
 .fosc{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px;display:grid;gap:10px;margin:0 0 12px}
 .fosc.ok{border-color:var(--ok)}
 .fosh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.fosh b{font:700 20px var(--display);color:var(--brand)}
-.fosl{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.fosl li{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
+.fosl{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.fosl li>*{min-width:0;max-width:100%;box-sizing:border-box}.fosl li .btn{white-space:normal}
+.fosl li{box-sizing:border-box;min-width:0;overflow:hidden;border:1.5px solid var(--line);border-left:5px solid var(--brand);border-radius:14px;padding:12px;display:grid;gap:6px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .fosl small{color:var(--muted);font-size:13px;line-height:1.35}
 .fosst{font:700 12px var(--body);padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted);justify-self:start}
 .fosst.ok{background:var(--ok-bg);color:var(--ok)}
@@ -1101,7 +1104,7 @@ body.sofiscal nav.tabs{display:none!important}
 .fpsw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
 .fpsw input:checked+i{background:var(--ok)}.fpsw input:checked+i::after{left:25px}
 .fpsw input:disabled+i{opacity:.55}.fpsw input:focus-visible+i{outline:3px solid var(--accent);outline-offset:2px}
-.oset{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0 2px}
+.oset{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0 2px}
 .oset span{display:grid;gap:1px;padding:5px 6px;border-radius:10px;background:var(--sunk);color:var(--muted);font-size:11px;line-height:1.2;text-align:center}
 .oset span b{font-size:11.5px}.oset span small{font-size:11px}
 .oset span.ok{background:var(--ok-bg);color:var(--ok)}
@@ -1198,7 +1201,8 @@ body.sofiscal nav.tabs{display:none!important}
 #v-dash .dmi span{display:block;font-size:12px;color:var(--dtx);margin-top:2px}
 #v-dash .dmi small{display:block;font-size:11.5px;color:var(--dmu)}
 /* Especificação do serviço na O.S do fiscal */
-.ossp{display:grid;gap:6px;margin:4px 0 8px}.ossp-end{display:grid;gap:2px}.ossp-end b{font-size:17px;line-height:1.25}.ossp-end span{color:var(--muted);font-size:14px}.ossp-end .maplink{justify-self:start;font-size:13.5px}
+.ossp{display:grid;gap:6px;margin:4px 0 8px}
+.ossp,.ossp>*{min-width:0}.ossp-t td:nth-child(2){white-space:normal;overflow-wrap:break-word;text-align:left}.ossp-end{display:grid;gap:2px}.ossp-end b{font-size:17px;line-height:1.25}.ossp-end span{color:var(--muted);font-size:14px}.ossp-end .maplink{justify-self:start;font-size:13.5px}
 .ossp-l{display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:14px;border-top:1px dashed var(--line);padding-top:4px}.ossp-l span{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
 .ossp-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.ossp-t th{text-align:left;font-size:12px;color:var(--muted);border-bottom:2px solid var(--line);padding:4px}.ossp-t td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}.ossp-t td:last-child,.ossp-t th:last-child{text-align:right;white-space:nowrap}.ossp-t tr.g td{text-align:left!important;font-weight:800;color:var(--ok);font-size:12.5px;letter-spacing:.05em;border-bottom:0;padding-top:8px}.ossp-t tr.tot td{border-bottom:0;font-weight:700}
 .ossp-obs{background:var(--sunk);border-radius:8px;padding:6px 8px;font-size:13.5px}
@@ -1251,7 +1255,7 @@ body.sofiscal nav.tabs{display:none!important}
 #v-hist .hs-f{margin:0;position:relative;border-radius:10px;overflow:hidden;background:#111;min-height:160px}#v-hist .hs-f img{display:block;width:100%;height:240px;object-fit:cover;cursor:zoom-in}
 #v-hist .hs-f figcaption{position:absolute;left:0;right:0;bottom:24px;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:11.5px;line-height:1.3}#v-hist .hs-f figcaption b{font-size:20px;color:#ffd23f}
 #v-hist .hs-f a{display:block;background:#0b1a10;color:#7ee2a0;font-size:12px;padding:4px 8px;height:24px;position:absolute;left:0;right:0;bottom:0}
-#v-hist .hs-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#v-hist .hs-row .btn{width:auto;min-height:38px}#v-hist .hs-c.hs-p{border-left-color:#2a5bd7}#v-hist .hs-st{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sunk);margin-left:6px;vertical-align:middle}#v-hist .hs-SIM{background:#dff3e4;color:#1f6b3a}#v-hist .hs-PARCIAL{background:#fff1d6;color:#8a5200}#v-hist .hs-NÃO,#v-hist .hs-ATRASADO{background:#fde2e0;color:#b42318}
+#v-hist .hs-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#v-hist .hs-row .btn{width:auto;min-height:38px}#v-hist .hs-c.hs-p{border-left-color:#2a5bd7}#v-hist .hs-st{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sunk);margin-left:6px;vertical-align:middle}#v-hist .hs-SIM{background:#dff3e4;color:#1f6b3a}#v-hist .hs-PARCIAL{background:#fff1d6;color:#8a5200}#v-hist .hs-EXE{background:#dbe8ff;color:#1d4ed8}#v-hist .hs-NÃO,#v-hist .hs-ATRASADO{background:#fde2e0;color:#b42318}
 #v-hist .hs-dl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#v-hist .hs-dl .btn{width:auto;min-height:38px;padding:0 12px;font-size:14px}
 #v-hist .hs-sem{display:flex;align-items:center;justify-content:center;color:#ccc;text-align:center;font-size:13px}
 
@@ -2683,11 +2687,11 @@ function renderHori(){
 const HIST={per:"tudo",sup:"",q:"",dia:"",end:"",tipo:"",fot:"",st:""};
 const histFotos=r=>{ const S=fotoSlots(r); return S.filter(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]).length; };
 // só entra o que foi EXECUTADO ou PARCIAL (pela baixa ou pelo que o fiscal informou ao finalizar)
-const histSit=r=>{ if(jaDe(r)||(r.status==="NÃO"&&r.outraEquipe)) return "JA"; if(r.status==="SIM"||r.status==="PARCIAL") return r.status; const x=r.osDia?.sv?.[r.id]?.fim?.exec; return isProg(r)&&(x?.sit==="SIM"||x?.sit==="PARCIAL")?x.sit:""; };
+const histSit=r=>{ if(jaDe(r)||(r.status==="NÃO"&&r.outraEquipe)) return "JA"; if(r.status==="SIM"||r.status==="PARCIAL") return r.status; const sv=r.osDia?.sv?.[r.id], x=sv?.fim?.exec; if(isProg(r)&&(x?.sit==="SIM"||x?.sit==="PARCIAL")) return x.sit; if(!r._sub&&(r.status==="NÃO"||(isProg(r)&&x?.sit==="NÃO"))&&(sv?.start||histFotos(r)>0)) return "NÃO"; return isProg(r)&&!sv?.fim&&!r.osDia?.fim&&(sv?.start||histFotos(r)>0)?"EXE":""; };
 const histExec=r=>!!histSit(r);
 const jaTxt=r=>{ const j=jaDe(r); if(!j) return ""; if(j!=="comurg"){ const qm=r.jaQuem||r.osDia?.sv?.[r.id]?.fim?.exec?.jaQuem; return qm?"Serviço já executado anteriormente por terceiro: "+qm:"Serviço executado por terceiros – não identificamos o executor"; } const sp=r.jaSup||r.osDia?.sv?.[r.id]?.fim?.exec?.jaSup; return "Serviço já executado anteriormente por equipe da COMURG"+(sp?" – "+supNome(sp):" (equipe não identificada)"); };
 const histTipoTxt=r=>r.ocorrencia?"🌳 EMERGÊNCIA – "+(OC[r.ocorrencia.tipo]||"galho / árvore caída").toUpperCase()+(r.tipo?" · "+(tipoTxt(r)||r.tipo):""):(tipoTxt(r)||r.tipo||"");
-const histSitTxt=r=>{ const h=histSit(r); if(h==="JA") return r.outraEquipe&&!jaDe(r)?outraTxt(r):jaTxt(r); if(r._sub) return "Executado (feito no lugar do programado)"; return h==="SIM"?"Executado":"Parcial"; };
+const histSitTxt=r=>{ const h=histSit(r); if(h==="JA") return r.outraEquipe&&!jaDe(r)?outraTxt(r):jaTxt(r); if(h==="NÃO"){ const x=r.osDia?.sv?.[r.id]?.fim?.exec, mot=r.motivo||x?.motivo||""; return "Não executado"+(mot?" – "+mot:"")+(r.proxData?" · remarcado p/ "+fmtD(r.proxData):""); } if(h==="EXE"){ const S=fotoSlots(r).filter(x=>!x.opc), n=S.filter(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]).length; return "🟢 Em execução"+(S.length?` · ${n} de ${S.length} foto${S.length>1?"s":""}`:""); } if(r._sub) return "Executado (feito no lugar do programado)"; return h==="SIM"?"Executado":"Parcial"; };
 // espaço ocupado pelo Histórico de execução: fotos e vídeos (tamanho real quando gravado; estimado nas antigas) + dados
 function histEspaco(){ const vis=new Set(), A=todosGlobal().filter(r=>!r.arquivado&&!r.ocorrencia); let nf=0,nv=0,kbR=0,nR=0,dados=0;
   A.forEach(r=>{ const ff=r.fotosFiscal||{}, md=r.relat?.midia||{}; [...Object.values(ff),...Object.values(md)].forEach(m=>{ if(!m||typeof m!=="object") return; const key=m.id||m.db||m.path||m.url; if(!key||vis.has(key)) return; vis.add(key); const vid=m.tipo==="video"||/\.(mp4|mov|webm)$/i.test(String(m.path||"")); if(vid) nv++; else nf++; if(m.kb){ kbR+=m.kb; nR++; } }); try{ dados+=JSON.stringify(r).length; }catch(e){} });
@@ -2716,7 +2720,20 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-supgal]")
 const histInfo=r=>{ const o=[]; try{ const q=isProg(r)?prevQ(r):r.qtd, t=typeof qtdTxtPlano==="function"?qtdTxtPlano(q||{}):""; if(t&&t!=="—") o.push([isProg(r)?"PROGRAMADO":"EXECUTADO",esc(t)]); }catch(e){}
   try{ const t=tritDe(r); if(t) o.push(["TRITURAÇÃO",t.sit==="SIM"?"Galhos triturados na hora":"Galhos NÃO triturados na hora"+(t.obs?" ("+esc(t.obs)+")":"")+(r.tritFeito?` · triturados depois em ${fmtD(iso(new Date(r.tritFeito.em)))} por ${esc(r.tritFeito.por||"")}`:" · na rota do triturador")]); }catch(e){}
   if(r.avulso&&!r.ocorrencia) o.push(["ORIGEM","Serviço extra (sem programação)"]);
+  try{ if(!r._sub&&r.status==="PARCIAL"&&r.qtdRemarcada&&qtdTxtPlano(r.qtdRemarcada)) o.push(["FALTOU",esc(qtdTxtPlano(r.qtdRemarcada))+(r.proxData?" · remarcado p/ "+fmtD(r.proxData):"")]); }catch(e){}
+  try{ const L=r._sub?[]:histCadeia(r); if(L.length>1) o.push(["ETAPAS DO SERVIÇO",L.map((x,i)=>`${x.id===r.id?"<b>":""}${i+1}ª · ${fmtD(histData(x))}: ${esc(histEtapaTxt(x))}${x.id===r.id?" (este)</b>":""}`).join("<br>")]); }catch(e){}
   return o; };
+// o serviço e as remarcações dele (parcial / não executado → restante em outro dia): da 1ª visita até a última
+function histCadeia(r){ const T=todosGlobal(), by=id=>T.find(x=>x.id===id); let a=r; const vi=new Set();
+  while(a?.remarcadaDe&&!vi.has(a.id)){ vi.add(a.id); const p=by(a.remarcadaDe); if(!p) break; a=p; }
+  const L=[]; vi.clear(); while(a&&!vi.has(a.id)){ vi.add(a.id); L.push(a); a=a.remarcadaPara?by(a.remarcadaPara):null; } return L; }
+function histEtapaTxt(x){ const h=histSit(x), nf=histFotos(x), fot=nf?` · ${nf} foto${nf>1?"s":""}`:"";
+  if(h==="PARCIAL") return "executado em parte"+(x.qtdRemarcada&&qtdTxtPlano(x.qtdRemarcada)?" (faltou "+qtdTxtPlano(x.qtdRemarcada)+")":"")+fot;
+  if(h==="SIM") return "executado"+(x.remarcadaDe?" – serviço completo":"")+fot;
+  if(h) return histSitTxt(x)+fot;
+  if(x.status==="NÃO") return "não executado"+(x.motivo?" – "+x.motivo:"");
+  if(isProg(x)) return "programado – aguardando execução";
+  return x.status||""; }
 // nome do supervisor do serviço (quem fez a O.S sem fiscal, quem emitiu a O.S, quem lançou ou o supervisor cadastrado da turma)
 function supNomeDe(r){ try{ const ok=u=>u&&["supervisor","supervisor1"].includes(u.perfil); const nm=x=>String(x||"").replace(/\s*\(.*\)\s*$/,"").trim().toUpperCase();
   if(r?.osDia?.semFiscal?.por) return nm(r.osDia.semFiscal.por); const po=r?.osDia?.porId&&acesso?.[r.osDia.porId]; if(ok(po)) return nm(po.nome); if(r?.osDia?.por&&!r.osDia.porId) return nm(r.osDia.por);
@@ -2724,7 +2741,7 @@ function supNomeDe(r){ try{ const ok=u=>u&&["supervisor","supervisor1"].includes
   const L=Object.values(acesso||{}).filter(u=>ok(u)&&u.ativo!==false&&u.sup===r?.supervisao).map(u=>nm(u.nome)); return [...new Set(L)].join(" / "); }catch(e){ return ""; } }
 const fisNomeDe=r=>{ const ff=r?.fotosFiscal||{}; if(r?.osDia?.semFiscal||!r?.osDia){ const sp=supNomeDe(r); return (sp||"supervisor")+" (supervisor, sem fiscal)"; } return ff.por||r.osDia?.fiscal?.nome||""; };
 function histCard(r){ const ff=r.fotosFiscal||{}, G=ff.geo||{}, sv=r.osDia?.sv?.[r.id]||{}, h0=histHora(r), hf=sv.fim?.em||"", S=fotoSlots(r), k=stKey(r), fis=fisNomeDe(r);
-  return `<article class="hs-c${relTem(r)?" hs-p":""}"><div class="hs-tx"><b>${esc(r.supervisao||"")}${r.equipe?" · "+esc(r.equipe):""} <em class="hs-st hs-${esc(histSit(r))}">${histSitTxt(r)}${isProg(r)?" · aguardando baixa":""}</em></b>
+  return `<article class="hs-c${relTem(r)?" hs-p":""}"><div class="hs-tx"><b>${esc(r.supervisao||"")}${r.equipe?" · "+esc(r.equipe):""} <em class="hs-st hs-${esc(histSit(r))}">${histSitTxt(r)}${isProg(r)&&histSit(r)!=="EXE"?" · aguardando baixa":""}</em></b>
     <span><b>DATA</b> ${fmtD(histData(r))} (${diaDe(histData(r))})${histData(r)!==(r.data||"")&&r.data&&!r._sub?` <small style="opacity:.75">· programado p/ ${fmtD(r.data)}</small>`:""}</span>
     <span><b>HORÁRIO</b> ${h0?hm(h0):"—"}${hf?" às "+hm(hf):""}</span>
     <span><b>TIPO DE ATENDIMENTO</b> ${esc(histTipoTxt(r))}</span>
@@ -2765,7 +2782,7 @@ function renderHist(){ const host=$("#histBody"); if(!host) return; if(!sessao){
       ${sups.length>1?sel("hsSup",HIST.sup,[["","Todas as supervisões"],...sups.map(x=>[x.id,x.id])]):""}
       ${sel("hsTipo",HIST.tipo,[["","Todos os tipos"],["rot","Rotina (entre-pistas, praças…)"],["proc","Processo SEI / Intranet"],["oc","Emergência (galho / árvore caída)"]])}
       ${sel("hsFot",HIST.fot,[["","Com e sem foto"],["com","Só com fotos"],["sem","Só sem fotos"]])}
-      ${sel("hsSt",HIST.st,[["","Todos"],["SIM","Só executado"],["PARCIAL","Só parcial"],["JA","Já estava feito"]])}
+      ${sel("hsSt",HIST.st,[["","Todos"],["EXE","Em execução agora"],["NÃO","Não executado (registro do dia)"],["SIM","Só executado"],["PARCIAL","Só parcial"],["JA","Já estava feito"]])}
       <input type="search" id="hsQ" value="${esc(HIST.q)}" placeholder="Buscar fiscal, equipe, O.S, processo…"></div>
     ${histEspacoHtml()}<div class="hs-row"><p class="note" style="margin:6px 0">${HIST.dia?"Dia "+fmtD(HIST.dia)+" · ":""}<b>${L.length}</b> registro${L.length===1?"":"s"} · ${nC} com fotos</p><span class="hs-dl">${L.length?`<button type="button" class="btn sec" data-hsdl="pdf" data-hsall="1">📄 PDF de todos (${L.length})</button><button type="button" class="btn sec" data-hsdl="img" data-hsall="1">🖼 Imagem de todos</button>`:""}${HIST.dia||HIST.end||HIST.sup||HIST.tipo||HIST.fot||HIST.st||HIST.q||HIST.per!=="tudo"?`<button type="button" class="btn sec" id="hsLimpa">Mostrar todos</button>`:""}</span></div>${!HIST.dia&&L.length>1?`<p class="note" style="margin:0 0 6px">Para prestar contas de um dia, escolha o <b>Dia</b> acima e baixe “de todos”.</p>`:""}
     <div class="hs-l">${L.slice(0,HIST.lim||60).map(histCard).join("")||`<div class="empty">Nenhum registro com esses filtros.</div>`}</div>${L.length>(HIST.lim||60)?`<button type="button" class="btn sec" id="hsMais" style="margin-top:10px">Mostrar mais (${L.length-(HIST.lim||60)} restantes)</button>`:""}`;
@@ -2989,7 +3006,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.02d";
+const APP_VERSAO="2026.12.02q";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -3322,15 +3339,18 @@ function ocFotosUI(r){ const h=$("#ocFotos"); if(!h) return; ocMidia={}; const f
 // O.S de rotina (entre-pistas, praças, áreas públicas…): 2 fotos com a localização; não vão para relatório, vão para o Histórico de execução
 const ROT_SLOTS=[
   {k:"rot1",t:"1 · SERVIÇO: a equipe executando o serviço no local",tipo:"foto",janelaH:24,curto:"SERVIÇO 1",dica:"equipe executando no local"},
-  {k:"rot2",t:"2 · SERVIÇO: outra foto do serviço (outro ângulo ou serviço concluído)",tipo:"foto",janelaH:24,curto:"SERVIÇO 2",dica:"outro ângulo ou serviço concluído"},
-  {k:"rot3",t:"3 · ENDEREÇO: placa da rua / referência do local (opcional)",tipo:"foto",janelaH:24,curto:"ENDEREÇO",dica:"placa da rua (opcional)",opc:true}];
+  {k:"rot2",t:"2 · SERVIÇO: outra foto do serviço (outro ângulo ou serviço concluído)",tipo:"foto",janelaH:24,curto:"SERVIÇO 2",dica:"outro ângulo ou serviço concluído"}];
+// a 3ª foto (placa / endereço) não é mais pedida em praça, entre-pista e área pública: só aparece nos serviços antigos que já têm ela
+const ROT3={k:"rot3",t:"3 · ENDEREÇO: placa da rua / referência do local (opcional)",tipo:"foto",janelaH:24,curto:"ENDEREÇO",dica:"placa da rua (opcional)",opc:true};
+const ROT_SLOTS_C=[...ROT_SLOTS,ROT3];
+const ehRot=S=>S===ROT_SLOTS||S===ROT_SLOTS_C;
 const fotoObrig=r=>fotoSlots(r).filter(x=>!x.opc);
 const fotosRot=r=>!!r&&!relTem(r)&&!r.ocorrencia; // inclui serviço extra (sem programação): as fotos também vão para o Histórico de execução
-// processo (SEI, Intranet ou GED), inclusive extra: 3 fotos obrigatórias; os outros atendimentos: 2 do serviço + endereço opcional
+// processo (SEI, Intranet ou GED), inclusive extra: 3 fotos obrigatórias; os outros atendimentos: 2 do serviço
 // serviço que o fiscal encontrou já feito: 1 foto do local
 const JA_SLOTS=[{k:"ja",t:"Foto do local mostrando que o serviço já estava feito",tipo:"foto",janelaH:24,curto:"JÁ FEITO",dica:"local com o serviço já feito"}];
 const jaDe=r=>r?.jaExecutado||r?.osDia?.sv?.[r?.id]?.fim?.exec?.ja||"";
-const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?ROT_SLOTS:[];
+const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?(r.fotosFiscal?.rot3?ROT_SLOTS_C:ROT_SLOTS):[];
 const fotosOk=r=>fotoObrig(r).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]);
 const relMatSup=sup=>{ const u=Object.values(acesso||{}).find(x=>x.perfil==="supervisor"&&x.ativo&&x.sup===sup); return u?String(u.matricula||"").replace(/^m/i,""):""; };
 function relCarregar(r){ let R=r.relat||null; if(!R){ const ant=relCadeia(r).slice(0,-1).reverse().find(x=>x.relat); R=ant?{...ant.relat,ass:null}:{}; } relMidia={...(R.midia||{})};
@@ -4264,7 +4284,7 @@ $("#form").addEventListener("submit", async ev=>{
       if(endIncompleto(base)&&$("#bxLogr").value){ body.logradouro=$("#bxLogr").value; body.endCompletadoNaBaixa={em:now,por:nomeAutor()||""}; }
       if(relTem(base)&&form.st==="SIM"&&!ehFiscal()&&!fiscal) e.push("informe o fiscal de turma (sai no relatório de serviço)");
       // O.S de rotina enviada a um fiscal: só dá baixa (executado / parcial) depois que o fiscal anexar as fotos do serviço
-      if((form.st==="SIM"||form.st==="PARCIAL")&&!outraEq()&&base.osDia&&!base.osDia.semFiscal&&!bxSup.on&&fotoSlots(base)===ROT_SLOTS&&!fotosOk(base)){ const fz=fotoObrig(base).filter(x=>!(base.fotosFiscal?.[x.k]||base.relat?.midia?.[x.k])).map(x=>x.curto); e.push(`o fiscal ${base.osDia.fiscal?.nome||"da O.S"} ainda não anexou as fotos do serviço (falta: ${fz.join(", ")}). Se o fiscal faltou, toque em “O fiscal faltou: eu faço o papel de fiscal” e registre as fotos`); }
+      if((form.st==="SIM"||form.st==="PARCIAL")&&!outraEq()&&base.osDia&&!base.osDia.semFiscal&&!bxSup.on&&ehRot(fotoSlots(base))&&!fotosOk(base)){ const fz=fotoObrig(base).filter(x=>!(base.fotosFiscal?.[x.k]||base.relat?.midia?.[x.k])).map(x=>x.curto); e.push(`o fiscal ${base.osDia.fiscal?.nome||"da O.S"} ainda não anexou as fotos do serviço (falta: ${fz.join(", ")}). Se o fiscal faltou, toque em “O fiscal faltou: eu faço o papel de fiscal” e registre as fotos`); }
       bxSupAplica(base,body,e,now); bxTritAplica(base,body,e,now);
       const relFaz=relTem(base)&&!ehFiscal()&&(form.st==="SIM"||relJaB(base));
       if(relFaz) e.push(...relIdErros());
@@ -5750,6 +5770,198 @@ function montar(root) {
     } catch (e) { if (e?.code !== "cancelled" && e?.code !== "declined") toast(e?.message === "load" ? "Sem internet para montar a imagem. Tente de novo com conexão." : "Não foi possível gerar a imagem."); }
     finally { host.remove(); scrollTo(sx, sy); btn.disabled = false; btn.textContent = t0; }
   }
+  // ----- BACKLOG DO PASSIVO: processos vistoriados como NÃO executados que ainda faltam executar -----
+  const BL = { f: "", reg: "", ord: "idade", prazo: 15, meta: (() => { try { return localStorage.getItem("gpe-bl-meta") || "2026-12-15"; } catch (e) { return "2026-12-15"; } })() };
+  const blDias = (d) => { if (!d) return null; const t = new Date(String(d).slice(0, 10) + "T12:00"); return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t.getTime()) / 864e5)); };
+  const blSeg = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const blIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function blProg(r) { const id = r.envio && r.envio.progId; if (!id || typeof todosGlobal !== "function") return null; return todosGlobal().find((x) => x.id === id) || null; }
+  function blEtapa(p) { const r = R(p); if (!r.envio) return { k: "semenv", t: "Falta enviar à supervisão" };
+    const g = blProg(r), sv = g && g.osDia && g.osDia.sv && g.osDia.sv[g.id];
+    if (g && sv && sv.start && !sv.fim) return { k: "exe", t: "Em execução agora (" + (r.envio.sup || "") + ")" };
+    if (g && g.status === "PROGRAMADO") return { k: "prog", t: "Programado p/ " + fDia(g.data) + " · " + (r.envio.sup || "") };
+    if (g && (g.status === "NÃO" || g.status === "PARCIAL")) return { k: "prog", t: (g.status === "NÃO" ? "Não executado" : "Parcial") + " em " + fDia(g.data) + (g.proxData ? " · remarcado p/ " + fDia(g.proxData) : "") + " · " + (r.envio.sup || "") };
+    return { k: "env", t: "Com a turma " + (r.envio.sup || "") + " desde " + fDia(r.envio.em) }; }
+  function blDados() {
+    const D = S.proc.filter((p) => R(p).vistoriado && R(p).situacao === "nao_executado" && !R(p).precisa_parecer);
+    const pend = D.filter((p) => !R(p).execucao && !R(p).urb_nao && !R(p).baixa);
+    const exec = D.filter((p) => R(p).execucao && R(p).execucao.data);
+    const it = pend.map((p) => { const r = R(p), e = blEtapa(p); return { p, r, e, idade: blDias(r.data_vistoria), espera: r.envio ? blDias(r.envio.em) : null, arv: (+p.qtd_poda || 0) + (+p.qtd_extirpacao || 0) }; });
+    // ritmo: executados por semana nas últimas 8 semanas
+    const seg0 = blSeg(new Date()), sem = [];
+    for (let i = 7; i >= 0; i--) { const a = new Date(seg0); a.setDate(a.getDate() - 7 * i); const b = new Date(a); b.setDate(b.getDate() + 6); sem.push({ ini: blIso(a), fim: blIso(b), n: 0, arv: 0, nv: 0 }); }
+    exec.forEach((p) => { const d = String(R(p).execucao.data).slice(0, 10), w = sem.find((x) => d >= x.ini && d <= x.fim); if (w) { w.n++; w.arv += (+p.qtd_poda || 0) + (+p.qtd_extirpacao || 0); } });
+    D.forEach((p) => { const d = String(R(p).data_vistoria || "").slice(0, 10), w = sem.find((x) => d >= x.ini && d <= x.fim); if (w) w.nv++; });
+    // tamanho do backlog no fim de cada semana (vistoriado até lá e ainda não executado até lá)
+    sem.forEach((w) => { w.bk = D.filter((p) => { const r = R(p), dv = String(r.data_vistoria || "").slice(0, 10); if (!dv || dv > w.fim) return false; if (r.urb_nao || r.baixa && !r.execucao) return false; const de = r.execucao && String(r.execucao.data || "").slice(0, 10); return !de || de > w.fim; }).length; });
+    const ult4 = sem.slice(-5, -1).reduce((a, x) => a + x.n, 0) / 4;
+    return { D, it, exec, sem, ritmo: ult4 };
+  }
+  // META: zerar o passivo até a data escolhida (padrão 15/12/2026) – quanto precisa por dia, por turma, e o que decidir
+  function blMetaHtml(X, T, doc) {
+    const hj = new Date(); hj.setHours(12, 0, 0, 0); const mt = new Date(BL.meta + "T12:00");
+    const dias = Math.max(0, Math.round((mt - hj) / 864e5) + 1); const uteis = dias; // escala 12x36: as turmas trabalham todos os dias (diurno e noturno)
+    const falta = T.length, semEnv = T.filter((x) => x.e.k === "semenv").length, arv = T.reduce((a, x) => a + x.arv, 0);
+    const ex7 = X.exec.filter((p) => { const d = blDias(R(p).execucao.data); return d != null && d < 7; }).length, ex28 = X.exec.filter((p) => { const d = blDias(R(p).execucao.data); return d != null && d < 28; }).length;
+    const rDia = ex7 ? ex7 / 7 : ex28 / 28, nec = uteis ? falta / uteis : falta, vezes = rDia > 0 ? nec / rDia : null;
+    const proj = Math.max(0, Math.round(falta - rDia * dias)), feitoAte = falta - proj;
+    // por dia trabalham 8 supervisões (PODA I a IV, diurno e noturno – turmas A/B em 12x36), cada uma com 2 equipes = 16 equipes/dia
+    const SUP_DIA = 8, EQ_DIA = 16, supsAt = EQ_DIA;
+    const porTurma = nec / EQ_DIA, porSup = nec / SUP_DIA, envDia = uteis ? Math.ceil(semEnv / Math.max(1, Math.min(uteis, 3))) : semEnv;
+    const okMeta = proj === 0;
+    const f1 = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    const regs = {}; T.forEach((x) => { const g = x.p.regional || "—"; regs[g] = (regs[g] || 0) + 1; }); const topR = Object.entries(regs).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const velhos = T.filter((x) => (x.idade || 0) > 60).length;
+    const dec = [];
+    if (semEnv) dec.push(`<b>Enviar os ${semEnv} processos que ainda não foram para as turmas</b> nos próximos ${Math.min(uteis, 3) || 1} dia(s) (≈ ${envDia} por dia). Sem envio a turma não executa: hoje só ${falta - semEnv} dos ${falta} estão com as turmas.`);
+    if (uteis) dec.push(`Executar <b>${Math.ceil(nec)} processos por dia</b> (≈ ${Math.ceil(arv / uteis)} árvores/dia) até ${fDia(BL.meta)}: com ${SUP_DIA} supervisões e ${EQ_DIA} equipes trabalhando por dia (escala 12x36), são <b>≈ ${f1(porSup)} por supervisão</b> e <b>≈ ${f1(porTurma)} por equipe</b> a cada plantão.`);
+    if (vezes && vezes > 1.05) dec.push(`O ritmo atual é de ${f1(rDia)} por dia: precisa ficar <b>${f1(vezes)}× mais rápido</b>. Avaliar reforço (turmas extras, mais equipamentos indicados nas vistorias, turno noturno nos processos).`);
+    if (topR.length) dec.push(`Concentrar esforço nas regionais com mais pendência: ${topR.map(([g, n]) => `<b>${esc(g)}</b> (${n})`).join(", ")} – programar por regional reduz deslocamento.`);
+    if (velhos) dec.push(`<b>${velhos} processos com mais de 60 dias</b> desde a vistoria: priorizar os mais antigos (lista ordenada abaixo).`);
+    const at = X.D.filter((p) => R(p).envio && !R(p).execucao && !R(p).baixa && (blDias(R(p).envio.em) || 0) > BL.prazo).length;
+    if (at) dec.push(`<b>${at} processos atrasados com as turmas</b> (mais de ${BL.prazo} dias desde o envio): cobrar as supervisões em vermelho no quadro de desempenho.`);
+    return `<div class="blk-meta ${okMeta ? "ok" : "v"}"><div class="blk-mh"><b>🎯 Meta: zerar o passivo até ${fDia(BL.meta)}</b>${doc ? "" : `<label style="font-size:12px">Data da meta <input type="date" id="blMeta" value="${esc(BL.meta)}" style="min-height:34px"></label>`}</div>
+      <div class="blk-mg"><div><b>${dias}</b><span>dias até a meta</span><em>escala 12x36: todos os dias têm turma</em></div><div><b>${falta}</b><span>processos a executar</span><em>${arv.toLocaleString("pt-BR")} árvores</em></div><div><b>${uteis ? Math.ceil(nec) : "—"}/dia</b><span>ritmo necessário</span><em>≈ ${f1(porSup)} por supervisão · ${f1(porTurma)} por equipe</em></div><div><b${vezes && vezes > 1.05 ? ' style="color:#b42318"' : ""}>${f1(rDia)}/dia</b><span>ritmo atual</span><em>${ex7 ? "últimos 7 dias" : "últimas 4 semanas"}${vezes ? " · precisa " + f1(vezes) + "×" : ""}</em></div></div>
+      <p class="blk-mp">${okMeta ? `✅ No ritmo atual o passivo <b>zera até ${fDia(BL.meta)}</b>.` : `⚠ No ritmo atual, em ${fDia(BL.meta)} terão sido executados ≈ ${feitoAte} e ainda vão <b>faltar ≈ ${proj} processos</b> (${falta ? Math.round(proj / falta * 100) : 0}% do passivo).`}</p>
+      ${dec.length ? `<div class="blk-dec"><b>📌 Para cumprir a meta</b><ol>${dec.map((d) => `<li>${d}</li>`).join("")}</ol></div>` : ""}</div>`; }
+  // ----- cálculo da meta (usado pelo placar e pelo gargalo) -----
+  function blCalc(T) { const hj = new Date(); hj.setHours(12, 0, 0, 0); const mt = new Date(BL.meta + "T12:00"); const dias = Math.max(1, Math.round((mt - hj) / 864e5) + 1); return { dias, nec: T.length / dias }; }
+  const blGrupo = (sup) => String(sup || "—").replace(/\s*\([AB]\)\s*$/, "").trim();
+  const blExSup = (r) => (r.execucao && r.execucao.sup) || (r.envio && r.envio.sup) || "—";
+  // 1) PLACAR DO DIA: meta diária de cada supervisão × o que executou hoje e ontem
+  function blPlacarHtml(X, T, doc) {
+    const { nec } = blCalc(T), G = {}, ordem = ["PODA I DIURNO", "PODA I NOTURNO", "PODA II DIURNO", "PODA II NOTURNO", "PODA III DIURNO", "PODA III NOTURNO", "PODA IV DIURNO", "PODA IV NOTURNO"];
+    ordem.forEach((k) => G[k] = { h: 0, o: 0, s7: 0, pend: 0 });
+    X.exec.forEach((p) => { const r = R(p), k = blGrupo(blExSup(r)), d = blDias(r.execucao.data); if (!G[k]) G[k] = { h: 0, o: 0, s7: 0, pend: 0 }; if (d === 0) G[k].h++; if (d === 1) G[k].o++; if (d != null && d < 7) G[k].s7++; });
+    T.filter((x) => x.r.envio).forEach((x) => { const k = blGrupo(x.r.envio.sup); if (!G[k]) G[k] = { h: 0, o: 0, s7: 0, pend: 0 }; G[k].pend++; });
+    const meta = nec / 8, mt = Math.ceil(meta * 10) / 10, f1 = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    const L = Object.entries(G).filter(([k]) => k !== "—").sort((a, b) => (ordem.indexOf(a[0]) + 99 * (ordem.indexOf(a[0]) < 0)) - (ordem.indexOf(b[0]) + 99 * (ordem.indexOf(b[0]) < 0)));
+    const cor = (v) => v >= meta ? "ok" : v >= meta / 2 ? "md" : "rd";
+    const tH = L.reduce((a, [, g]) => a + g.h, 0), tO = L.reduce((a, [, g]) => a + g.o, 0);
+    return `<h4 class="blk-h">🏁 Placar do dia por supervisão <small>(meta: ${f1(mt)} processos por supervisão a cada dia · ${Math.ceil(nec)} no total)</small></h4>
+    <div style="overflow-x:auto"><table class="blk-t blk-pl"><thead><tr><th>Supervisão</th><th>Hoje</th><th>Ontem</th><th>Média 7 dias</th><th>Com a turma</th></tr></thead><tbody>
+    ${L.map(([k, g]) => `<tr><td><b>${esc(k)}</b></td><td><span class="blk-pc ${cor(g.h)}">${g.h}</span></td><td><span class="blk-pc ${cor(g.o)}">${g.o}</span></td><td><span class="blk-pc ${cor(g.s7 / 7)}">${f1(g.s7 / 7)}</span></td><td>${g.pend ? g.pend : `<b style="color:#b42318">0 – enviar</b>`}</td></tr>`).join("")}
+    <tr class="tot"><td><b>Total</b></td><td><b>${tH}</b> / ${Math.ceil(nec)}</td><td><b>${tO}</b> / ${Math.ceil(nec)}</td><td>${f1(L.reduce((a, [, g]) => a + g.s7, 0) / 7)}</td><td>${L.reduce((a, [, g]) => a + g.pend, 0)}</td></tr></tbody></table></div>
+    <p class="note" style="margin:4px 0 0"><span class="blk-pc ok">verde</span> bateu a meta · <span class="blk-pc md">amarelo</span> metade ou mais · <span class="blk-pc rd">vermelho</span> menos da metade. Turmas A e B da mesma supervisão (escala 12x36) somam juntas. "Com a turma = 0" quer dizer que a supervisão não tem processo para executar: envie.</p>`; }
+  // 2) GARGALO POR EQUIPAMENTO: quanto falta para cada equipamento indicado na vistoria × ritmo dele
+  function blEquipHtml(X, T) {
+    const { dias } = blCalc(T), G = {}, f1 = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    T.forEach((x) => { const k = x.r.equipamento || "Não informado"; (G[k] = G[k] || { n: 0, arv: 0, ex7: 0 }); G[k].n++; G[k].arv += x.arv; });
+    X.exec.forEach((p) => { const r = R(p), d = blDias(r.execucao.data); if (d != null && d < 7) { const k = r.equipamento || "Não informado"; (G[k] = G[k] || { n: 0, arv: 0, ex7: 0 }); G[k].ex7++; } });
+    const L = Object.entries(G).filter(([, g]) => g.n).map(([k, g]) => { const nd = g.n / dias, rt = g.ex7 / 7, zd = rt ? Math.ceil(g.n / rt) : null; return { k, ...g, nd, rt, zd, crit: !rt || zd > dias }; }).sort((a, b) => b.crit - a.crit || b.n - a.n);
+    const tot = T.length || 1;
+    return `<h4 class="blk-h">🚛 Gargalo por equipamento <small>(o equipamento indicado na vistoria)</small></h4>
+    <div class="blk-eq">${L.map((x) => `<div class="blk-ec ${x.crit ? "rd" : "ok"}"><b>${esc(x.k)}</b><div class="blk-pg2"><i style="width:${Math.round(x.n / tot * 100)}%;background:${x.crit ? "#b42318" : "#15803d"}"></i></div><small>${x.n} processos (${Math.round(x.n / tot * 100)}% do backlog) · ${x.arv} árvores</small>
+      <div class="blk-sn"><div><b>${f1(x.nd)}</b><span>precisa/dia</span></div><div><b${x.crit ? ' style="color:#b42318"' : ""}>${f1(x.rt)}</b><span>faz/dia (7 dias)</span></div><div><b${x.crit ? ' style="color:#b42318"' : ""}>${x.zd ? x.zd + " d" : "—"}</b><span>p/ zerar no ritmo</span></div></div>
+      ${x.crit ? `<small style="color:#b42318;font-weight:700">⚠ Não fecha até ${fDia(BL.meta)}: precisa de ${x.rt ? f1(x.nd / x.rt) + "× o ritmo atual" : "começar a executar"} – reforçar ${esc(x.k)}.</small>` : `<small style="color:#15803d;font-weight:700">✔ No ritmo atual fecha até ${fDia(BL.meta)}.</small>`}</div>`).join("")}</div>`; }
+  // 3) ENVIO EM LOTE: manda N processos (mais antigos, já cadastrados no Urbantrim) de uma regional para uma supervisão
+  const BLE = { reg: "", sup: "", n: 20 };
+  function blLoteElig(T) { return T.filter((x) => x.e.k === "semenv" && !x.r.urb_nao && urbOk(x.p) && (!BLE.reg || x.p.regional === BLE.reg)).sort((a, b) => (b.idade || 0) - (a.idade || 0)); }
+  function blLoteHtml(T) {
+    if (!(pode.coord() || (typeof isGerente === "function" && isGerente()))) return "";
+    const sem = T.filter((x) => x.e.k === "semenv"), semUrb = sem.filter((x) => !x.r.urb_nao && !urbOk(x.p)).length, E = blLoteElig(T), n = Math.min(BLE.n, E.length);
+    const regs = [...new Set(sem.map((x) => x.p.regional).filter(Boolean))].sort(), sups = SUPS.filter((x) => typeof noEscopo !== "function" || noEscopo(x.id));
+    return `<div class="blk-lt"><h4 class="blk-h" style="margin-top:0">📤 Envio em lote para as supervisões</h4>
+      <p class="note" style="margin:0 0 6px">Manda de uma vez os processos <b>mais antigos</b> que faltam enviar (já cadastrados no Urbantrim). Cada um entra como serviço extra na programação de hoje da supervisão, igual ao envio de um por um.${semUrb ? ` <b style="color:#b42318">${semUrb} ainda não estão cadastrados no Urbantrim</b> e não podem ser enviados: cadastre antes.` : ""}</p>
+      <div class="blk-lf"><label>Regional<select id="bleReg"><option value="">Todas</option>${regs.map((g) => `<option${BLE.reg === g ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+        <label>Para a supervisão<select id="bleSup"><option value="">— escolher —</option>${sups.map((q) => `<option value="${esc(q.id)}"${BLE.sup === q.id ? " selected" : ""}>${esc(supNome(q.id))}</option>`).join("")}</select></label>
+        <label>Quantos<select id="bleN">${[5, 10, 20, 30, 50].map((v) => `<option${BLE.n === v ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
+      <p class="note" style="margin:6px 0">${E.length} processo${E.length === 1 ? "" : "s"} pronto${E.length === 1 ? "" : "s"} para enviar${BLE.reg ? " na regional " + esc(BLE.reg) : ""}.${n ? ` Vão os ${n} mais antigos: ${E.slice(0, n).map((x) => esc(x.p.processo || "")).slice(0, 4).join(", ")}${n > 4 ? "…" : ""}` : ""}</p>
+      <button type="button" class="vp-btn vp-warn" id="bleGo" style="width:100%;min-height:46px"${!n || !BLE.sup ? " disabled" : ""}>📤 Enviar ${n} processo${n === 1 ? "" : "s"}${BLE.sup ? " para " + esc(BLE.sup) : " (escolha a supervisão)"}</button><div class="note" id="bleLog" style="margin:6px 0 0"></div></div>`; }
+  async function blLoteEnviar(T, btn, done) {
+    const E = blLoteElig(T).slice(0, BLE.n), sup = BLE.sup; if (!E.length || !sup) return;
+    if (btn.dataset.arm !== "1") { btn.dataset.arm = "1"; btn.textContent = `Toque de novo para confirmar: ${E.length} para ${sup}`; setTimeout(() => { if (btn.isConnected && btn.dataset.arm === "1") { btn.dataset.arm = ""; done(); } }, 6000); return; }
+    btn.disabled = true; let ok = 0, er = 0; const lg = document.getElementById("bleLog");
+    for (const x of E) { if (lg) lg.textContent = `Enviando ${ok + er + 1} de ${E.length}: ${x.p.processo || ""}…`;
+      try { const progAnt = (x.r.envio || {}).progId; if (progAnt) await vistProgCancelar(progAnt); const progId = await vistProgCriar(x.p, sup);
+        if (await gravar([x.p.id], { envio: { sup, em: new Date().toISOString(), por: usuario(), uid: meuId(), progId, lote: true }, envio_fiscal: null, execucao: null })) ok++; else er++; } catch (e) { er++; } }
+    toast(`${ok} processo${ok === 1 ? "" : "s"} enviado${ok === 1 ? "" : "s"} para ${sup}${er ? ` · ${er} com erro (tente de novo)` : ""}`, 7000);
+    try { render(); } catch (e) {} done(); }
+  // entrega por supervisão: dos processos enviados, quantos executou, quantos estão atrasados (mais de BL.prazo dias com a turma)
+  function blAtrasoHtml(X, doc) {
+    const P = BL.prazo, G = {};
+    X.D.filter((p) => R(p).envio && !R(p).urb_nao).forEach((p) => { const r = R(p), k = r.envio.sup || "—", g = (G[k] = G[k] || { env: 0, exe: 0, noPrazo: 0, pend: 0, atr: 0, maior: 0, tm: [], r4: 0, arv: 0 });
+      g.env++; const de = blDias(r.envio.em);
+      if (r.execucao && r.execucao.data) { g.exe++; g.arv += (+p.qtd_poda || 0) + (+p.qtd_extirpacao || 0); const dx = blDias(r.execucao.data); if (dx != null && dx <= 28) g.r4++; const t = Math.max(0, Math.round((new Date(String(r.execucao.data).slice(0, 10) + "T12:00") - new Date(String(r.envio.em).slice(0, 10) + "T12:00")) / 864e5)); g.tm.push(t); if (t <= P) g.noPrazo++; }
+      else if (!r.baixa) { g.pend++; if (de != null && de > P) { g.atr++; g.maior = Math.max(g.maior, de - P); } } });
+    const L = Object.entries(G).map(([k, g]) => ({ k, ...g, med: g.tm.length ? Math.round(g.tm.reduce((a, b) => a + b, 0) / g.tm.length) : null, pc: g.env ? Math.round(g.exe / g.env * 100) : 0 })).sort((a, b) => b.atr - a.atr || b.maior - a.maior || b.pend - a.pend);
+    const nA = L.filter((x) => x.atr).length;
+    return `<h4 class="blk-h">⏱ Desempenho e entrega por supervisão <small>(prazo de ${P} dias a partir do envio)</small></h4>
+    ${doc ? "" : `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px"><span class="note" style="margin:0">Prazo para executar depois do envio:</span>${[7, 10, 15, 20, 30].map((d) => `<button type="button" class="vp-btn" data-blprazo="${d}" aria-pressed="${P === d}">${d} dias</button>`).join("")}</div>`}
+    <p class="note" style="margin:0 0 6px">${nA ? `<b style="color:#b42318">${nA} supervis${nA > 1 ? "ões" : "ão"} com processo atrasado.</b> ` : "<b style=\"color:#15803d\">Nenhuma supervisão atrasada.</b> "}Atrasado = enviado há mais de ${P} dias e ainda não executado. Ordenado pela que está mais atrasada.</p>
+    <div class="blk-sg">${L.map((x) => { const st = (v, t, c) => `<div><b${c ? ` style="color:${c}"` : ""}>${v}</b><span>${t}</span></div>`;
+      return `<div class="blk-sc ${x.atr ? "atr" : x.pend ? "and" : "ok"}"><div class="blk-sh"><b>${x.atr ? "🔴" : x.pend ? "🟡" : "🟢"} ${esc(x.k)}</b>${typeof nomeSupDe === "function" && nomeSupDe(x.k) ? `<small>${esc(nomeSupDe(x.k))}</small>` : ""}</div>
+        <div class="blk-pg2"><i style="width:${x.pc}%"></i></div><small class="blk-pgt">${x.exe} de ${x.env} executados (${x.pc}%)</small>
+        <div class="blk-sn">${st(x.pend, "aguardando")}${st(x.atr, "atrasados", x.atr ? "#b42318" : "")}${st(x.maior ? x.maior + " d" : "—", "maior atraso", x.maior ? "#b42318" : "")}${st(x.med == null ? "—" : x.med + " d", "tempo médio p/ executar")}${st(x.exe ? Math.round(x.noPrazo / x.exe * 100) + "%" : "—", "executados no prazo")}${st((x.r4 / 4).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "/sem", "ritmo (últ. 4 sem.)")}</div>
+        <small class="blk-pgt">${x.arv} árvores executadas</small></div>`; }).join("") || `<p class="note">Nenhum processo enviado às supervisões ainda.</p>`}</div>`; }
+  const BL_FX = [["0-15", 0, 15], ["16-30", 16, 30], ["31-60", 31, 60], ["61-90", 61, 90], ["+90", 91, 1e9]];
+  function blHtml(doc) {
+    const X = blDados(); let L = X.it;
+    if (BL.reg) L = L.filter((x) => x.p.regional === BL.reg);
+    if (BL.f) L = L.filter((x) => BL.f === "semenv" ? x.e.k === "semenv" : BL.f === "turma" ? x.e.k !== "semenv" : BL.f.startsWith("fx") ? (() => { const f = BL_FX[+BL.f.slice(2)]; return x.idade != null && x.idade >= f[1] && x.idade <= f[2]; })() : true);
+    L = L.slice().sort(BL.ord === "arv" ? (a, b) => b.arv - a.arv || (b.idade || 0) - (a.idade || 0) : BL.ord === "reg" ? (a, b) => String(a.p.regional).localeCompare(String(b.p.regional)) || String(a.p.setor).localeCompare(String(b.p.setor)) : (a, b) => (b.idade || 0) - (a.idade || 0));
+    const T = X.it, nSem = T.filter((x) => x.e.k === "semenv").length, nTur = T.length - nSem, arv = T.reduce((a, x) => a + x.arv, 0), pod = T.reduce((a, x) => a + (+x.p.qtd_poda || 0), 0), ext = T.reduce((a, x) => a + (+x.p.qtd_extirpacao || 0), 0);
+    const ids = T.filter((x) => x.idade != null).map((x) => x.idade).sort((a, b) => a - b), med = ids.length ? Math.round(ids.reduce((a, b) => a + b, 0) / ids.length) : 0, velho = ids.length ? ids[ids.length - 1] : 0;
+    const semZ = X.ritmo > 0 ? Math.ceil(T.length / X.ritmo) : null, dz = semZ ? (() => { const d = new Date(); d.setDate(d.getDate() + semZ * 7); return d.toLocaleDateString("pt-BR"); })() : "";
+    const regs = [...new Set(T.map((x) => x.p.regional).filter(Boolean))].sort();
+    const porReg = regs.map((g) => { const a = T.filter((x) => x.p.regional === g); return { g, n: a.length, se: a.filter((x) => x.e.k === "semenv").length, arv: a.reduce((s, x) => s + x.arv, 0), vel: Math.max(0, ...a.map((x) => x.idade || 0)) }; }).sort((a, b) => b.n - a.n);
+    const sups = {}; T.filter((x) => x.e.k !== "semenv").forEach((x) => { const k = x.r.envio.sup || "—"; (sups[k] = sups[k] || { n: 0, arv: 0, esp: 0 }); sups[k].n++; sups[k].arv += x.arv; sups[k].esp = Math.max(sups[k].esp, x.espera || 0); });
+    const fx = BL_FX.map(([t, a, b], i) => ({ t, i, n: T.filter((x) => x.idade != null && x.idade >= a && x.idade <= b).length }));
+    const mx = Math.max(1, ...X.sem.map((w) => Math.max(w.n, w.nv))), mxb = Math.max(1, ...X.sem.map((w) => w.bk));
+    const ddmm = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
+    const kp = (v, t, d, c) => `<div class="blk-k"><b${c ? ` style="color:${c}"` : ""}>${v}</b><span>${t}</span>${d ? `<em>${d}</em>` : ""}</div>`;
+    const btn = (k, t) => doc ? "" : ` data-blf="${k}" aria-pressed="${BL.f === k}"`;
+    const nExeAg = T.filter((x) => x.e.k === "exe").length, nProg = T.filter((x) => x.e.k === "prog").length, totExe = X.exec.length, totV = X.D.length;
+    const pctF = totV ? Math.round(totExe / totV * 100) : 0;
+    let h = `<div class="blk-hero"><div class="blk-hb"><span>Passivo de processos</span><b>${totExe} de ${totV} executados · ${pctF}%</b><div class="blk-pg"><i style="width:${pctF}%"></i></div><em>${T.length} ainda faltam executar${nExeAg ? ` · <b>${nExeAg} em execução agora</b>` : ""}${nProg ? ` · ${nProg} já programados` : ""}</em></div>
+      <div class="blk-hz${semZ ? (semZ > 12 ? " v" : "") : " v"}"><span>Tempo para eliminar o passivo</span><b>${semZ ? (semZ >= 9 ? "≈ " + (Math.round(semZ / 4.345 * 10) / 10).toLocaleString("pt-BR") + " meses" : semZ + " semana" + (semZ > 1 ? "s" : "")) : "sem previsão"}</b><em>${semZ ? `no ritmo atual de ${X.ritmo.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} processos por semana · termina por volta de <b>${dz}</b>` : "nenhum processo executado nas últimas 4 semanas"}</em>${X.ritmo ? `<small>Para zerar em 8 semanas: ${Math.ceil(T.length / 8)} por semana · em 12 semanas: ${Math.ceil(T.length / 12)} por semana</small>` : ""}</div></div>
+    ${blMetaHtml(X, T, doc)}${blPlacarHtml(X, T, doc)}${doc ? "" : blLoteHtml(T)}${blEquipHtml(X, T)}<div class="blk-g">${kp(T.length, "processos no backlog", `${nSem} falta enviar · ${nTur} com a turma`, "#b45309")}${kp(arv.toLocaleString("pt-BR"), "árvores a executar", `${pod} poda · ${ext} extirpação`)}${kp(med + " dias", "idade média", `o mais antigo: ${velho} dias desde a vistoria`)}${kp(X.ritmo ? X.ritmo.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "/sem" : "—", "ritmo de execução", "média das últimas 4 semanas")}</div>`;
+    h += blAtrasoHtml(X, doc);
+    h += `<h4 class="blk-h">Idade do backlog (dias desde a vistoria)</h4><div class="blk-fx">${fx.map((f) => `<button type="button" class="blk-fb${f.i >= 3 ? " v" : ""}"${btn("fx" + f.i)}><b>${f.n}</b><span>${f.t} dias</span></button>`).join("")}</div>`;
+    h += `<h4 class="blk-h">Evolução semanal (últimas 8 semanas)</h4><div class="blk-ch">${X.sem.map((w) => `<div class="blk-c"><div class="blk-bars"><i class="in" style="height:${Math.round(w.nv / mx * 100)}%" title="${w.nv} vistoriados não executados"></i><i class="out" style="height:${Math.round(w.n / mx * 100)}%" title="${w.n} executados"></i></div><small>${w.n}</small><span>${ddmm(w.ini)}</span><em>${w.bk}</em></div>`).join("")}</div><p class="note blk-leg"><i class="in"></i> entraram (vistoriados como não executados) <i class="out"></i> executados pela turma · número de baixo = tamanho do backlog no fim da semana</p>`;
+    h += `<div class="blk-2"><div><h4 class="blk-h">Por regional</h4><table class="blk-t"><thead><tr><th>Regional</th><th>Proc.</th><th>Falta enviar</th><th>Árvores</th><th>Mais antigo</th></tr></thead><tbody>${porReg.map((x) => `<tr${doc ? "" : ` data-blreg="${esc(x.g)}" style="cursor:pointer"`}${BL.reg === x.g ? ' class="sel"' : ""}><td>${esc(x.g)}</td><td><b>${x.n}</b></td><td>${x.se}</td><td>${x.arv}</td><td>${x.vel} d</td></tr>`).join("")}</tbody></table></div>
+</div>`;
+    const filtroTxt = [BL.reg ? "regional " + BL.reg : "", BL.f === "semenv" ? "falta enviar" : BL.f === "turma" ? "com a turma" : BL.f.startsWith("fx") ? BL_FX[+BL.f.slice(2)][0] + " dias" : ""].filter(Boolean).join(" · ");
+    h += `<h4 class="blk-h" id="blLista">Lista · ${L.length} processo${L.length === 1 ? "" : "s"}${filtroTxt ? " · " + esc(filtroTxt) : ""} <small>(${BL.ord === "arv" ? "mais árvores primeiro" : BL.ord === "reg" ? "por regional e setor" : "mais antigos primeiro"})</small></h4>`;
+    const lim = doc ? L.length : Math.min(L.length, BL.lim || 80);
+    h += `<div style="overflow-x:auto"><table class="blk-t blk-l"><thead><tr><th>#</th><th>Processo</th><th>Regional · setor · endereço</th><th>Árv.</th><th>Equip.</th><th>Vistoria</th><th>Etapa</th></tr></thead><tbody>${L.slice(0, lim).map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.p.processo || "")}</b>${x.p.ged ? `<br><small>GED ${esc(x.p.ged)}</small>` : ""}</td><td><small>${esc(x.p.regional || "")} · ${esc(x.p.setor || "")}</small><br>${esc(x.p.endereco || "")}</td><td>${x.p.qtd_poda ? x.p.qtd_poda + " P" : ""}${x.p.qtd_poda && x.p.qtd_extirpacao ? "<br>" : ""}${x.p.qtd_extirpacao ? x.p.qtd_extirpacao + " E" : ""}</td><td><small>${esc(x.r.equipamento || "—")}</small></td><td>${fDia(x.r.data_vistoria)}<br><b class="blk-id${x.idade > 60 ? " v" : x.idade > 30 ? " m" : ""}">${x.idade == null ? "—" : x.idade + " d"}</b></td><td><small class="blk-et blk-${x.e.k}">${esc(x.e.t)}</small></td></tr>`).join("")}</tbody></table></div>`;
+    if (!doc && L.length > lim) h += `<button type="button" class="vp-btn" data-blmais="1" style="width:100%;margin-top:8px">Mostrar mais (${L.length - lim} restantes)</button>`;
+    return { h, L, T };
+  }
+  const BL_CSS = `.blk-pc{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:99px;font-weight:800}.blk-pc.ok{background:#dcfce7;color:#15803d}.blk-pc.md{background:#fef3c7;color:#92400e}.blk-pc.rd{background:#fde2e0;color:#b42318}.blk-pl tr.tot td{border-top:2px solid #d6dbd2}.blk-eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.blk-ec{border:1.5px solid var(--line,#d6dbd2);border-left:6px solid #15803d;border-radius:14px;padding:10px;display:grid;gap:6px;background:var(--surface,#fff)}.blk-ec.rd{border-left-color:#b42318}.blk-lt{border:2px dashed #d97706;border-radius:14px;padding:12px;margin:12px 0;background:#fffbeb}.blk-lf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.blk-lf label{display:grid;gap:2px;font-size:12px;font-weight:700}.blk-lf select{min-height:40px}
+.blk-meta{border:2px solid #b42318;border-radius:16px;padding:12px;margin:8px 0;display:grid;gap:8px;background:#fff}.blk-meta.ok{border-color:#15803d}.blk-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.blk-mh b{font-size:17px}.blk-mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}.blk-mg div{background:#f6f7f4;border-radius:12px;padding:8px;display:grid;gap:1px}.blk-mg b{font:800 22px/1.1 var(--display,inherit)}.blk-mg span{font-size:12.5px;font-weight:700}.blk-mg em{font-style:normal;font-size:11.5px;color:#667}.blk-mp{margin:0;font-size:14px}.blk-dec{background:#fff8e6;border-radius:12px;padding:10px 12px}.blk-dec ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:13.5px}
+.blk-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}.blk-hb,.blk-hz{border-radius:16px;padding:14px;display:grid;gap:4px;background:#0f5132;color:#fff}.blk-hz{background:#14532d}.blk-hz.v{background:#7f1d1d}.blk-hero span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}.blk-hero b{font:800 26px/1.15 var(--display,inherit)}.blk-hero em{font-style:normal;font-size:13px;opacity:.95}.blk-hero small{font-size:12px;opacity:.85}.blk-pg{height:10px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}.blk-pg i{display:block;height:100%;background:#86efac}
+.blk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:6px 0 10px}.blk-k{border:1px solid var(--line,#d6dbd2);border-radius:12px;padding:10px;display:grid;gap:2px;background:var(--surface,#fff)}.blk-k b{font:800 24px/1.1 var(--display,inherit)}.blk-k span{font-size:13px;font-weight:700}.blk-k em{font-style:normal;font-size:12px;color:var(--muted,#667)}
+  .blk-h{margin:14px 0 6px;font-size:15px}.blk-h small{font-weight:400;color:var(--muted,#667)}.blk-fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.blk-fb{border:1.5px solid var(--line,#d6dbd2);border-radius:12px;background:var(--surface,#fff);padding:8px 4px;display:grid;gap:2px;cursor:pointer;font:inherit;color:inherit}.blk-fb b{font-size:20px}.blk-fb span{font-size:11.5px;color:var(--muted,#667)}.blk-fb.v b{color:#b42318}.blk-fb[aria-pressed=true]{border-color:#b45309;background:#fff4e5}
+  .blk-ch{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end}.blk-c{display:grid;gap:2px;text-align:center;font-size:11px}.blk-bars{height:110px;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line,#d6dbd2)}.blk-bars i{width:40%;border-radius:4px 4px 0 0;min-height:2px}.blk-bars .in,.blk-leg .in{background:#f59e0b}.blk-bars .out,.blk-leg .out{background:#15803d}.blk-c small{font-weight:700;color:#15803d}.blk-c span{color:var(--muted,#667)}.blk-c em{font-style:normal;font-weight:700;color:#b45309}.blk-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}
+  .blk-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.blk-t{width:100%;border-collapse:collapse;font-size:12.5px}.blk-t th,.blk-t td{text-align:left!important}.blk-t th{font-size:11px;color:var(--muted,#667);border-bottom:2px solid var(--line,#d6dbd2);padding:4px}.blk-t td{border-bottom:1px solid var(--line,#e2e6df);padding:5px 4px;vertical-align:top}.blk-t tr.sel td{background:#fff4e5}.blk-sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.blk-sc{border:1.5px solid var(--line,#d6dbd2);border-left:6px solid #15803d;border-radius:14px;padding:12px;display:grid;gap:6px;background:var(--surface,#fff)}.blk-sc.atr{border-left-color:#b42318;background:#fff7f6}.blk-sc.and{border-left-color:#d97706}.blk-sh{display:grid}.blk-sh b{font-size:16px}.blk-sh small,.blk-pgt{color:var(--muted,#667);font-size:12px}.blk-pg2{height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden}.blk-pg2 i{display:block;height:100%;background:#15803d}.blk-sn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.blk-sn div{background:var(--sunk,#f1f3ef);border-radius:10px;padding:6px;display:grid;text-align:center}.blk-sn b{font-size:18px}.blk-sn span{font-size:11px;color:var(--muted,#667);line-height:1.2}.blk-id.m{color:#b45309}.blk-id.v{color:#b42318}.blk-et{display:inline-block;padding:2px 6px;border-radius:8px;background:#eef1ec}.blk-semenv{background:#fff1d6;color:#8a5200}.blk-exe{background:#dbe8ff;color:#1d4ed8}.blk-prog{background:#e9e3f5;color:#5b3f8c}`;
+  function abrirBacklog() {
+    const host = document.getElementById("sheetHost"); if (!host) return;
+    const draw = () => { const { h } = blHtml(false); const regs = [...new Set(blDados().it.map((x) => x.p.regional).filter(Boolean))].sort();
+      host.innerHTML = `<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Backlog do passivo" style="max-width:980px"><style>${BL_CSS}</style>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:22px">📋 Backlog do passivo de processos</b><button type="button" class="btn sec" id="blX" style="min-height:40px;padding:0 14px">Fechar</button></div>
+        <p class="note" style="margin:0">Processos vistoriados como <b>não executados</b> que ainda faltam executar (sem os que aguardam parecer da AMMA). Atualiza sozinho conforme as turmas executam.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0"><button type="button" class="vp-btn" data-blf=""${BL.f ? "" : ' aria-pressed="true"'}>Todos</button><button type="button" class="vp-btn" data-blf="semenv" aria-pressed="${BL.f === "semenv"}">Falta enviar</button><button type="button" class="vp-btn" data-blf="turma" aria-pressed="${BL.f === "turma"}">Com a turma</button>
+          <select id="blReg" style="min-height:40px"><option value="">Todas as regionais</option>${regs.map((g) => `<option${BL.reg === g ? " selected" : ""}>${esc(g)}</option>`).join("")}</select>
+          <select id="blOrd" style="min-height:40px"><option value="idade"${BL.ord === "idade" ? " selected" : ""}>Mais antigos primeiro</option><option value="arv"${BL.ord === "arv" ? " selected" : ""}>Mais árvores primeiro</option><option value="reg"${BL.ord === "reg" ? " selected" : ""}>Por regional e setor</option></select>
+          <button type="button" class="vp-btn vp-pri" id="blPdf">⬇ PDF</button><button type="button" class="vp-btn" id="blCsv">⬇ Planilha</button></div>
+        ${h}</div></div>`;
+      const pn = host.querySelector(".panel");
+      $("#blX").onclick = () => host.innerHTML = ""; $("#sh").onclick = (e) => { if (e.target.id === "sh") host.innerHTML = ""; };
+      if ($("#bleReg")) { $("#bleReg").onchange = (e) => { BLE.reg = e.target.value; draw(); }; $("#bleSup").onchange = (e) => { BLE.sup = e.target.value; draw(); }; $("#bleN").onchange = (e) => { BLE.n = +e.target.value; draw(); }; $("#bleGo").onclick = (e) => blLoteEnviar(blDados().it, e.currentTarget, draw); }
+      if ($("#blMeta")) $("#blMeta").onchange = (e) => { if (!e.target.value) return; BL.meta = e.target.value; try { localStorage.setItem("gpe-bl-meta", BL.meta); } catch (x) {} draw(); };
+      $("#blReg").onchange = (e) => { BL.reg = e.target.value; BL.lim = 80; draw(); }; $("#blOrd").onchange = (e) => { BL.ord = e.target.value; draw(); };
+      pn.addEventListener("click", (e) => { const pz = e.target.closest("[data-blprazo]"); if (pz) { BL.prazo = +pz.dataset.blprazo; draw(); return; } const f = e.target.closest("[data-blf]"); if (f) { BL.f = BL.f === f.dataset.blf && f.dataset.blf ? "" : f.dataset.blf; BL.lim = 80; draw(); return; } const rg = e.target.closest("[data-blreg]"); if (rg) { BL.reg = BL.reg === rg.dataset.blreg ? "" : rg.dataset.blreg; BL.lim = 80; draw(); return; } if (e.target.closest("[data-blmais]")) { BL.lim = (BL.lim || 80) + 120; draw(); } });
+      $("#blPdf").onclick = async () => { const { h: hd } = blHtml(true); const html = `<div class="fdoc lx"><style>${typeof FDOC_CSS !== "undefined" ? FDOC_CSS : ""}${BL_CSS}.blk-k,.blk-fb{background:#fff}</style><div class="r-body">${typeof fhead === "function" ? fhead("BACKLOG DO PASSIVO", "PROCESSOS VISTORIADOS NÃO EXECUTADOS · " + new Date().toLocaleDateString("pt-BR")) : "<h2>Backlog do passivo</h2>"}${hd}</div></div>`;
+        if (typeof baixarFormPdf === "function") await baixarFormPdf($("#blPdf"), html, "backlog-passivo-processos-" + hoje() + ".pdf", "Backlog do passivo"); };
+      $("#blCsv").onclick = async () => { const { L } = blHtml(true); const q = (v) => { const t = String(v == null ? "" : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const cab = ["Processo", "GED", "Ano", "Regional", "Setor", "Endereço", "Poda", "Extirpação", "Equipamento", "Data da vistoria", "Dias desde a vistoria", "Etapa", "Enviado para", "Enviado em", "Dias com a turma"];
+        const csv = "﻿" + [cab, ...L.map((x) => [x.p.processo, x.p.ged, x.p.ano, x.p.regional, x.p.setor, x.p.endereco, x.p.qtd_poda || 0, x.p.qtd_extirpacao || 0, x.r.equipamento || "", fDia(x.r.data_vistoria), x.idade, x.e.t, x.r.envio ? x.r.envio.sup : "", x.r.envio ? fDia(x.r.envio.em) : "", x.espera == null ? "" : x.espera])].map((l) => l.map(q).join(";")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" }), nome = "backlog-passivo-processos-" + hoje() + ".csv";
+        try { if (typeof downloads !== "undefined" && downloads && downloads.save) await downloads.save({ filename: nome, data: blob }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); } toast("Planilha do backlog baixada"); } catch (e) { if (e?.code !== "cancelled") toast("Não foi possível baixar."); } };
+    };
+    BL.lim = 80; draw();
+  }
   function resumo() {
     const A = agg(), n = A.P.length, d = A.D.length, c = A.c, L = listaResumo();
     return `<div class="vp-row" style="justify-content:space-between"><p class="vp-msg">Gerado em ${new Date().toLocaleString("pt-BR")}</p><div class="vp-row"><button class="vp-btn vp-pri" data-planilha="1">⬇ Baixar planilha (todas as informações)</button><button class="vp-btn" data-copylista="1">Copiar lista filtrada</button><button class="vp-btn" data-copyres="1">Copiar resumo</button></div></div>
@@ -5772,7 +5984,7 @@ function montar(root) {
         ${grupo("2 · Execução", "dos não executados", [card("semenv", "Falta enviar", "mandar para a supervisão", N.semenv ? "pend" : "n"), card("env", "Com a turma", "enviado, aguardando execução", "and"), card("exe", "Executado", "feito pela turma", "ok")])}
         ${grupo("3 · Baixa no sistema", "fechar o processo", [card("semb", "Falta baixar", "aguardando baixa", N.semb ? "pend" : "n"), card("bx", "Baixado", "concluído no sistema", "ok")])}
         ${grupo("4 · Urbantrim", "cadastro e baixa", [card("urbcad", "Falta cadastrar", "cadastrar no Urbantrim", N.urbcad ? "alr" : "n"), card("urbbx", "Falta baixar", "aguardando baixa no Urbantrim", N.urbbx ? "pend" : "n"), card("urbok", "Baixado", "concluído no Urbantrim", "ok")])}
-        ${alerta}</div>`; })()}
+        ${alerta}<button type="button" class="vp-btn vp-pri" data-backlog="1" style="width:100%;min-height:46px;margin-top:6px">📋 Backlog do passivo – o que falta executar (idade, ritmo e previsão)</button></div>`; })()}
     <div class="vp-ctl"><label class="vp-f">Regional<select id="vp-rreg"><option value="">Todas</option>${REGS.map((r) => `<option value="${r}"${S.rreg === r ? " selected" : ""}>${cap(r)}</option>`).join("")}</select></label>
     <label class="vp-f vp-grow">Buscar<input type="search" id="vp-rq" name="vp-busca-resumo" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="${esc(S.rq || "")}" placeholder="Processo, rua, vistoriador"></label></div>
     <div class="vp-row" id="vpListaTop" style="margin:4px 0 8px;scroll-margin-top:80px"><b style="width:100%">📋 Lista: ${esc(SIT_NOME[S.rsit || "all"] || "Todas")} – ${L.length} processo${L.length === 1 ? "" : "s"}</b><button class="vp-btn vp-pri" data-planilha="1">⬇ Baixar em Excel: ${esc(SIT_NOME[S.rsit || "all"] || "Todas")} (${L.length})</button><span class="vp-msg">baixa a lista da situação escolhida acima${S.rreg ? " · regional " + cap(S.rreg) : ""}${S.rq ? " · busca \"" + esc(S.rq) + "\"" : ""}</span></div>
@@ -6239,6 +6451,7 @@ function montar(root) {
     if (ds.grafpdf || ds.grafimg) { baixarGrafVist(ds.grafpdf ? "pdf" : "png", e.target.closest("button")); return; }
     if (ds.copylista) { copiar(listaTexto()); return; }
     if (ds.planilha) { baixarPlanilha(); return; }
+    if (ds.backlog) { abrirBacklog(); return; }
     if (ds.rab) { S.rab = S.rab || {}; S.rab[ds.rab] = !S.rab[ds.rab]; render(); return; }
     if (ds.vret) { S.vret = S.vret || {}; S.vret[ds.vret] = !S.vret[ds.vret]; render(); return; }
     if (ds.vretok) { const id = ds.vretok; if (!pode.coord()) return; const mot = (document.getElementById("vretMot_" + id)?.value || "").trim(); if (!mot) { toast("Informe o motivo do retorno para vistoria"); return; }
@@ -7544,7 +7757,7 @@ const manSlots=midia=>{ const ex=[]; for(let n=2;n<=MAN_VID_MAX;n++) if(midia?.[
 // o fiscal tira as 3 fotos (antes, durante, depois); elas entram sozinhas no relatório que o supervisor assina na baixa
 // rotina: o fiscal tira as fotos a qualquer momento depois de receber a O.S e antes de finalizar a O.S (tira uma, salva, tira outra…)
 const fotosFisPode=r=>(ehFiscal()||supFisEu()&&!!r?.osDia?.semFiscal)&&fotoSlots(r).length>0&&(fotosRot(r)?!!r.osDia?.recebida:!!r.osDia?.start&&(!r.osDia.porServ||!!r.osDia.sv?.[r.id]?.start))&&!r.osDia?.fim&&!r.arquivado&&!r._fila&&!!db&&r.supervisao===sessao.sup&&osDoFiscal(r,acesso?.[sessao.id])&&!r.relat?.ass&&r.status!=="NÃO";
-function fotosFisHtml(r){ const S=fotoSlots(r); if(!S.length) return ""; const ff=r.fotosFiscal||{}, n=S.filter(x=>ff[x.k]).length, rot=S===ROT_SLOTS;
+function fotosFisHtml(r){ const S=fotoSlots(r); if(!S.length) return ""; const ff=r.fotosFiscal||{}, n=S.filter(x=>ff[x.k]).length, rot=ehRot(S);
   const info=n?`<p class="note" style="margin:4px 0 0">📷 Fotos do serviço registradas pelo fiscal: <b>${n}${S.some(x=>x.opc)?"":" de "+S.length}</b>${ff.por?" · "+esc(ff.por):""}${ff.em?" · "+fmtHora(ff.em):""}${ehFiscal()?"":rot?" – ficam no Histórico de execução":" – entram no relatório na baixa"}</p>`:"";
   return info+(fotosFisPode(r)?`<button type="button" class="btn pri" id="shFotFis" style="min-height:52px">📷 ${n?"Ver / completar as fotos do serviço":(rot?"Registrar as fotos do serviço (2 obrigatórias, com a localização)":"Registrar fotos do serviço (antes, durante, depois)")}</button>`:""); }
 // serviços (O.S / processo) da equipe do fiscal, do dia e atrasados, que ainda não têm as 3 fotos
@@ -7599,13 +7812,13 @@ async function jaDesfazer(r){ const fresh=todosGlobal().find(x=>x.id===r.id)||r,
   upd._acao=`Desfeito o "serviço já estava feito" (marcado por engano) por ${sessao.nome||""}: volta ao padrão de execução`;
   const rs=await saveDoc(r.id,upd); if(rs!=="ok"&&rs!=="fila"){ toast("Não foi possível desfazer agora. Tente de novo."); return false; } Object.assign(r,upd); delete r.jaExecutado; delete r.jaSup; delete r.jaQuem; delete r.jaProv; if(auto) delete r.motivo; return true; }
 function abrirFotosFiscal(r,gal){
-  const host=$("#sheetHost"), m={...(r.fotosFiscal||{})}, fal=gal==="falha", aut=gal==="aut"||fal, S=gal?fotoSlots(r).map(x=>({...x,galeria:true,janelaH:aut?24*30:48})):fotoSlots(r).map(x=>ehFiscal()?{...x,galeria:false}:{...x,galeria:true,janelaH:24*30}), rot=fotoSlots(r)===ROT_SLOTS, geo0={...(m.geo||{})}; if(gal) S.forEach(x=>{ if(r.relat?.midia?.[x.k]&&(aut||!m[x.k])) m[x.k]=r.relat.midia[x.k]; }); delete m.por; delete m.uid; delete m.em; delete m.geo;
+  const host=$("#sheetHost"), m={...(r.fotosFiscal||{})}, fal=gal==="falha", aut=gal==="aut"||fal, S=gal?fotoSlots(r).map(x=>({...x,galeria:true,janelaH:aut?24*30:48})):fotoSlots(r).map(x=>ehFiscal()?{...x,galeria:false}:{...x,galeria:true,janelaH:24*30}), rot=ehRot(fotoSlots(r)), geo0={...(m.geo||{})}; if(gal) S.forEach(x=>{ if(r.relat?.midia?.[x.k]&&(aut||!m[x.k])) m[x.k]=r.relat.midia[x.k]; }); delete m.por; delete m.uid; delete m.em; delete m.geo;
   // fotos em ordem: a próxima só libera depois da anterior (antes → durante → depois)
   const ffSlots=(rot||gal)?S:S.filter((x,i)=>i===0||m[S[i-1].k]), ffTrav=S.filter(x=>!ffSlots.includes(x));
   host.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Fotos do serviço">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:22px">Fotos do serviço</b><button type="button" class="btn sec" id="ffX" style="min-height:40px;padding:0 14px">Fechar</button></div>
     <p class="note" style="margin:0"><b>${esc(relTem(r)?(r.tipo==="O.S"?"O.S":"Processo")+" "+procNum(r):tipoTxt(r)||r.tipo||"Serviço")}</b> · ${esc(r.bairro||"")} — ${esc(r.logradouro||"")} · ${esc(r.equipe||"")}</p>
-    <div id="ffMid">${midSecHtml(m,true,ffSlots,fal?"Fotos do serviço – recolocar da galeria":aut?"Fotos do serviço – supervisor (câmera ou galeria)":gal?"Fotos do serviço – O.S sem fiscal":rot?"Registro fotográfico – execução":"Registro fotográfico – O.S / processo",fal?`Alguma foto deste serviço <b>não abre</b> neste aparelho. Toque na foto e <b>anexe da galeria</b> a mesma foto (até 30 dias) ou tire de novo. Toque em <b>Salvar foto</b> ao terminar.`:aut?`Como <b>${isGerente()?"gerente":"supervisor"}</b> do serviço, você pode <b>trocar as fotos</b>, tirar na hora ou <b>anexar da galeria</b> (fotos de até 30 dias). ${relTem(r)?"As fotos vão para o <b>relatório de resposta do processo</b>.":"As fotos vão para o <b>Histórico de execução</b>."} Toque em <b>Salvar foto</b> ao terminar.`:gal?"Sem fiscal: <b>você faz o papel de fiscal</b>. Você pode <b>tirar a foto</b> ou <b>anexar da galeria</b> do celular. "+(relTem(r)?"As fotos vão para o <b>relatório de resposta do processo</b> (antes, durante e depois).":"As fotos vão para o <b>Histórico de execução</b>.")+" Toque em <b>Salvar foto</b> ao terminar.":rot?"Duas fotos <b>do serviço</b> obrigatórias, tiradas na hora, no local: <b>1</b> a equipe executando e <b>2</b> outro ângulo ou o serviço concluído. A <b>3ª foto, do ENDEREÇO</b> (placa da rua), é opcional. Ao salvar, o app grava junto a <b>localização (GPS)</b>, a data e a hora. Pode tirar <b>a qualquer momento antes de finalizar a O.S</b>: tire uma, salve, tire outra, salve. Essas fotos não vão para relatório: ficam no <b>Histórico de execução</b>.":"Uma foto em cada momento do serviço, na ordem: <b>1 ANTES</b> (logo depois do start: a árvore por completo, sem equipe e sem servidor), <b>2 DURANTE</b> (as equipes e o maquinário executando) e <b>3 DEPOIS</b> (serviço concluído: galhos cortados e picados e o local limpo, sem servidor e sem maquinário). Salve e volte na O.S para a próxima foto. As fotos vão para o relatório de serviço que o supervisor assina.")}</div>
+    <div id="ffMid">${midSecHtml(m,true,ffSlots,fal?"Fotos do serviço – recolocar da galeria":aut?"Fotos do serviço – supervisor (câmera ou galeria)":gal?"Fotos do serviço – O.S sem fiscal":rot?"Registro fotográfico – execução":"Registro fotográfico – O.S / processo",fal?`Alguma foto deste serviço <b>não abre</b> neste aparelho. Toque na foto e <b>anexe da galeria</b> a mesma foto (até 30 dias) ou tire de novo. Toque em <b>Salvar foto</b> ao terminar.`:aut?`Como <b>${isGerente()?"gerente":"supervisor"}</b> do serviço, você pode <b>trocar as fotos</b>, tirar na hora ou <b>anexar da galeria</b> (fotos de até 30 dias). ${relTem(r)?"As fotos vão para o <b>relatório de resposta do processo</b>.":"As fotos vão para o <b>Histórico de execução</b>."} Toque em <b>Salvar foto</b> ao terminar.`:gal?"Sem fiscal: <b>você faz o papel de fiscal</b>. Você pode <b>tirar a foto</b> ou <b>anexar da galeria</b> do celular. "+(relTem(r)?"As fotos vão para o <b>relatório de resposta do processo</b> (antes, durante e depois).":"As fotos vão para o <b>Histórico de execução</b>.")+" Toque em <b>Salvar foto</b> ao terminar.":rot?"Duas fotos <b>do serviço</b> obrigatórias, tiradas na hora, no local: <b>1</b> a equipe executando e <b>2</b> outro ângulo ou o serviço concluído. Ao salvar, o app grava junto a <b>localização (GPS)</b>, a data e a hora. Pode tirar <b>a qualquer momento antes de finalizar a O.S</b>: tire uma, salve, tire outra, salve. Essas fotos não vão para relatório: ficam no <b>Histórico de execução</b>.":"Uma foto em cada momento do serviço, na ordem: <b>1 ANTES</b> (logo depois do start: a árvore por completo, sem equipe e sem servidor), <b>2 DURANTE</b> (as equipes e o maquinário executando) e <b>3 DEPOIS</b> (serviço concluído: galhos cortados e picados e o local limpo, sem servidor e sem maquinário). Salve e volte na O.S para a próxima foto. As fotos vão para o relatório de serviço que o supervisor assina.")}</div>
     ${ffTrav.length?`<div class="fftrav">${ffTrav.map(x=>`<p>🔒 <b>${esc(x.t)}</b><br><small>Libera depois da foto ${S.indexOf(x)}.</small></p>`).join("")}</div>`:""}
     <div class="err" id="ffErr" hidden></div>
     <div class="actions" style="grid-template-columns:1fr;margin:0"><button type="button" class="btn pri" id="ffOk">Salvar foto</button></div>
@@ -8222,6 +8435,14 @@ function agrInfo(r,agr){ const d=r.data||"";
 const agrTempo=agr=>["dia","sem","mes","ano"].includes(agr);
 function agrupar(rows,agr,recentePrimeiro){ const G=new Map(); rows.forEach(r=>{ const a=agrInfo(r,agr); if(!G.has(a.k)) G.set(a.k,{k:a.k,o:a.o,rs:[]}); G.get(a.k).rs.push(r); });
   const gs=[...G.values()].sort((a,b)=>a.o.localeCompare(b.o)); if(recentePrimeiro&&agrTempo(agr)) gs.reverse(); return gs; }
+// remarcação do não executado / parcial na Lista (PDF e imagem)
+function lxRemTxt(r){ if(r.status!=="NÃO"&&r.status!=="PARCIAL") return "";
+  let t="";
+  if(r.status==="NÃO"&&r.outraEquipe) t=`<b>${esc(outraTxt(r))}</b>`;
+  else if(r.proxData) t=`<b style="color:#0d366b">↻ Remarcado p/ ${fmtDs(r.proxData)}</b>${r.status==="PARCIAL"&&r.qtdRemarcada&&qtdTxtPlano(r.qtdRemarcada)?`<br>falta: ${esc(qtdTxtPlano(r.qtdRemarcada))}`:""}`;
+  else if(r.semRemarcar) t=`<b>Sem remarcação</b>`;
+  else t=`<b style="color:#9b1f18">⚠ Sem nova data</b>`;
+  return `<br><small style="display:block;margin-top:3px;line-height:1.3">${t}${r.motivo?`<br>${esc(r.motivo)}`:""}</small>`; }
 function listaDocHtml(rows,agr,det,ftxt,sub){
   const f=ftxt||[$("#fDia").value?"dia "+fmtD($("#fDia").value)+" ("+diaDe($("#fDia").value)+")":"",$("#fEq").value||"",msTexto($("#fSem")),selVals("fSup").length?msTexto($("#fSup")):"Todas as turmas",selVals("fSt").length?msTexto($("#fSt")):"",selVals("fPend").length?msTexto($("#fPend")):"",$("#fTxt").value.trim()?"busca: "+$("#fTxt").value.trim():""].filter(Boolean).join(" · ");
   const chave=r=>agrInfo(r,agr).k;
@@ -8231,8 +8452,8 @@ function listaDocHtml(rows,agr,det,ftxt,sub){
   const val=r=>isProg(r)?receitaDe(prevQ(r)):execRec(r);
   const tp=rs.reduce((a,r)=>a+(r.avulso?0:receitaDe(prevQ(r))),0), te=rs.reduce((a,r)=>a+execRec(r),0);
   const nEx=rs.filter(r=>r.status==="SIM").length, nPa=rs.filter(r=>r.status==="PARCIAL").length, nNa=rs.filter(r=>r.status==="NÃO").length, nPr=rs.filter(isProg).length;
-  const linha=r=>`<tr><td style="white-space:nowrap">${agr==="dia"?"":fmtDs(r.data)+"<br>"}${esc(r.equipe||"")}</td>${agr==="turma"?"":`<td>${esc(r.supervisao||"")}</td>`}<td><b>${esc(r.bairro||"")}</b><br>${esc(r.logradouro||"")}</td><td>${esc(tipoTxt(r)||"—")}${r.processo?`<br><small>${esc(r.processo)}</small>`:""}</td><td>${qtxt(isProg(r)||r.status==="NÃO"?prevQ(r):(r.qtd||{}))}</td><td><span class="st st-${stKey(r)}">${esc(stTxt[stKey(r)])}</span>${r.status==="NÃO"&&r.proxData?`<br><small>p/ ${fmtDs(r.proxData)}</small>`:""}</td><td style="text-align:right;white-space:nowrap">${brl(val(r))}</td></tr>`;
-  return `<div class="fdoc lx"><style>${FDOC_CSS}${LX_CSS}${det?LXD_CSS:""}${EQC_CSS}</style><div class="r-body">${fhead("ORDEM DE SERVIÇO",(sub||(rows.every(isProg)?"PROGRAMAÇÃO DE SERVIÇO":"BAIXA DE SERVIÇO"))+(det?" · DETALHES DE CADA SERVIÇO":""))}
+  const linha=r=>`<tr><td style="white-space:nowrap">${agr==="dia"?"":fmtDs(r.data)+"<br>"}${esc(r.equipe||"")}</td>${agr==="turma"?"":`<td>${esc(r.supervisao||"")}</td>`}<td><b>${esc(r.bairro||"")}</b><br>${esc(r.logradouro||"")}</td><td>${esc(tipoTxt(r)||"—")}${r.processo?`<br><small>${esc(r.processo)}</small>`:""}</td><td>${qtxt(isProg(r)||r.status==="NÃO"?prevQ(r):(r.qtd||{}))}</td><td><span class="st st-${stKey(r)}">${esc(stTxt[stKey(r)])}</span>${lxRemTxt(r)}</td><td style="text-align:right;white-space:nowrap">${brl(val(r))}</td></tr>`;
+  return `<div class="fdoc lx"><style>${FDOC_CSS}${LX_CSS}${det?LXD_CSS:""}${EQC_CSS}</style><div class="r-body">${sub?fhead("ORDEM DE SERVIÇO",sub+(det?" · DETALHES DE CADA SERVIÇO":"")):fhead("PROGRAMAÇÃO",(rows.every(isProg)?"SERVIÇOS PROGRAMADOS":"PROGRAMAÇÃO E BAIXAS DOS SERVIÇOS")+(det?" · DETALHES DE CADA SERVIÇO":""))}
     <p class="leg" style="margin:0"><b>Filtros:</b> ${esc(f||"nenhum")} · agrupado por ${AGR_NOME[agr]||"dia"}</p>
     <div class="res"><div><span>Serviços</span><b>${rs.length}</b></div><div><span>Executados / parciais</span><b>${nEx} / ${nPa}</b></div><div><span>Não exec. / a executar</span><b>${nNa} / ${nPr}</b></div><div><span>Previsto · executado</span><b style="font-size:13px">${brlS(tp)} · ${brlS(te)}</b></div></div>
     ${(()=>{ const k0=rows[0]?(rows[0].supervisao||"")+"|"+(rows[0].equipe||""):""; if(!k0||!rows.every(r=>(r.supervisao||"")+"|"+(r.equipe||"")===k0)) return ""; const mb=(rows.find(r=>r.osDia?.membros?.length)||{}).osDia?.membros; if(!mb?.length) return "";
@@ -8265,12 +8486,12 @@ function lxCard(r){ const pq=prevQ(r), s=r.substituto;
   if(r.geo) L.push(["GPS",fmtCoord(r.geo)]);
   if(r.fiscal) L.push(["Fiscal",esc(r.fiscal)]); if(r.obs) L.push(["Obs.",esc(r.obs)]); if(r.ultimoUsuario) L.push(["Lançado por",esc(r.ultimoUsuario)]);
   return `<div class="card"><div class="ch"><b>${fmtD(r.data)} · ${esc(r.dia||diaDe(r.data))}${r.semana?" · "+r.semana+"ª semana":""}</b><span class="st st-${stKey(r)}">${esc(stTxt[stKey(r)])}</span></div><dl class="cb">${L.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`; }
-const lxNome=ext=>("ordem-de-servico-"+[$("#fDia").value?"dia-"+$("#fDia").value:"",$("#fEq").value||"",selVals("fSem").length?"semana-"+selVals("fSem").join("-"):"",selVals("fSup").length===1?selVals("fSup")[0]:selVals("fSup").length?selVals("fSup").length+"-turmas":""].filter(Boolean).join("-")+"-"+hoje()).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/-+/g,"-").toLowerCase()+"."+ext;
+const lxNome=ext=>("programacao-"+[$("#fDia").value?"dia-"+$("#fDia").value:"",$("#fEq").value||"",selVals("fSem").length?"semana-"+selVals("fSem").join("-"):"",selVals("fSup").length===1?selVals("fSup")[0]:selVals("fSup").length?selVals("fSup").length+"-turmas":""].filter(Boolean).join("-")+"-"+hoje()).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/-+/g,"-").toLowerCase()+"."+ext;
 async function listaPdf(btn,sel){
   const rows=sel?sel.rows:listaRows().rows; if(!rows.length){ toast("Nenhum serviço com esses filtros."); return; }
   if(rows.length>800){ toast("São "+rows.length+" serviços. Filtre por semana ou turma (no máximo 800)."); return; }
   const det=sel?.det??($("#fFmt").value==="det"); if(det&&rows.length>300){ toast("No formato detalhado o PDF aceita até 300 serviços. Filtre por semana ou turma."); return; }
-  await baixarFormPdf(btn,listaDocHtml(rows,sel?"dia":$("#fAgr").value,det,sel?.ftxt,sel?.sub),sel?sel.nome+".pdf":lxNome("pdf"),"Ordem de serviço");
+  await baixarFormPdf(btn,listaDocHtml(rows,sel?"dia":$("#fAgr").value,det,sel?.ftxt,sel?.sub),sel?sel.nome+".pdf":lxNome("pdf"),sel?"Ordem de serviço":"Programação");
 }
 // imagem (PNG) do documento da Ordem de Serviço
 async function listaImgBlob(rows,agr,det,ftxt,sub){ await loadH2P(); try{await document.fonts.ready}catch(e){}
@@ -9199,7 +9420,7 @@ function listaPlanilha(rows){
   const H=["Data","Dia","Sem.","Supervisão","Supervisor","Equipe","Equipamento (veículo)","Bairro","Logradouro","Tipo / serviço","Nº processo / O.S.","Situação",...ITENS.map(i=>i.c),...ITENS.map(i=>i.c),"Receita prevista","Receita executada","Remarcado para","Motivo","Observação"];
   const NI=ITENS.length, P0=12, E0=P0+NI, R0=E0+NI, NC=H.length;
   ws.widths=[11,6,6,20,15,11,15,22,32,22,18,16,...ITENS.map(()=>7.5),...ITENS.map(()=>7.5),15,15,13,26,32];
-  ws.set(0,0,"GPE GESTÃO — Lista de serviços",tit).fill(0,1,NC-1,tit).merge(0,0,0,NC-1).h(0,26);
+  ws.set(0,0,"GPE GESTÃO — PROGRAMAÇÃO",tit).fill(0,1,NC-1,tit).merge(0,0,0,NC-1).h(0,26);
   const filtros=[msTexto($("#fSem")),selVals("fSup").length?msTexto($("#fSup")):"Todas as turmas",selVals("fSt").length?msTexto($("#fSt")):"",selVals("fPend").length?msTexto($("#fPend")):"",$("#fTxt").value.trim()?"busca: "+$("#fTxt").value.trim():""].filter(Boolean).join(" · ");
   ws.set(1,0,`COMURG · Gerência de Poda e Extirpação – ${escDirop()?"DIROP":"DIRSEN"} · ${filtros} · ${rows.length} serviço(s) · gerado em ${dataBR(new Date().toISOString())} ${horaAgora()}`,sub).fill(1,1,NC-1,sub).merge(1,0,1,NC-1);
   ws.set(3,P0,"QUANTIDADE PREVISTA",thP).fill(3,P0+1,E0-1,thP).merge(3,P0,3,E0-1); ws.set(3,E0,"QUANTIDADE EXECUTADA",thE).fill(3,E0+1,R0-1,thE).merge(3,E0,3,R0-1);
@@ -12325,16 +12546,16 @@ let bxSup={on:false,midia:{},vira:false};
 function bxSupLimpa(){ bxSup={on:false,midia:{},vira:false,av:false}; const sc=document.getElementById("secSupFis"); if(sc){ sc.hidden=true; document.getElementById("bxFotSup").innerHTML=""; document.getElementById("bxTrit").innerHTML=""; } }
 function bxSupUI(r){ bxSupLimpa(); const sec=$("#secSupFis"), h=$("#bxFotSup"); if(!sec||!r||ehFiscal()||!isProg(r)) return;
   tritBaixaUI(r);
-  if(fotoSlots(r)===ROT_SLOTS){ const sem=!!r.osDia?.semFiscal||!r.osDia;
+  if(ehRot(fotoSlots(r))){ const sem=!!r.osDia?.semFiscal||!r.osDia;
     const desenha=()=>{ bxSup.on=true; const ff=r.fotosFiscal||{}; ROT_SLOTS.forEach(x=>{ if(ff[x.k]&&!bxSup.midia[x.k]) bxSup.midia[x.k]=ff[x.k]; }); const S=ROT_SLOTS.map(x=>({...x,galeria:true,janelaH:24*30}));
-      h.innerHTML=midSecHtml(bxSup.midia,true,S,"📷 Fotos do serviço – você faz o papel de fiscal",`${bxSup.vira?"O fiscal faltou":"Sem fiscal nesta O.S"}: <b>você registra as fotos</b>. As 2 fotos do serviço são obrigatórias para dar baixa como executado ou parcial (tire na hora ou anexe da galeria do celular); a 3ª, do endereço, é opcional. Elas vão para o <b>Histórico de execução</b>.`); midLigar(h,bxSup.midia,true,S); };
+      h.innerHTML=midSecHtml(bxSup.midia,true,S,"📷 Fotos do serviço – você faz o papel de fiscal",`${bxSup.vira?"O fiscal faltou":"Sem fiscal nesta O.S"}: <b>você registra as fotos</b>. As 2 fotos do serviço são obrigatórias para dar baixa como executado ou parcial (tire na hora ou anexe da galeria do celular). Elas vão para o <b>Histórico de execução</b>.`); midLigar(h,bxSup.midia,true,S); };
     if(sem) desenha();
     else if(!fotosOk(r)){ h.innerHTML=`<div class="ckgrp">📷 Fotos do serviço</div><p class="note" style="margin:0">O fiscal <b>${esc(r.osDia.fiscal?.nome||"da O.S")}</b> ainda não anexou as fotos. Se ele faltou, você faz o papel de fiscal e registra as fotos aqui.</p><button type="button" class="btn sec" id="bxVira" style="margin-top:6px;width:100%">🧑‍💼 O fiscal faltou: eu faço o papel de fiscal</button>`; $("#bxVira").onclick=()=>{ bxSup.vira=true; desenha(); }; } }
   sec.hidden=!(h.innerHTML||$("#bxTrit").innerHTML); }
 // serviço sem programação (extra registrado direto como executado): o supervisor registra as fotos (obrigatórias no extra)
 function bxSupAvUI(r){ bxSupLimpa(); const sec=$("#secSupFis"), h=$("#bxFotSup"); if(!sec||ehFiscal()) return; bxSup.on=true; bxSup.av=true;
   const ff=r?.fotosFiscal||{}; ROT_SLOTS.forEach(x=>{ if(ff[x.k]) bxSup.midia[x.k]=ff[x.k]; }); const S=ROT_SLOTS.map(x=>({...x,galeria:true,janelaH:24*30}));
-  h.innerHTML=midSecHtml(bxSup.midia,true,S,"📷 Fotos do serviço",`Tire na hora ou <b>anexe da galeria</b> do celular. No <b>serviço extra</b> as 2 fotos do serviço são <b>obrigatórias</b>; a 3ª, do endereço, é opcional. As fotos vão para o <b>Histórico de execução</b>.`); midLigar(h,bxSup.midia,true,S);
+  h.innerHTML=midSecHtml(bxSup.midia,true,S,"📷 Fotos do serviço",`Tire na hora ou <b>anexe da galeria</b> do celular. No <b>serviço extra</b> as 2 fotos do serviço são <b>obrigatórias</b>. As fotos vão para o <b>Histórico de execução</b>.`); midLigar(h,bxSup.midia,true,S);
   try{ tritBaixaUI(r||{tipo:"PODA"},true); }catch(x){} sec.hidden=false; }
 // baixa: confere e grava as fotos do supervisor (chamado no salvar)
 function bxSupAplica(base,body,e,now){ if(!bxSup.on) return; base=base||{}; const exec=(bxSup.av?(ehExtra()&&(!form.st||form.st==="SIM"||form.st==="PARCIAL")):(form.st==="SIM"||form.st==="PARCIAL"))&&!outraEq();
@@ -12872,7 +13093,7 @@ function renderInicioFiscal(h){
             if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.por?" por "+esc(sv.fim.por):""}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`+(sv.fim.exec?.ja&&jaDesfazPode(r)?`<button type="button" class="btn sec" data-jadesf="${esc(r.id)}" style="min-height:44px;font-size:14px">↩ Marquei por engano: não estava feito (executar normalmente)</button>`:"");
             const fOk=fotosOk(r);
             return `<small style="color:var(--ok);font-weight:700">🟢 Em execução${(sv.start||o.start)?" desde "+hm((sv.start||o.start).em):""}</small>`+(fOk?`<button type="button" class="btn start" data-svfim="${esc(r.id)}" style="min-height:52px">✅ FINALIZAR ESTE SERVIÇO</button>`:"")+`<div style="display:flex;flex-wrap:wrap;gap:6px">${fOk?"":`<button type="button" class="btn sec" data-svfim="${esc(r.id)}" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">✖ Não deu para executar</button>`}<button type="button" class="btn sec" data-svfim="${esc(r.id)}" data-svja="1" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">🔁 Já estava feito</button></div>`; })()}
-          ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:S===ROT_SLOTS?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
+          ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:ehRot(S)?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
   h.innerHTML=`<p class="note" style="margin:0 0 2px">${sau},</p><h2 style="margin:0 0 4px">${esc((sessao.nome||"").split(" ").slice(0,2).join(" "))}</h2>
     <p class="note" style="margin:0 0 12px">Fiscal de turma · ${esc(sessao.sup||"")} · ${me.equipe?esc(me.equipe):"todas as equipes"}</p>
     ${soLeitura()?"":`<button type="button" class="inav bad" data-iv="oc" data-ia="ocnovo" style="margin:0 0 12px;width:100%;text-align:left">${ICO.oc}<span><b>🚨 Registro emergencial</b><small>Galho ou árvore caída atendida na hora · registre direto, sem precisar de O.S</small></span><em>Registrar</em></button>`}
@@ -12907,7 +13128,7 @@ function supOsCards(){ const me=acesso?.[sessao.id]||{}, G=fisOsGrupos(30), GA=G
             if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.por?" por "+esc(sv.fim.por):""}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`+(sv.fim.exec?.ja&&jaDesfazPode(r)?`<button type="button" class="btn sec" data-jadesf="${esc(r.id)}" style="min-height:44px;font-size:14px">↩ Marquei por engano: não estava feito (executar normalmente)</button>`:"");
             const fOk=fotosOk(r);
             return `<small style="color:var(--ok);font-weight:700">🟢 Em execução${(sv.start||o.start)?" desde "+hm((sv.start||o.start).em):""}</small>`+(fOk?`<button type="button" class="btn start" data-svfim="${esc(r.id)}" style="min-height:52px">✅ FINALIZAR ESTE SERVIÇO</button>`:"")+`<div style="display:flex;flex-wrap:wrap;gap:6px">${fOk?"":`<button type="button" class="btn sec" data-svfim="${esc(r.id)}" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">✖ Não deu para executar</button>`}<button type="button" class="btn sec" data-svfim="${esc(r.id)}" data-svja="1" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">🔁 Já estava feito</button></div>`; })()}
-          ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:S===ROT_SLOTS?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
+          ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:ehRot(S)?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
   return {n:GA.length,html:GA.map(card).join("")}; }
 function abrirSupOs(){ if(!supFisEu()) return; const box=document.createElement("div"); box.className="sheet"; box.style.zIndex=30; box.id="supOsSh";
   const draw=()=>{ if(!box.isConnected) return clearInterval(tm); if(box.querySelector(".sheet")||document.querySelector(".sheet:not(#supOsSh)")) return; const y=box.querySelector(".panel")?.scrollTop||0, c=supOsCards();
