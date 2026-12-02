@@ -3007,7 +3007,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.02w";
+const APP_VERSAO="2026.12.02x";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -3336,7 +3336,12 @@ let relMidia={};
 const OC_SLOTS=[{k:"ocAntes",t:"Como encontrou (galho / árvore caída)",tipo:"foto",curto:"ANTES",dica:"galho ou árvore caída no local"},{k:"ocDepois",t:"Como ficou (local liberado)",tipo:"foto",curto:"DEPOIS",dica:"local limpo e liberado"}];
 let ocMidia={};
 function ocFotosUI(r){ const h=$("#ocFotos"); if(!h) return; ocMidia={}; const ff=r?.fotosFiscal||{}; OC_SLOTS.forEach(x=>{ if(ff[x.k]) ocMidia[x.k]=ff[x.k]; });
-  h.innerHTML=midSecHtml(ocMidia,true,OC_SLOTS,"Fotos do atendimento – uma de cada vez","1ª foto: tire ao chegar (como encontrou) e toque em Salvar atendimento – pode fechar o app que nada se perde. 2ª foto: ao terminar, abra o atendimento em andamento, tire a foto do local liberado e salve para finalizar."); midLigar(h,ocMidia,true,OC_SLOTS); }
+  h.innerHTML=midSecHtml(ocMidia,true,OC_SLOTS,"Fotos do atendimento – uma de cada vez","1ª foto: tire ao chegar (como encontrou) e toque em Salvar atendimento – pode fechar o app que nada se perde. 2ª foto: ao terminar, abra o atendimento em andamento, tire a foto do local liberado e salve para finalizar.")+`<button type="button" class="btn pri" id="ocSalvaFoto" style="width:100%;min-height:52px;margin-top:8px">💾 Salvar foto</button><small id="ocSalvaTxt" class="note" style="display:block;margin-top:4px"></small>`; midLigar(h,ocMidia,true,OC_SLOTS);
+  const atu=()=>{ const b=$("#ocSalvaFoto"), t=$("#ocSalvaTxt"); if(!b) return; const a=!!ocMidia[OC_SLOTS[0].k], d=!!ocMidia[OC_SLOTS[1].k];
+    b.textContent=!a?"💾 Salvar foto (tire a 1ª foto primeiro)":d?"✅ Salvar última foto e finalizar o atendimento":"💾 Salvar 1ª foto e continuar depois"; b.disabled=!a;
+    if(t) t.textContent=!a?"":d?"Finaliza o atendimento com as 2 fotos.":"Grava o atendimento com a 1ª foto. Pode fechar o app; depois volte em Galho / árvore caída → ⏳ Finalizar."; };
+  atu(); clearInterval(window.__ocAtu); window.__ocAtu=setInterval(()=>{ if(!$("#ocSalvaFoto")){ clearInterval(window.__ocAtu); return; } atu(); },700);
+  $("#ocSalvaFoto").onclick=()=>{ if([...document.querySelectorAll("#ocFotos .midst")].some(x=>/enviando|reduzindo/.test(x.textContent))) return toast("Espere terminar o envio da foto"); const sb=$("#saveBtn"); if(sb) sb.click(); }; }
 // O.S de rotina (entre-pistas, praças, áreas públicas…): 2 fotos com a localização; não vão para relatório, vão para o Histórico de execução
 const ROT_SLOTS=[
   {k:"rot1",t:"1 · SERVIÇO: a equipe executando o serviço no local",tipo:"foto",janelaH:24,curto:"SERVIÇO 1",dica:"equipe executando no local"},
