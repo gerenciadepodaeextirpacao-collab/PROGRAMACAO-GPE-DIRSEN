@@ -1612,6 +1612,7 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
   <div class="filters">
     <select id="kSup" aria-label="Turma"></select>
     <input type="date" id="kData" aria-label="Dia">
+    <select id="kVer" aria-label="Ver checklists" style="grid-column:1/-1"><option value="dia">📅 Ver só o dia escolhido</option><option value="todos">📚 Ver todos os dias</option></select>
   </div>
   <div class="actions" style="grid-template-columns:1fr;margin:10px 0 0"><button type="button" class="btn pri" id="kNovo">Fazer checklist de fim de expediente</button><button type="button" class="btn ocbtn" id="kManut" style="min-height:48px;font-size:15px">Comunicar defeito / manutenção</button><p class="note" id="kSoSup" hidden style="margin:0">A assinatura do checklist e da comunicação de defeito é sempre do supervisor da turma: se você preencher, o supervisor assina no seu aparelho com a matrícula e a senha de assinatura dele.</p><button type="button" class="btn sec" id="kSenha" style="min-height:42px;font-size:14px">Minha senha de assinatura</button></div>
   <details class="card kbx" style="margin-top:10px"><summary id="kBxSum">⬇ Baixar checklists em PDF</summary>
@@ -2986,7 +2987,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.01z2";
+const APP_VERSAO="2026.12.01z3";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -6712,7 +6713,7 @@ const snHtml=(nome,val,bom,edit)=>`<div class="cksn" role="group">${["SIM","NÃO
 
 $("#kSup").innerHTML=optTurmas();
 $("#kSup").value=meuSup()||""; $("#kData").value=hoje();
-$("#kSup").onchange=()=>{renderChk();renderChkGraf()}; $("#kData").onchange=()=>{renderChk();renderChkGraf()};
+$("#kSup").onchange=()=>{renderChk();renderChkGraf()}; $("#kData").onchange=()=>{ if($("#kVer")) $("#kVer").value="dia"; renderChk();renderChkGraf()}; if($("#kVer")) $("#kVer").onchange=()=>{ KVER_N=60; renderChk(); };
 $("#kNovo").onclick=()=>abrirChk(null);
 // lote de checklists para o PDF (turma/poda do filtro de cima + período)
 function chkLote(){
@@ -6747,6 +6748,7 @@ $("#kBxBtn").onclick=async()=>{
 };
 if($("#kSenha")) $("#kSenha").hidden=true;
 
+let KVER_N=60;
 function renderChk(){
   const host=$("#kList"); if(!host) return;
   const sup=$("#kSup").value, dia=$("#kData").value||hoje();
@@ -6779,7 +6781,23 @@ function renderChk(){
   if(val.length) h+=`<div class="alert"><h3>Recebimento recusado – validar</h3><p class="note" style="margin:0">O supervisor que recebe recusou o recebimento. Abra, confira a situação e registre a validação.</p>${val.map(c=>`<button type="button" class="urg" data-chk="${esc(c.id)}"><b>⚠</b><span>${esc(c.viatura||"")} · ${esc(c.supervisao)} → ${esc(c.recusa.sup||"")}<small>${fmtD(c.data)} · recusado por ${esc(c.recusa.nome)}: ${esc(c.recusa.motivo||"")}</small></span></button>`).join("")}</div>`;
   if(minhasRec.length) h+=`<div class="alert"><h3>Seu checklist foi contestado</h3><p class="note" style="margin:0">O supervisor que recebe não concordou com o checklist entregue pela sua turma. O coordenador valida a situação correta.</p>${minhasRec.map(c=>`<button type="button" class="${chkAguardaCoord(c)?"urg":""}" data-chk="${esc(c.id)}"><b>${chkAguardaCoord(c)?"⚠":"✔"}</b><span>${esc(c.viatura||"")} · ${fmtD(c.data)} · recusado por ${esc(c.recusa.nome)} (${esc(c.recusa.sup||"")})<small>Motivo: ${esc(c.recusa.motivo||"")} · ${c.validacao?.em?"Coordenador "+esc(c.validacao.nome)+": "+(c.validacao.decisao==="PROCEDE"?"procede":"não procede")+" – "+esc(c.validacao.obs||""):"aguardando o coordenador"}</small></span></button>`).join("")}</div>`;
   if(meus.length) h+=`<div class="alert"><h3>Turno para você receber</h3><p class="note" style="margin:0">Abra, confira o checklist da turma que entregou e assine o recebimento dando ciência das condições do equipamento.</p>${meus.map(c=>`<button type="button" data-chk="${esc(c.id)}"><b>!</b><span>${esc(c.viatura||"")} · ${esc(c.supervisao)} · ${esc(c.equipe)}<small>Entregue por ${esc(c.entrega?.nome||"—")} em ${fmtD(c.data)}${c.hora?" às "+esc(c.hora):""}. Confira e assine o recebimento.</small></span></button>`).join("")}</div>`;
+  if($("#kVer")) $("#kVer").hidden=man;
   if(man){ host.innerHTML=manListaHtml(sup,dia); return; }
+  if($("#kVer")&&$("#kVer").value==="todos"){
+    const all=vis.filter(c=>casaTurma(sup,c)||(travado()&&c.recebe?.sup===sessao.sup)).sort((a,b)=>(chkDia(b)||b.data||"").localeCompare(chkDia(a)||a.data||"")||(a.supervisao||"").localeCompare(b.supervisao||"")||(a.equipe||"").localeCompare(b.equipe||""));
+    const mostra=all.slice(0,KVER_N), nAp=all.filter(c=>chkNivel(c)==="NÃO").length, nSr=all.filter(c=>!chkRecebido(c)&&!chkRecusado(c)).length;
+    h+=`<div class="grp-h"><h3>Todos os checklists</h3><span>${all.length} checklist${all.length===1?"":"s"}${nAp?` · <b style="color:var(--bad)">${nAp} não apto</b>`:""} · ${nSr} sem recebimento</span></div>`;
+    if(!all.length){ host.innerHTML=h+`<div class="empty" style="margin-top:8px">Nenhum checklist para esta turma.</div>`; return; }
+    let ult="";
+    mostra.forEach(c=>{ const d=chkDia(c)||c.data||""; if(d!==ult){ if(ult) h+=`</div>`; ult=d; const nd=mostra.filter(x=>(chkDia(x)||x.data||"")===d).length; h+=`<button type="button" class="btn sec" data-kverdia="${esc(d)}" style="width:100%;min-height:40px;font-size:14px;margin:12px 0 6px;justify-content:space-between;display:flex"><span>📅 ${fmtD(d)} · ${diaDe(d)}</span><span>${nd} · ver o dia ›</span></button><div class="list">`; }
+      h+=downloads?`<div class="ckpdfw">${chkCard(c)}<button type="button" class="btn ckpdfb" data-chkpdf="${esc(c.id)}">⬇ Baixar PDF · ${esc(c.viatura||"checklist")}</button></div>`:chkCard(c); });
+    h+=`</div>`;
+    if(all.length>mostra.length) h+=`<button type="button" class="btn" id="kVerMais" style="width:100%;min-height:46px;margin-top:10px">Mostrar mais (${all.length-mostra.length} restantes)</button>`;
+    host.innerHTML=h;
+    const vm=$("#kVerMais"); if(vm) vm.onclick=()=>{ KVER_N+=60; renderChk(); };
+    host.querySelectorAll("[data-kverdia]").forEach(b=>b.onclick=()=>{ $("#kData").value=b.dataset.kverdia; $("#kVer").value="dia"; renderChk(); try{renderChkGraf()}catch(e){} window.scrollTo({top:0,behavior:"smooth"}); });
+    return;
+  }
   h+=`<div class="grp-h"><h3>Checklists · ${fmtD(dia)} · ${diaDe(dia)}</h3><span>${lst.length} checklist${lst.length===1?"":"s"}${naoApto?` · <b style="color:var(--bad)">${naoApto} não apto</b>`:""}${ress?` · ${ress} com ressalva`:""} · ${semRec} sem recebimento</span></div>`;
   // prazo do checklist: DIURNO cobrado a partir das 19h do dia; NOTURNO a partir das 7h do dia seguinte. Antes disso não pisca em vermelho
   const chkLim=t=>{ if(supOf(t)?.turno==="NOTURNO"){ const l=new Date(dia+"T05:00"); l.setDate(l.getDate()+1); return l; } return new Date(dia+"T17:00"); };
