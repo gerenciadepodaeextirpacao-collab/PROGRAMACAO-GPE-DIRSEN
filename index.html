@@ -44,6 +44,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
 .wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html.pc .wrap{max-width:min(1280px,100%)}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--brand-ink)}
 header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
 .logo{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.02em;line-height:1}
@@ -1281,6 +1282,7 @@ body.sofiscal nav.tabs{display:none!important}
 #v-hori .hz-tb{overflow:auto}#v-hori table{width:100%;border-collapse:collapse;font-size:13px}#v-hori th,#v-hori td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 #wmBg{position:fixed;inset:0;pointer-events:none;z-index:9990;background:var(--wm) center 55%/min(70vw,400px) no-repeat;opacity:.06}@media print{#wmBg{display:none}}
 input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webkit-calendar-picker-indicator{opacity:1;width:22px;height:22px;cursor:pointer;padding:2px}[data-theme="escuro"] input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1)}input[type="date"]{cursor:pointer}
+.nvbtn{font:inherit;font-size:12px;font-weight:700;padding:2px 8px;margin-left:2px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;min-height:26px}
 </style>
 
 <div id="login" class="login" hidden>
@@ -2987,7 +2989,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.01z3";
+const APP_VERSAO="2026.12.02d";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -6551,7 +6553,8 @@ const podeValidar=()=>!!sessao&&(sessao.perfil==="coordenador"||isGerente()||ses
 const chkPedeComunicado=c=>c?.validacao?.decisao==="PROCEDE"&&!folgaHoje(c.supervisao)&&!(typeof mans!=="undefined"&&mans.some(m=>m.checklist===c.id));
 const comDefPre=c=>({supervisao:c.supervisao,data:hoje(),equipe:c.equipe,viatura:c.viatura,km:c.kmFim,
   desc:["Avaria confirmada pelo coordenador na contestação do checklist de "+fmtD(c.data)+".",c.recusa?.motivo?"Motivo da contestação: "+c.recusa.motivo:"",c.validacao?.obs?"Coordenador: "+c.validacao.obs:"",c.ocorr||"",...chkAlertas(c)].filter(Boolean).join("\n"),chkId:c.id});
-const VAL_TXT={PROCEDE:"Procede – a avaria / divergência apontada pelo supervisor que recebe é real",NAO_PROCEDE:"Não procede – o equipamento estava como registrado na entrega"};
+const VAL_TXT={PROCEDE:"Procede – a avaria / divergência apontada pelo supervisor que recebe é real",NAO_PROCEDE:"Não procede – o equipamento estava como registrado na entrega",NAO_VEIO:"🚫 O equipamento não veio / não se apresentou – checklist dispensado"};
+const valCurto=d=>d==="PROCEDE"?"procede":d==="NAO_VEIO"?"equipamento não veio – checklist dispensado":"não procede";
 const CHK_META={"PODA I":2,"PODA II":4};
 // dia do TURNO do checklist: o noturno entrega de madrugada/manhã; checklist com a data do dia e feito antes do meio-dia conta para o turno que começou na véspera
 function chkDia(c){ if(!c?.data) return ""; if(supOf(c.supervisao)?.turno!=="NOTURNO") return c.data; const em=c.entrega?.em?new Date(c.entrega.em):null;
@@ -6566,15 +6569,21 @@ function chkEsperados(t,d){ const x=new Date(d+"T12:00"); x.setDate(x.getDate()-
   [...S].forEach(v=>{ if(eqOutraPoda(v,t)) S.delete(v); });
   if(/^PODA II\b/.test(t)&&![...S].some(v=>/^VAN/.test(v))) vansDa(t).forEach(v=>S.add(v)); // PODA II sempre tem a van
   return [...S].filter(v=>v!=="SKAY"&&v!=="SKY").sort(); }
-function chkFaltam(t,d,feitos){ return chkEsperados(t,d).filter(v=>!feitos.includes(v)); } // equipamentos por turma em cada período (PODA II: 3 + van)
+// equipamento que não veio no dia: não precisa nem fazer o checklist dele (fica registrado quem marcou)
+const chkNV=()=>{ try{ return assins?.chknaoveio?.map||{}; }catch(e){ return {}; } };
+const chkNVk=(t,d,v)=>t+"|"+d+"|"+v;
+const chkNaoVeio=(t,d,v)=>!!chkNV()[chkNVk(t,d,v)];
+const chkNVdo=(t,d)=>Object.keys(chkNV()).filter(k=>k.startsWith(t+"|"+d+"|")).map(k=>k.slice((t+"|"+d+"|").length));
+async function chkNVgrava(t,d,v,on){ const map={...chkNV()}, k=chkNVk(t,d,v); if(on) map[k]={por:sessao?.nome||"",uid:sessao?.id||"",em:new Date().toISOString()}; else delete map[k]; const doc={map,em:new Date().toISOString()}; await db.collection(ASS_COL).doc("chknaoveio").set(doc); assins.chknaoveio=doc; }
+function chkFaltam(t,d,feitos){ return chkEsperados(t,d).filter(v=>!feitos.includes(v)&&!chkNaoVeio(t,d,v)); } // equipamentos por turma em cada período (PODA II: 3 + van)
 const chkMeta=sup=>CHK_META[supOf(sup)?.grupo]||2;
 // quantos e quais equipamentos têm que ter checklist no dia: os que estavam na programação da turma no dia (+ a van na PODA II);
 // sem programação (só escala), vale a quantidade padrão da poda. Serviço não executado e sem outro serviço no lugar = a turma não saiu.
 const chkSaiu=r=>!(r.status==="NÃO"&&r.semSubstituto);
 function chkEsp(t,d){ const vts=[...new Set(todosGlobal().filter(r=>r.supervisao===t&&r.data===d&&!r.arquivado&&!r.ocorrencia&&!r.avulso&&r.viatura&&chkSaiu(r)).map(r=>r.viatura==="SKAY"||r.viatura==="SKY"?"SKY 5074.0":r.viatura))];
-  if(!vts.length) return {meta:chkMeta(t),lista:null};
+  if(!vts.length) return {meta:Math.max(0,chkMeta(t)-chkNVdo(t,d).length),lista:null};
   if(/^PODA II\b/.test(supOf(t)?.grupo||"")&&!vts.some(v=>/^VAN/.test(v))) vansDa(t).forEach(v=>vts.push(v));
-  return {meta:vts.length,lista:vts.sort()}; }
+  const ok=vts.filter(v=>!chkNaoVeio(t,d,v)); return {meta:ok.length,lista:ok.sort()}; }
 function chkCota(t,d,lst){ const feitos=[...new Set((lst||chks).filter(c=>c.supervisao===t&&chkDia(c)===d).map(c=>c.viatura))], E=chkEsp(t,d);
   const faltam=feitos.length>=E.meta?[]:(E.lista?E.lista.filter(v=>!feitos.includes(v)):chkFaltam(t,d,feitos)); return {feitos,meta:E.meta,faltam}; }
 // recebe pelo próprio acesso, ou no aparelho de quem entregou (confirmando matrícula e senha de quem recebe)
@@ -6749,6 +6758,15 @@ $("#kBxBtn").onclick=async()=>{
 if($("#kSenha")) $("#kSenha").hidden=true;
 
 let KVER_N=60;
+
+// --- tela cheia no computador: entra no primeiro clique (o navegador não deixa entrar sozinho sem um clique) ---
+function gpePC(){ try{ return matchMedia("(pointer:fine)").matches&&matchMedia("(hover:hover)").matches&&!/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)&&screen.width>=1024; }catch(e){ return false; } }
+function gpeTelaCheia(on,manual){ try{ if(manual) localStorage.setItem("gpe-telacheia",on?"1":"0"); }catch(e){}
+  try{ if(on){ if(!document.fullscreenElement) document.documentElement.requestFullscreen({navigationUI:"hide"}).catch(()=>{}); } else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} }
+(function(){ if(!gpePC()) return; document.documentElement.classList.add("pc"); let feito=false;
+  const quer=()=>{ try{ return localStorage.getItem("gpe-telacheia")!=="0"; }catch(e){ return true; } };
+  const ir=e=>{ if(feito) return; feito=true; document.removeEventListener("pointerdown",ir,true); document.removeEventListener("keydown",ir,true); if(e&&e.target&&e.target.closest&&e.target.closest("input[type=file],a[target]")) return; if(quer()) gpeTelaCheia(true); };
+  document.addEventListener("pointerdown",ir,true); document.addEventListener("keydown",ir,true); })();
 function renderChk(){
   const host=$("#kList"); if(!host) return;
   const sup=$("#kSup").value, dia=$("#kData").value||hoje();
@@ -6779,7 +6797,7 @@ function renderChk(){
   const tb=document.querySelector('nav.tabs button[data-v="chk"]'); window.__nbChk=nb; if(curView==="inicio") try{renderInicio()}catch(e){} if(tb) tb.innerHTML=ICO.chk+`<span class="tl">Checklist</span>`+(nb?`<span class="tbadge" aria-label="${nb} pendência(s) no checklist">${nb}</span>`:"");
   if(pedeCom.length) h+=`<div class="alert"><h3>Avaria confirmada – fazer o comunicado de defeito</h3><p class="note" style="margin:0">O coordenador confirmou a avaria apontada no recebimento. Faça <b>de imediato</b> o comunicado de defeito e encaminhe o equipamento para manutenção.</p>${pedeCom.map(c=>`<button type="button" class="urg" data-comdef="${esc(c.id)}"><b>⚠</b><span>${esc(c.viatura||"")} · ${esc(c.supervisao)} · ${fmtD(c.data)}<small>Confirmado por ${esc(c.validacao.nome)}: ${esc(c.validacao.obs||"")} · toque para fazer o comunicado</small></span></button>`).join("")}</div>`;
   if(val.length) h+=`<div class="alert"><h3>Recebimento recusado – validar</h3><p class="note" style="margin:0">O supervisor que recebe recusou o recebimento. Abra, confira a situação e registre a validação.</p>${val.map(c=>`<button type="button" class="urg" data-chk="${esc(c.id)}"><b>⚠</b><span>${esc(c.viatura||"")} · ${esc(c.supervisao)} → ${esc(c.recusa.sup||"")}<small>${fmtD(c.data)} · recusado por ${esc(c.recusa.nome)}: ${esc(c.recusa.motivo||"")}</small></span></button>`).join("")}</div>`;
-  if(minhasRec.length) h+=`<div class="alert"><h3>Seu checklist foi contestado</h3><p class="note" style="margin:0">O supervisor que recebe não concordou com o checklist entregue pela sua turma. O coordenador valida a situação correta.</p>${minhasRec.map(c=>`<button type="button" class="${chkAguardaCoord(c)?"urg":""}" data-chk="${esc(c.id)}"><b>${chkAguardaCoord(c)?"⚠":"✔"}</b><span>${esc(c.viatura||"")} · ${fmtD(c.data)} · recusado por ${esc(c.recusa.nome)} (${esc(c.recusa.sup||"")})<small>Motivo: ${esc(c.recusa.motivo||"")} · ${c.validacao?.em?"Coordenador "+esc(c.validacao.nome)+": "+(c.validacao.decisao==="PROCEDE"?"procede":"não procede")+" – "+esc(c.validacao.obs||""):"aguardando o coordenador"}</small></span></button>`).join("")}</div>`;
+  if(minhasRec.length) h+=`<div class="alert"><h3>Seu checklist foi contestado</h3><p class="note" style="margin:0">O supervisor que recebe não concordou com o checklist entregue pela sua turma. O coordenador valida a situação correta.</p>${minhasRec.map(c=>`<button type="button" class="${chkAguardaCoord(c)?"urg":""}" data-chk="${esc(c.id)}"><b>${chkAguardaCoord(c)?"⚠":"✔"}</b><span>${esc(c.viatura||"")} · ${fmtD(c.data)} · recusado por ${esc(c.recusa.nome)} (${esc(c.recusa.sup||"")})<small>Motivo: ${esc(c.recusa.motivo||"")} · ${c.validacao?.em?(c.validacao.auto?"Dispensado por ":"Coordenador ")+esc(c.validacao.nome)+": "+valCurto(c.validacao.decisao)+" – "+esc(c.validacao.obs||""):"aguardando o coordenador"}</small></span></button>`).join("")}</div>`;
   if(meus.length) h+=`<div class="alert"><h3>Turno para você receber</h3><p class="note" style="margin:0">Abra, confira o checklist da turma que entregou e assine o recebimento dando ciência das condições do equipamento.</p>${meus.map(c=>`<button type="button" data-chk="${esc(c.id)}"><b>!</b><span>${esc(c.viatura||"")} · ${esc(c.supervisao)} · ${esc(c.equipe)}<small>Entregue por ${esc(c.entrega?.nome||"—")} em ${fmtD(c.data)}${c.hora?" às "+esc(c.hora):""}. Confira e assine o recebimento.</small></span></button>`).join("")}</div>`;
   if($("#kVer")) $("#kVer").hidden=man;
   if(man){ host.innerHTML=manListaHtml(sup,dia); return; }
@@ -6802,7 +6820,7 @@ function renderChk(){
   // prazo do checklist: DIURNO cobrado a partir das 19h do dia; NOTURNO a partir das 7h do dia seguinte. Antes disso não pisca em vermelho
   const chkLim=t=>{ if(supOf(t)?.turno==="NOTURNO"){ const l=new Date(dia+"T05:00"); l.setDate(l.getDate()+1); return l; } return new Date(dia+"T17:00"); };
   const temP2=cota.some(x=>supOf(x.t)?.grupo==="PODA II");
-  if(cota.length) h+=`<p class="note" style="margin:6px 0 0">Checklists por turma no dia (um por equipamento que estava na programação do dia${temP2?"; nas turmas da PODA II, mais a van":""}). Fica em vermelho só depois do prazo: diurno às 19h, noturno às 7h do dia seguinte.</p><div class="ckpend">${cota.map(x=>{ const ok=x.feitos.length>=x.meta, venc=new Date()>=chkLim(x.t); return `<span class="${ok?"ok":venc?"":"esp"}" title="${esc(x.feitos.join(", "))}">${!ok&&!venc?"⏳ ":""}${esc(supNome(x.t))} · <b>${x.feitos.length} de ${x.meta}</b>${x.feitos.length>=x.meta?" ✔":x.faltam.length?" · falta: "+x.faltam.map(esc).join(", "):""}${!ok&&!venc?` · prazo ${chkLim(x.t).getHours()}h${supOf(x.t)?.turno==="NOTURNO"?" de amanhã":""}`:""}</span>`; }).join("")}</div>${pend.length?"":`<p class="note" style="margin:4px 0 0">Todas as turmas que trabalharam no dia completaram os checklists.</p>`}`;
+  if(cota.length) h+=`<p class="note" style="margin:6px 0 0">Checklists por turma no dia (um por equipamento que estava na programação do dia${temP2?"; nas turmas da PODA II, mais a van":""}). Fica em vermelho só depois do prazo: diurno às 19h, noturno às 7h do dia seguinte.</p><div class="ckpend">${cota.map(x=>{ const ok=x.feitos.length>=x.meta, venc=new Date()>=chkLim(x.t); return `<span class="${ok?"ok":venc?"":"esp"}" title="${esc(x.feitos.join(", "))}">${!ok&&!venc?"⏳ ":""}${esc(supNome(x.t))} · <b>${x.feitos.length} de ${x.meta}</b>${x.feitos.length>=x.meta?" ✔":x.faltam.length?" · falta: "+x.faltam.map(v=>esc(v)+(podeEntregar(x.t)?` <button type="button" class="nvbtn" data-naoveio="${esc(x.t)}|${esc(v)}" title="O equipamento não veio: não precisa do checklist">🚫 não veio</button>`:"")).join(", "):""}${chkNVdo(x.t,dia).length?` · <span style="opacity:.85">não veio: ${chkNVdo(x.t,dia).map(v=>esc(v)+(podeEntregar(x.t)?` <button type="button" class="nvbtn" data-voltouveio="${esc(x.t)}|${esc(v)}" title="Desfazer">desfazer</button>`:"")).join(", ")}</span>`:""}${!ok&&!venc?` · prazo ${chkLim(x.t).getHours()}h${supOf(x.t)?.turno==="NOTURNO"?" de amanhã":""}`:""}</span>`; }).join("")}</div>${pend.length?"":`<p class="note" style="margin:4px 0 0">Todas as turmas que trabalharam no dia completaram os checklists.</p>`}`;
   h+= lst.length ? `${downloads&&lst.length>1?`<button type="button" class="btn" data-chkpdftodos="1" style="min-height:44px;font-size:15px;width:100%;margin:6px 0">⬇ Baixar os ${lst.length} checklists em PDF (um por um)</button>`:""}<div class="list">${lst.map(c=>downloads?`<div class="ckpdfw">${chkCard(c)}<button type="button" class="btn ckpdfb" data-chkpdf="${esc(c.id)}">⬇ Baixar PDF · ${esc(c.viatura||"checklist")}</button></div>`:chkCard(c)).join("")}</div>` : `<div class="empty" style="margin-top:8px">Nenhum checklist neste dia.</div>`;
   host.innerHTML=h;
 }
@@ -6830,7 +6848,7 @@ function recusaHtml(c){
   const r=c.recusa, v=c.validacao;
   return `<div class="recusabox"><p class="note" style="margin:0;color:var(--bad)"><b>✖ Recebimento recusado</b> pela ${esc(r.sup||"turma que recebe")}.</p>
     <p class="note" style="margin:0"><b>Motivo:</b> ${esc(r.motivo||"")}</p>${assinHtml("Supervisor que recusou o recebimento",r)}</div>
-    ${v?.em?`<div class="ckbox valbox"><div class="ckgrp">Validação do coordenador</div><p class="note" style="margin:0"><b>${esc(VAL_TXT[v.decisao]||v.decisao)}</b></p><p class="note" style="margin:0"><b>Situação verificada / providência:</b> ${esc(v.obs||"")}</p>${assinHtml("Coordenador que validou",v)}</div>`
+    ${v?.em?`<div class="ckbox valbox"><div class="ckgrp">Validação do coordenador</div><p class="note" style="margin:0"><b>${esc(VAL_TXT[v.decisao]||v.decisao)}</b></p><p class="note" style="margin:0"><b>Situação verificada / providência:</b> ${esc(v.obs||"")}</p>${assinHtml(v.auto?"Supervisor que dispensou (equipamento não veio)":"Coordenador que validou",v)}</div>`
       :`<p class="pend-coord">⏳ Aguardando a validação do coordenador.</p>`}`;
 }
 function chkCard(c){
@@ -6842,12 +6860,12 @@ function chkCard(c){
     ${c.ocorr?`<div class="meta">Ocorrências: ${esc(c.ocorr)}</div>`:""}
     ${c.midia?`<div class="meta">📷 ${chkSlotsDe(c).filter(x=>x.tipo==="foto"&&c.midia[x.k]).length} de 4 fotos${c.midia.video360?" · 🎥 vídeo 360°":""}</div>`:""}
     <div class="cksig"><span class="ok">✔ Supervisor que entregou: <b>${esc(c.entrega?.nome||"—")}</b>${c.entrega?.em?" · "+fmtHora(c.entrega.em):""}</span>
-    ${chkRecusado(c)?`<span class="bad">✖ Recebimento recusado por <b>${esc(c.recusa.nome)}</b> (${esc(c.recusa.sup||"")}) · ${fmtHora(c.recusa.em)}</span><span class="dv">Motivo: ${esc(c.recusa.motivo||"")}</span>${c.validacao?.em?`<span class="ok">✔ Validado por <b>${esc(c.validacao.nome)}</b>: ${c.validacao.decisao==="PROCEDE"?"procede":"não procede"} · ${fmtHora(c.validacao.em)}</span>`:`<span class="pe urgtxt">⏳ Aguardando validação do coordenador</span>`}`
+    ${chkRecusado(c)?`<span class="bad">✖ Recebimento recusado por <b>${esc(c.recusa.nome)}</b> (${esc(c.recusa.sup||"")}) · ${fmtHora(c.recusa.em)}</span><span class="dv">Motivo: ${esc(c.recusa.motivo||"")}</span>${c.validacao?.em?`<span class="ok">✔ Validado por <b>${esc(c.validacao.nome)}</b>: ${valCurto(c.validacao.decisao)} · ${fmtHora(c.validacao.em)}</span>`:`<span class="pe urgtxt">⏳ Aguardando validação do coordenador</span>`}`
     :chkRecebido(c)?`<span class="ok">✔ Supervisor que recebeu: <b>${esc(c.recebe.nome)}</b> (${esc(c.recebe.sup)}) · ${fmtHora(c.recebe.em)}</span>${c.recebe.obs?`<span class="dv">Ressalva no recebimento: ${esc(c.recebe.obs)}</span>`:""}`:`<span class="pe">Aguardando o supervisor que recebe${c.recebe?.sup?": "+esc(nomeSupDe(c.recebe.sup))+" ("+esc(c.recebe.sup)+")":""}</span>`}</div>
   </button>`;
 }
 $("#kList").addEventListener("change",e=>{ if(e.target.id==="kManPer"){ manPer=e.target.value; renderChk(); } });
-$("#kList").onclick=e=>{const kp=e.target.closest("[data-chkpdf]"); if(kp){ const c=chks.find(x=>x.id===kp.dataset.chkpdf); if(c) chkPdfBaixar(c,kp); return; }
+$("#kList").onclick=e=>{ const nv=e.target.closest("[data-naoveio],[data-voltouveio]"); if(nv){ const on=!!nv.dataset.naoveio, raw=on?nv.dataset.naoveio:nv.dataset.voltouveio, i=raw.lastIndexOf("|"), t=raw.slice(0,i), v=raw.slice(i+1), dia=$("#kData").value||hoje(); if(!db) return toast("Sem conexão com o banco."); nv.disabled=true; chkNVgrava(t,dia,v,on).then(()=>{ toast(on?v+": equipamento não veio – checklist dispensado.":v+": voltou a pedir o checklist."); renderChk(); try{renderInicio()}catch(x){} try{renderPend()}catch(x){} }).catch(()=>{ nv.disabled=false; toast("Não foi possível salvar agora."); }); return; } const kp=e.target.closest("[data-chkpdf]"); if(kp){ const c=chks.find(x=>x.id===kp.dataset.chkpdf); if(c) chkPdfBaixar(c,kp); return; }
   const kt=e.target.closest("[data-chkpdftodos]"); if(kt){ chkPdfTodos(kt); return; }
 const po=e.target.closest("[data-preos]"); if(po){ const m=mans.find(x=>x.id===po.dataset.preos); if(m) abrirPreOS(m); return; } const cd=e.target.closest("[data-comdef]"); if(cd){ const c=chks.find(x=>x.id===cd.dataset.comdef); if(c) abrirMan(null,comDefPre(c)); return; } const bm=e.target.closest("[data-man]"); if(bm){const m=mans.find(x=>x.id===bm.dataset.man); if(m) abrirMan(m); return;} const b=e.target.closest("[data-chk]"); if(!b) return; const c=chks.find(x=>x.id===b.dataset.chk); if(c) abrirChk(c);};
 
@@ -6923,6 +6941,7 @@ function abrirChk(c){
           <button type="button" class="btn danger" id="kRecusarAbre" style="min-height:44px;font-size:14px">Não concordo / encontrei avaria – recusar recebimento</button></div>
         <div class="recusabox" id="kRecusaBox" hidden>
           <p class="note" style="margin:0"><b>Recusar o recebimento:</b> relate o motivo (o que está diferente do que foi entregue ou a avaria encontrada). O checklist vai para o <b>coordenador</b>, que vai validar a situação correta. A recusa também é assinada com a senha de assinatura.</p>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer"><input type="checkbox" id="kfNaoVeio" style="width:22px;height:22px;flex:none"> 🚫 O equipamento não veio / não se apresentou – dispensar o checklist (não precisa do coordenador)</label>
           <label class="f">Motivo da recusa (obrigatório)<textarea id="kfRecusaMot" placeholder="Ex.: mangueira do braço vazando, não informado na entrega; cesto sujo"></textarea></label>
           <button type="button" class="btn danger" id="kRecusar">Assinar recusa e enviar ao coordenador</button>
         </div>`
@@ -6970,7 +6989,8 @@ function abrirChk(c){
   if(receber){
     $("#kRecusarAbre").onclick=()=>{ const bx=$("#kRecusaBox"); bx.hidden=!bx.hidden; if(!bx.hidden){ bx.scrollIntoView({block:"center",behavior:"smooth"}); $("#kfRecusaMot").focus(); } };
     $("#kRecusar").onclick=async()=>{
-      err.hidden=true; const mot=($("#kfRecusaMot").value||"").trim();
+      err.hidden=true; const naoVeio=!!$("#kfNaoVeio")?.checked; let mot=($("#kfRecusaMot").value||"").trim();
+      if(naoVeio&&mot.length<5) mot="O equipamento não se apresentou no plantão";
       if(mot.length<5) return erro("Falta: relatar o motivo da recusa.");
       const quem=await quemRecebe(); if(quem.erro) return erro(quem.erro);
       if(!quem.teste&&quem.uid===c.entrega?.uid) return erro("Quem recebe não pode ser o mesmo supervisor que entregou.");
@@ -6978,9 +6998,10 @@ function abrirChk(c){
       const agora=new Date().toISOString(), body={...c}; delete body.id;
       body.recusa={...quem,sup:quem.sup||c.recebe?.sup,designado:c.recebe?.sup&&quem.sup&&quem.sup!==c.recebe.sup?c.recebe.sup:"",em:agora,motivo:mot};
       body.recusa.cod=await codVerif({id:c.id,entrega:c.entrega?.cod,recusa:{uid:quem.uid,em:agora,motivo:mot}});
-      body.log=[...(c.log||[]),{em:agora,por:quem.nome,acao:"Recusou o recebimento: "+mot}].slice(-20);
+      if(naoVeio) body.validacao={decisao:"NAO_VEIO",obs:"Checklist dispensado – "+mot,uid:quem.uid,nome:quem.nome,sup:quem.sup||c.recebe?.sup||"",cargo:quem.cargo||"",mat:quem.mat||"",como:quem.como||"",em:agora,auto:true};
+      body.log=[...(c.log||[]),{em:agora,por:quem.nome,acao:(naoVeio?"Equipamento não veio – checklist dispensado: ":"Recusou o recebimento: ")+mot}].slice(-20);
       const b=$("#kRecusar"); b.disabled=true; b.textContent="Salvando…";
-      try{ await db.collection(CHK_COL).doc(c.id).set(body); close(); toast("Recusa registrada. O coordenador vai validar a situação."); }
+      try{ await db.collection(CHK_COL).doc(c.id).set(body); close(); toast(naoVeio?"Checklist dispensado: o equipamento não veio.":"Recusa registrada. O coordenador vai validar a situação."); }
       catch(x){ b.disabled=false; b.textContent="Assinar recusa e enviar ao coordenador"; erro("Não foi possível salvar agora. Tente de novo."); }
     };
   }
@@ -6999,7 +7020,7 @@ function abrirChk(c){
       const b=$("#kValidar"); b.disabled=true; b.textContent="Salvando…";
       try{ await db.collection(CHK_COL).doc(c.id).set(body); close();
         if(dec==="PROCEDE"){ toast("Avaria confirmada. Faça agora o comunicado de defeito e encaminhe o equipamento para manutenção.",6000); setTimeout(()=>abrirMan(null,comDefPre({...c,validacao:body.validacao})),350); }
-        else toast("Validação salva: a recusa não procede."); }
+        else toast(dec==="NAO_VEIO"?"Checklist dispensado: o equipamento não veio.":"Validação salva: a recusa não procede."); }
       catch(x){ b.disabled=false; b.textContent="Assinar validação"; erro("Não foi possível salvar agora. Tente de novo."); }
     };
   }
@@ -7562,6 +7583,21 @@ function abrirGalPedidos(){ const L=galPedidos(), host=$("#sheetHost");
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:21px">🖼 Pedidos de fotos da galeria</b><button type="button" class="btn sec" id="gaX" style="min-height:40px;padding:0 14px">Fechar</button></div>
     ${L.length?L.map(r=>`<div class="item" style="display:block"><b>${esc(r.supervisao)}</b> · ${esc(r.equipe||"")} · ${fmtD(r.data)}<br><small>${esc(r.bairro||"")} — ${esc(r.logradouro||"")}${relTem(r)?" · "+esc(procNum(r)):""}</small>${galAutHtml(r)}</div>`).join(""):`<p class="note">Nenhum pedido aguardando.</p>`}</div></div>`;
   const close=()=>host.innerHTML=""; $("#gaX").onclick=close; $("#sh").onclick=e=>{if(e.target.id==="sh")close()}; }
+
+// desfaz o "cheguei e o serviço já estava feito" (marcado por engano): volta ao padrão de execução e fotos
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-jadesf]"); if(!b) return; const r=todosGlobal().find(x=>x.id===b.dataset.jadesf); if(!r||!jaDesfazPode(r)) return;
+  if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent="Toque de novo para confirmar"; setTimeout(()=>{ if(b.isConnected&&!b.disabled){ b.dataset.armed=""; b.textContent="↩ Marquei por engano: não estava feito (executar normalmente)"; } },6000); return; }
+  b.disabled=true; b.textContent="Desfazendo…"; if(await jaDesfazer(r)){ toast("Pronto: o serviço voltou ao padrão. Dê o START e tire as fotos normalmente.",6000); try{renderAll()}catch(x){} } else { b.disabled=false; b.dataset.armed=""; } });
+function jaDesfazPode(r){ if(!r||!sessao||soLeitura()||r.arquivado||!jaDe(r)||r.relat?.ass||r.osDia?.fim) return false;
+  return ehFiscal()||(typeof supFisEu==="function"&&supFisEu())||isGerente()||isAdm()||(["supervisor","supervisor1","coordenador"].includes(sessao.perfil)&&(!travado()||r.supervisao===sessao.sup)); }
+async function jaDesfazer(r){ const fresh=todosGlobal().find(x=>x.id===r.id)||r, upd={...fresh}; delete upd.id; delete upd._fila;
+  const ff={...(upd.fotosFiscal||{})}; delete ff.ja; if(ff.geo){ ff.geo={...ff.geo}; delete ff.geo.ja; } upd.fotosFiscal=ff;
+  const auto=!!upd.jaExecutado&&upd.status!=="PROGRAMADO";
+  delete upd.jaExecutado; delete upd.jaSup; delete upd.jaQuem; delete upd.jaProv;
+  if(auto){ upd.status="PROGRAMADO"; upd.qtd={}; upd.receita=0; upd.dataExec=""; upd.semRemarcar=false; delete upd.motivo; }
+  if(upd.osDia?.sv?.[r.id]){ const sv={...upd.osDia.sv}, it={...sv[r.id]}; delete it.fim; sv[r.id]=it; upd.osDia={...upd.osDia,sv}; }
+  upd._acao=`Desfeito o "serviço já estava feito" (marcado por engano) por ${sessao.nome||""}: volta ao padrão de execução`;
+  const rs=await saveDoc(r.id,upd); if(rs!=="ok"&&rs!=="fila"){ toast("Não foi possível desfazer agora. Tente de novo."); return false; } Object.assign(r,upd); delete r.jaExecutado; delete r.jaSup; delete r.jaQuem; delete r.jaProv; if(auto) delete r.motivo; return true; }
 function abrirFotosFiscal(r,gal){
   const host=$("#sheetHost"), m={...(r.fotosFiscal||{})}, fal=gal==="falha", aut=gal==="aut"||fal, S=gal?fotoSlots(r).map(x=>({...x,galeria:true,janelaH:aut?24*30:48})):fotoSlots(r).map(x=>ehFiscal()?{...x,galeria:false}:{...x,galeria:true,janelaH:24*30}), rot=fotoSlots(r)===ROT_SLOTS, geo0={...(m.geo||{})}; if(gal) S.forEach(x=>{ if(r.relat?.midia?.[x.k]&&(aut||!m[x.k])) m[x.k]=r.relat.midia[x.k]; }); delete m.por; delete m.uid; delete m.em; delete m.geo;
   // fotos em ordem: a próxima só libera depois da anterior (antes → durante → depois)
@@ -7573,8 +7609,10 @@ function abrirFotosFiscal(r,gal){
     ${ffTrav.length?`<div class="fftrav">${ffTrav.map(x=>`<p>🔒 <b>${esc(x.t)}</b><br><small>Libera depois da foto ${S.indexOf(x)}.</small></p>`).join("")}</div>`:""}
     <div class="err" id="ffErr" hidden></div>
     <div class="actions" style="grid-template-columns:1fr;margin:0"><button type="button" class="btn pri" id="ffOk">Salvar foto</button></div>
+    ${jaDesfazPode(r)?`<div class="note" style="margin:4px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed var(--line)">Este serviço foi marcado como <b>"já estava feito"</b>${(()=>{ const f=r.osDia?.sv?.[r.id]?.fim; const p=f?.por||r.fotosFiscal?.por||""; return p?` por <b>${esc(p)}</b>${f?.em?" em "+new Date(f.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}`:""; })()}, por isso pede só 1 foto. Se a equipe <b>vai executar</b> o serviço, desfaça para voltar ao padrão (${relTem(r)?"3 fotos: antes, durante e depois":"fotos do serviço"}).<button type="button" class="btn danger" id="ffJaDesf" style="width:100%;margin-top:8px;min-height:46px">↩ Não estava feito – desfazer e executar normalmente</button></div>`:""}
   </div></div>`;
   midLigar(host.querySelector("#ffMid"),m,true,ffSlots);
+  if($("#ffJaDesf")) $("#ffJaDesf").onclick=async()=>{ const b=$("#ffJaDesf"); if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent="Toque de novo para confirmar o desfazer"; return; } b.disabled=true; b.textContent="Desfazendo…"; if(await jaDesfazer(r)){ host.innerHTML=""; toast("Pronto: o serviço voltou ao padrão. Dê o START e tire as fotos normalmente.",6000); try{renderAll()}catch(x){} } else { b.disabled=false; b.dataset.armed=""; b.textContent="↩ Não estava feito – desfazer e executar normalmente"; } };
   const close=()=>host.innerHTML="", err=$("#ffErr"), erro=t=>{err.textContent=t;err.hidden=false;};
   $("#sh").onclick=e=>{if(e.target.id==="sh")close()}; $("#ffX").onclick=close;
   $("#ffOk").onclick=async()=>{
@@ -11537,6 +11575,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   if(isGerente()&&!sessao?.porGerente) itens.push({k:"a:zerar",t:"Zerar dados de teste",i:ICO.alerta});
   if(cobVeTudo()||cobPodeCiente()) itens.push({k:"a:cob",t:"Cobranças da turma (ciência do coordenador)",i:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>')});
   if(rmVe()) itens.push({k:"a:rm",t:"R.M e controle de insumos",i:svgI('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>')});
+  if(gpePC()&&document.documentElement.requestFullscreen) itens.push({k:"a:tela",t:document.fullscreenElement?"Sair da tela cheia":"Tela cheia (computador)",i:svgI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')});
   if(isGerente()||isAdm()) itens.push({k:"a:gdrive",t:"Backup de fotos no Google Drive",i:svgI('<path d="M7 18a5 5 0 0 1-.5-9.98A6 6 0 0 1 18 9a4 4 0 0 1 0 8H7z"/><path d="M12 12v6m-3-3 3-3 3 3"/>')});
   if(isGerente()) itens.push({k:"a:uso",t:"Uso do banco e armazenamento",i:svgI('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')});
   if(isGerente()) itens.push({k:"a:acessos",t:"Acessos",i:ICO.acessos},{k:"a:teste",t:modoTeste()?"Desligar modo teste":"Modo teste",i:ICO.teste});
@@ -11558,7 +11597,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   const close=()=>host.innerHTML="";
   $("#sh").onclick=e=>{ if(e.target.id==="sh") close(); const b=e.target.closest("[data-mk]"); if(!b) return; const [t,k]=b.dataset.mk.split(":"); close();
     if(t==="v") irPara(k);
-    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="gdrive") abrirGDrive(); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
+    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="gdrive") abrirGDrive(); else if(k==="tela") gpeTelaCheia(!document.fullscreenElement,true); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
   $("#maisFechar").onclick=close;
 }
 // aba Pendências: junta os avisos do Painel, o checklist obrigatório e as pendências do checklist; o número aparece no ícone do sino
@@ -12738,7 +12777,7 @@ function svFimPerguntar(r,op){ return new Promise(res=>{ const pq=prevQ(r), its=
   box.innerHTML=`<div class="panel" role="dialog" aria-label="Como ficou o serviço"><b style="font-family:var(--display);font-size:20px">Como ficou este serviço?</b>
     <p class="note" style="margin:0">${esc(r.bairro||"")} — ${esc(r.logradouro||"")}<br>Programado: ${esc(qtdTxtPlano(pq)||"—")}</p>
     <div style="display:grid;gap:8px"><button type="button" class="btn start" data-svx="SIM" style="min-height:54px">✅ Executado integralmente</button><button type="button" class="btn sec" data-svx="PARCIAL" style="min-height:54px">◐ Executado parcial (ficou serviço a fazer)</button><button type="button" class="btn danger" data-svx="NÃO" style="min-height:54px">✖ Não executado</button><button type="button" class="btn sec" data-svx="JA" style="min-height:54px">🔁 Cheguei e o serviço já estava feito</button></div>
-    <div id="svxJ" hidden style="display:grid;gap:8px"><p class="note" style="margin:0"><b>Quem fez o serviço antes?</b></p>
+    <div id="svxJ" hidden style="display:grid;gap:8px"><p class="note" style="margin:0;padding:8px 10px;border-radius:10px;background:var(--sunk)">⚠ Use só se <b>a equipe não vai executar</b>, porque o serviço já tinha sido feito. Se for executar, volte e use <b>Executado</b>.</p><p class="note" style="margin:0"><b>Quem fez o serviço antes?</b></p>
       <label class="f"><select id="svxJQ"><option value="">Selecione…</option><option value="comurg">Uma equipe da COMURG</option><option value="outro">Terceiro (não foi a COMURG) / não sei quem fez</option></select></label>
       <label class="f" id="svxJQuemL" hidden>Quem fez? (se souber – deixe em branco se não souber)<input id="svxJQuem" placeholder="Ex.: Equatorial, empresa contratada, morador"></label>
       <label class="f" id="svxJSupL" hidden>Qual equipe da COMURG fez? (se souber)<select id="svxJSup"><option value="">Não sei qual equipe</option>${SUPS.filter(x=>x.id!==r.supervisao).map(x=>`<option value="${esc(x.id)}">${esc(supNome(x.id))}</option>`).join("")}</select></label>
@@ -12830,7 +12869,7 @@ function renderInicioFiscal(h){
         return `<li><span class="fosst ${k==="SIM"?"ok":""}">${esc(ST_NOME[k]||k)}</span>${osSpecHtml(r)}
           ${(()=>{ if(!o.recebida||o.fim||r.status==="NÃO") return ""; const sv=svDe(o,r), ini=svIniciado(o,r), pe=fisPode("equipe")&&!o.membros?.length;
             if(!ini) return `<button type="button" class="btn start" data-svstart="${esc(r.id)}" ${pe?"disabled":""} style="min-height:52px">▶ START neste endereço</button>`;
-            if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`;
+            if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.por?" por "+esc(sv.fim.por):""}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`+(sv.fim.exec?.ja&&jaDesfazPode(r)?`<button type="button" class="btn sec" data-jadesf="${esc(r.id)}" style="min-height:44px;font-size:14px">↩ Marquei por engano: não estava feito (executar normalmente)</button>`:"");
             const fOk=fotosOk(r);
             return `<small style="color:var(--ok);font-weight:700">🟢 Em execução${(sv.start||o.start)?" desde "+hm((sv.start||o.start).em):""}</small>`+(fOk?`<button type="button" class="btn start" data-svfim="${esc(r.id)}" style="min-height:52px">✅ FINALIZAR ESTE SERVIÇO</button>`:"")+`<div style="display:flex;flex-wrap:wrap;gap:6px">${fOk?"":`<button type="button" class="btn sec" data-svfim="${esc(r.id)}" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">✖ Não deu para executar</button>`}<button type="button" class="btn sec" data-svfim="${esc(r.id)}" data-svja="1" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">🔁 Já estava feito</button></div>`; })()}
           ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:S===ROT_SLOTS?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
@@ -12865,7 +12904,7 @@ function supOsCards(){ const me=acesso?.[sessao.id]||{}, G=fisOsGrupos(30), GA=G
         return `<li><span class="fosst ${k==="SIM"?"ok":""}">${esc(ST_NOME[k]||k)}</span>${osSpecHtml(r)}
           ${(()=>{ if(!o.recebida||o.fim||r.status==="NÃO") return ""; const sv=svDe(o,r), ini=svIniciado(o,r), pe=fisPode("equipe")&&!o.membros?.length;
             if(!ini) return `<button type="button" class="btn start" data-svstart="${esc(r.id)}" ${pe?"disabled":""} style="min-height:52px">▶ START neste endereço</button>`;
-            if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`;
+            if(sv.fim) return `<small style="color:${sv.fim.exec?.sit==="NÃO"?"var(--bad)":sv.fim.exec?.sit==="PARCIAL"?"#8a5200":"var(--ok)"};font-weight:700">🏁 Serviço finalizado às ${hm(sv.fim.em)}${sv.fim.por?" por "+esc(sv.fim.por):""}${sv.fim.exec?" · "+esc(svExecTxt(sv.fim.exec)):""}</small>`+(sv.fim.exec?.ja&&jaDesfazPode(r)?`<button type="button" class="btn sec" data-jadesf="${esc(r.id)}" style="min-height:44px;font-size:14px">↩ Marquei por engano: não estava feito (executar normalmente)</button>`:"");
             const fOk=fotosOk(r);
             return `<small style="color:var(--ok);font-weight:700">🟢 Em execução${(sv.start||o.start)?" desde "+hm((sv.start||o.start).em):""}</small>`+(fOk?`<button type="button" class="btn start" data-svfim="${esc(r.id)}" style="min-height:52px">✅ FINALIZAR ESTE SERVIÇO</button>`:"")+`<div style="display:flex;flex-wrap:wrap;gap:6px">${fOk?"":`<button type="button" class="btn sec" data-svfim="${esc(r.id)}" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">✖ Não deu para executar</button>`}<button type="button" class="btn sec" data-svfim="${esc(r.id)}" data-svja="1" style="flex:1 1 140px;min-height:34px;padding:6px 10px;font:600 12.5px/1.25 var(--body);text-transform:none;letter-spacing:0;border-radius:10px;opacity:.85">🔁 Já estava feito</button></div>`; })()}
           ${tem?(!fotosFisPode(r)&&!svIniciado(o,r)&&!r.relat?.ass?`<small>📷 Fotos: ${relTem(r)?"depois do <b>START</b> deste endereço":"depois de confirmar o recebimento"} (${S.map((x,i)=>(i+1)+" "+x.curto.toLowerCase()).join(" · ")})</small>`:fotosFisPode(r)?(()=>{ const SO=S.filter(x=>!x.opc), nx=SO.find(x=>!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])); return nx?`<button type="button" class="btn pri" data-fotfis="${esc(r.id)}" style="min-height:52px">📷 Foto ${S.indexOf(nx)+1} de ${SO.length} · ${nx.curto} <small style="display:block;font:600 12px var(--body);opacity:.9">${nx.dica}</small></button>`:`<button type="button" class="btn sec" data-fotfis="${esc(r.id)}" style="min-height:48px">✅ ${n} foto${n>1?"s":""} registrada${n>1?"s":""} – ver${S.length>n?" / tirar mais uma (opcional)":""}</button>`; })():`<small>${r.relat?.ass?"✅ Relatório assinado pelo supervisor":n?`📷 Fotos ${n} de ${S.length}`:S===ROT_SLOTS?"Fotos não registradas":"Fotos: o supervisor anexa na baixa"}</small>`):``}</li>`; }).join("")}</ol></section>`; };
