@@ -3007,7 +3007,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.02x";
+const APP_VERSAO="2026.12.02z1";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4429,7 +4429,7 @@ $("#form").addEventListener("submit", async ev=>{
   if(res==="perm"){ $("#err").textContent="Você não tem permissão para gravar neste app. Peça acesso de Colaborador à gerência."; $("#err").hidden=false; return; }
   if(res==="quota"){ $("#err").textContent="O banco está cheio. Avise a gerência para arquivar semanas antigas."; $("#err").hidden=false; return; }
   if(res==="fila") toast("Sem sinal: guardado no aparelho. Será enviado quando a conexão voltar.");
-  else if(m==="ocorr"&&body.ocAberta) toast("✅ 1ª foto e informações salvas. Pode fechar o app. Ao terminar o serviço, abra Galho / árvore caída → ⏳ Finalizar, tire a última foto e salve.",9000);
+  else if(m==="ocorr"&&body.ocAberta) setTimeout(()=>ocPosSalvar(id),300);
   else if(m==="ocorr") toast(body.ocorrencia.impacto?.houve?"Atendimento registrado. "+body.ocorrencia.impacto.servicos.length+" serviço(s) da programação marcado(s) como afetado(s): dê a baixa deles na aba Serviços em abertas.":body.ocorrencia.impacto?.pend?"Atendimento registrado. O supervisor da turma vai confirmar se afetou a programação do dia.":"Atendimento registrado.",6000);
   else if(m==="prog"&&body?.status==="VALIDAR") toast("Serviço fora de programação salvo. Ele vai para o gerente ou coordenador validar: só depois da validação entra na programação e na baixa.",7000);
   else toast(m==="prog" ? (base?"Programação corrigida.":extraMulti?`Programado em ${extraMulti.length+1} dias: de ${fmtD(body.data)} a ${fmtD(extraMulti[extraMulti.length-1].body.data)}.`:"Programado para "+fmtD(body.data)+".") : body.proxData ? (form.st==="PARCIAL"?"Baixa salva. O que faltou foi remarcado para ":"Baixa salva. Remarcado para ")+fmtD(body.proxData)+"." : "Baixa salva.");
@@ -5120,7 +5120,8 @@ function montar(root) {
     let sel = null; try { sel = fid && ae.tagName !== "SELECT" ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) {}
     const cabH = cab(); // primeiro o cabeçalho (prepara os filtros que vão logo acima das regiões)
     const corpo = S.carregando ? `<p class="vp-msg">Carregando processos…</p>` : S.erro ? `<p class="vp-msg">${esc(S.erro)}</p>`
-      : S.tela === "exec" && (pode.sup() || pode.fis()) ? execTurma() : S.tela === "resumo" && pode.resumo() ? resumo() : S.tela === "pdfs" && pode.pdf() ? pdfs() : rotas();
+      : S.tela === "exec" && (pode.sup() || pode.fis()) ? execTurma() : S.tela === "resumo" && pode.resumo() ? resumo() : S.tela === "pdfs" && pode.pdf() ? pdfs() : S.tela === "backlog" && pode.resumo() ? `<div id="blInline" class="blk-inlw"></div>` : rotas();
+    if (S.tela === "backlog") setTimeout(() => { const el = document.getElementById("blInline"); if (el && !el.childElementCount) try { abrirBacklog(el); } catch (e) { console.warn("backlog", e); } }, 0);
     root.innerHTML = cabH + (S.erroGrav ? `<p class="vp-need" style="background:#fdecea;padding:10px 12px;border-radius:8px">⚠ ${esc(S.erroGrav)}</p>` : "") + corpo + `<div class="vp-toast" id="vp-toast" role="status"></div>`;
     Object.entries(S.sigv || {}).forEach(([k, v]) => { const el = root.querySelector("#" + cssId(k)); if (el) el.value = v; });
     if (fid) { const el = root.querySelector("#" + cssId(fid)); if (el) { el.focus(); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
@@ -5140,6 +5141,7 @@ function montar(root) {
     if (pode.fis()) T.push(["exec", `Para executar (${VIST.nFiscal(meuId())})`]);
     if (pode.resumo()) T.push(["resumo", `Resumo das vistorias (${d})`]);
     if (pode.pdf()) T.push(["pdfs", `📄 PDFs dos processos (${all.filter((p) => docLinks(R(p)).length).length}/${all.length})`]);
+    if (pode.resumo()) T.push(["backlog", "📋 Backlog do passivo"]);
     if (!T.some(([k]) => k === S.tela)) S.tela = T[0][0];
     const og = window.__vistOrigem || {}, nPl = all.filter((p) => og[p.id] === "pl").length, nPlV = all.filter((p) => og[p.id] === "pl" && R(p).vistoriado).length, nFora = all.filter((p) => og[p.id] === "vist").length, nMan = all.filter((p) => og[p.id] === "manual").length;
     const canc = isGerente() ? Object.entries(VIST.regs || {}).filter(([k, r]) => r && r.cancelado_vist) : [], bP = (_base || []).concat([]);
@@ -5683,10 +5685,16 @@ function montar(root) {
     return { urbPend, P, D, c: cnt(D), hj: D.filter((p) => R(p).data_vistoria === hj).length, byReg, byVist, byDia, byEq, comV };
   }
   // não executado, ainda sem envio e fora do Urbantrim: tem que cadastrar antes de mandar executar
+  // etapa ATUAL do processo: ele fica só na lista do que está pendente agora e muda de lista conforme avança
+  // (falta cadastrar no Urbantrim → falta enviar → com a turma → falta baixar no sistema → falta baixar no Urbantrim → concluído)
+  function etapaProc(p) { const r = R(p); if (!r.vistoriado) return ""; if (vistEst(r) === "nao_pertence") return "nao_pertence";
+    if (r.situacao === "nao_executado" && !r.precisa_parecer && !r.urb_nao && !r.execucao && !r.baixa) return p.urbantrim !== "sim" && !r.envio ? "urbcad" : !r.envio ? "semenv" : "env";
+    if (aguardaBx(p)) return "semb"; if (aguardaUrbBx(p)) return "urbbx"; return "fim"; }
+  const ETAPA_PEND = ["urbcad", "semenv", "env", "semb", "urbbx"];
   function faltaUrb(p) { const r = R(p); return r.situacao === "nao_executado" && !r.precisa_parecer && !r.urb_nao && !r.envio && !r.execucao && p.urbantrim !== "sim"; }
   function listaResumo() {
     const term = (S.rq || "").trim().toLowerCase();
-    return S.proc.filter((p) => R(p).vistoriado && (S.rsit === "all" || !S.rsit || (S.rsit === "urb" ? (R(p).urbantrim || {}).st === "pend" && vistEst(R(p)) === "nao_executado" : S.rsit === "semenv" ? R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !R(p).urb_nao && !R(p).envio && !R(p).execucao : S.rsit === "urbcad" ? faltaUrb(p) : S.rsit === "env" ? R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !!R(p).envio && !R(p).execucao : S.rsit === "exe" ? R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !!R(p).execucao : S.rsit === "semb" ? aguardaBx(p) : S.rsit === "urbbx" ? aguardaUrbBx(p) : S.rsit === "bxinc" ? bxIncoerente(p) : S.rsit === "urbok" ? urbBaixado(p) : S.rsit === "urbsemsit" ? urbSemSit(p) : S.rsit === "sempar" ? semParecer(p) : S.rsit === "nao_executado" ? vistEst(R(p)) === "nao_executado" && !R(p).precisa_parecer : /^eq:/.test(S.rsit || "") ? vistEst(R(p)) === "nao_executado" && !R(p).precisa_parecer && R(p).equipamento === S.rsit.slice(3) : S.rsit === "bx" ? !!R(p).baixa : vistEst(R(p)) === S.rsit)) && (!S.rreg || p.regional === S.rreg) && (!S.rsup || !(S.rsit === "env" || S.rsit === "exe") || (R(p).envio || {}).sup === S.rsup)
+    return S.proc.filter((p) => R(p).vistoriado && (S.rsit === "all" || !S.rsit || (S.rsit === "urb" ? (R(p).urbantrim || {}).st === "pend" && vistEst(R(p)) === "nao_executado" : ETAPA_PEND.includes(S.rsit) ? etapaProc(p) === S.rsit : S.rsit === "exe" ? R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !!R(p).execucao : S.rsit === "bxinc" ? bxIncoerente(p) : S.rsit === "urbok" ? urbBaixado(p) : S.rsit === "urbsemsit" ? urbSemSit(p) : S.rsit === "sempar" ? semParecer(p) : S.rsit === "nao_executado" ? ["urbcad", "semenv", "env"].includes(etapaProc(p)) : /^eq:/.test(S.rsit || "") ? ["urbcad", "semenv", "env"].includes(etapaProc(p)) && R(p).equipamento === S.rsit.slice(3) : S.rsit === "bx" ? !!R(p).baixa : vistEst(R(p)) === S.rsit)) && (!S.rreg || p.regional === S.rreg) && (!S.rsup || !(S.rsit === "env" || S.rsit === "exe") || (R(p).envio || {}).sup === S.rsup)
       && (!term || buscaOk([p.processo, p.endereco, p.setor, p.ged, R(p).responsavel, R(p).equipamento, R(p).observacao].join(" "), term)))
       .sort((a, b) => ((R(b).data_vistoria || "") + (R(b).atualizado_em || "")).localeCompare((R(a).data_vistoria || "") + (R(a).atualizado_em || "")));
   }
@@ -5980,7 +5988,6 @@ function montar(root) {
     BL.lim = 80; draw();
   }
   function resumo() {
-    setTimeout(() => { const el = document.getElementById("blInline"); if (el && !el.childElementCount) try { abrirBacklog(el); } catch (e) { console.warn("backlog", e); } }, 0);
     const A = agg(), n = A.P.length, d = A.D.length, c = A.c, L = listaResumo();
     return `<div class="vp-row" style="justify-content:space-between"><p class="vp-msg">Gerado em ${new Date().toLocaleString("pt-BR")}</p><div class="vp-row"><button class="vp-btn vp-pri" data-planilha="1">⬇ Baixar planilha (todas as informações)</button><button class="vp-btn" data-copylista="1">Copiar lista filtrada</button><button class="vp-btn" data-copyres="1">Copiar resumo</button></div></div>
     <div class="vp-kpis"><div class="vp-kpi"><b>${d}<small style="font-size:16px;color:var(--mu)"> / ${n}</small></b><span>Vistoriados</span><em><b style="color:var(--bk)">Faltam ${n - d}</b> (${pct(n - d, n)}%) · ${pct(d, n)}% feito · ${A.hj} hoje · ${A.comV} em rota sem vistoria</em></div>
@@ -5990,19 +5997,19 @@ function montar(root) {
     ${qfHtml()}${ctlAmbHtml()}${c1311Html()}${typeof isGerente === "function" && isGerente() ? urbImpHtml() : ""}
     <h3>Vistorias realizadas</h3>
     ${(() => { const q = (f) => A.D.filter(f).length, sel = S.rsit || "all";
-      const N = { all: d, ja_executado: c.ja_executado, nao_executado: c.nao_executado, semenv: q((p) => R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !R(p).urb_nao && !R(p).envio && !R(p).execucao), env: q((p) => R(p).situacao === "nao_executado" && !R(p).precisa_parecer && R(p).envio && !R(p).execucao), exe: q((p) => R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !!R(p).execucao), semb: q(aguardaBx), bx: q((p) => R(p).baixa), urbcad: q(faltaUrb), urbbx: q(aguardaUrbBx), urbok: q(urbBaixado), bxinc: q(bxIncoerente), sempar: q(semParecer), nao_pertence: q((p) => vistEst(R(p)) === "nao_pertence"), urbsemsit: q(urbSemSit) };
-      N.nao_executado = q((p) => vistEst(R(p)) === "nao_executado" && !R(p).precisa_parecer);
+      const N = { all: d, ja_executado: c.ja_executado, nao_executado: c.nao_executado, semenv: q((p) => etapaProc(p) === "semenv"), env: q((p) => etapaProc(p) === "env"), exe: q((p) => R(p).situacao === "nao_executado" && !R(p).precisa_parecer && !!R(p).execucao), semb: q((p) => etapaProc(p) === "semb"), bx: q((p) => R(p).baixa), urbcad: q((p) => etapaProc(p) === "urbcad"), urbbx: q((p) => etapaProc(p) === "urbbx"), urbok: q(urbBaixado), bxinc: q(bxIncoerente), sempar: q(semParecer), nao_pertence: q((p) => vistEst(R(p)) === "nao_pertence"), urbsemsit: q(urbSemSit) };
+      N.nao_executado = q((p) => ["urbcad", "semenv", "env"].includes(etapaProc(p)));
       const card = (k, t, dica, tom) => `<button class="vp-fc vp-t-${tom}" data-rsit="${k}" aria-pressed="${sel === k}"><b>${N[k]}</b><span>${t}</span><em>${dica}</em></button>`;
       const seta = `<i class="vp-fa" aria-hidden="true">→</i>`;
       const grupo = (tit, sub, cards) => `<div class="vp-fg"><div class="vp-fh"><b>${tit}</b><small>${sub}</small></div><div class="vp-fl">${cards.join(seta)}</div></div>`;
       const alerta2 = N.urbsemsit && typeof isGerente === "function" && isGerente() ? `<button class="vp-fal" data-rsit="urbsemsit" aria-pressed="${sel === "urbsemsit"}">⚠ <b>${N.urbsemsit}</b> com data de baixa no Urbantrim mas sem situação (não contam como baixados) – corrigir</button>` : "";
       const alerta = alerta2 + (N.bxinc ? `<button class="vp-fal" data-rsit="bxinc" aria-pressed="${sel === "bxinc"}">⚠ <b>${N.bxinc}</b> baixado(s) no sistema mas a vistoria diz NÃO executado – conferir</button>` : "");
       return `<div class="vp-fx">
-        ${grupo("1 · Resultado da vistoria", "o que o vistoriador encontrou", [card("all", "Vistoriados", "total", "n"), card("ja_executado", "Já executado", "não precisa ir a turma", "ok"), card("nao_executado", "Não executado", "precisa executar", "pend"), card("sempar", "Sem parecer técnico", "AMMA · vai para a baixa", "alr"), card("nao_pertence", "Nenhum serviço", "de poda ou extirpação", "n")])}
+        ${grupo("1 · Resultado da vistoria", "o que o vistoriador encontrou", [card("all", "Vistoriados", "total", "n"), card("ja_executado", "Já executado", "não precisa ir a turma", "ok"), card("nao_executado", "Não executado", "ainda falta executar", "pend"), card("sempar", "Sem parecer técnico", "AMMA · vai para a baixa", "alr"), card("nao_pertence", "Nenhum serviço", "de poda ou extirpação", "n")])}
         ${grupo("2 · Execução", "dos não executados", [card("semenv", "Falta enviar", "mandar para a supervisão", N.semenv ? "pend" : "n"), card("env", "Com a turma", "enviado, aguardando execução", "and"), card("exe", "Executado", "feito pela turma", "ok")])}
         ${grupo("3 · Baixa no sistema", "fechar o processo", [card("semb", "Falta baixar", "aguardando baixa", N.semb ? "pend" : "n"), card("bx", "Baixado", "concluído no sistema", "ok")])}
         ${grupo("4 · Urbantrim", "cadastro e baixa", [card("urbcad", "Falta cadastrar", "cadastrar no Urbantrim", N.urbcad ? "alr" : "n"), card("urbbx", "Falta baixar", "aguardando baixa no Urbantrim", N.urbbx ? "pend" : "n"), card("urbok", "Baixado", "concluído no Urbantrim", "ok")])}
-        ${alerta}</div><div id="blInline" class="blk-inlw"></div>`; })()}
+        ${alerta}</div>`; })()}
     <div class="vp-ctl"><label class="vp-f">Regional<select id="vp-rreg"><option value="">Todas</option>${REGS.map((r) => `<option value="${r}"${S.rreg === r ? " selected" : ""}>${cap(r)}</option>`).join("")}</select></label>
     <label class="vp-f vp-grow">Buscar<input type="search" id="vp-rq" name="vp-busca-resumo" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="${esc(S.rq || "")}" placeholder="Processo, rua, vistoriador"></label></div>
     <div class="vp-row" id="vpListaTop" style="margin:4px 0 8px;scroll-margin-top:80px"><b style="width:100%">📋 Lista: ${esc(SIT_NOME[S.rsit || "all"] || "Todas")} – ${L.length} processo${L.length === 1 ? "" : "s"}</b><button class="vp-btn vp-pri" data-planilha="1">⬇ Baixar em Excel: ${esc(SIT_NOME[S.rsit || "all"] || "Todas")} (${L.length})</button><span class="vp-msg">baixa a lista da situação escolhida acima${S.rreg ? " · regional " + cap(S.rreg) : ""}${S.rq ? " · busca \"" + esc(S.rq) + "\"" : ""}${S.rsup && (S.rsit === "env" || S.rsit === "exe") ? " · " + esc(S.rsup) : ""}</span></div>
@@ -13236,7 +13243,23 @@ document.addEventListener("click",async e=>{ const dt=e.target.closest("[data-vr
     const t=document.createElement("button"); t.dataset.osadd=g.k; t.hidden=true; document.body.appendChild(t); t.click(); t.remove(); }
   else { OS_FIS_ESC[g.k]=sem?{sem:true}:{id:f.id,nome:f.nome,zap:((acesso||{})[f.id]||{}).zap||""}; const t=document.createElement("button"); t.hidden=true; document.body.appendChild(t); try{ await osIniciar(g,t); }finally{ t.remove(); } }
   try{ renderAll(); }catch(x){} try{ if(document.querySelector('[aria-label="Iniciar O.S do dia"]')) abrirOsDia(); }catch(x){} },true);
-function renderInicio(){
+function renderInicio(){ renderInicio0(); try{ ocInicioBox(); }catch(e){} }
+// atendimentos de emergência em andamento aparecem no topo do Início: tocar em Finalizar abre o mesmo atendimento para a última foto
+function ocInicioBox(){ const h=$("#inicioBox"); if(!h||!sessao) return; const old=$("#ocIniBox"); if(old) old.remove(); const L=ocAbertas(); if(!L.length) return;
+  const d=document.createElement("div"); d.id="ocIniBox"; d.style.cssText="margin:0 0 12px;padding:12px;border-radius:14px;border:2px solid #d97706;background:#fff7e6;color:#7a4a00;display:grid;gap:8px";
+  d.innerHTML=`<b style="font-size:16px">⏳ Galho / árvore caída em andamento (${L.length}) – falta a última foto</b>${L.map(x=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px dashed #f0c27a;padding-top:6px"><span><b>${esc(x.bairro||"")}</b>${x.logradouro?" — "+esc(x.logradouro):""}<br><small>${esc(fmtD(x.data))} · ${esc(x.ocorrencia?.hora||"")} · ${esc(x.supervisao||"")}${x.ocAberta.por?" · "+esc(x.ocAberta.por):""}</small></span><button type="button" class="btn pri" data-ocfin="${esc(x.id)}" style="min-height:44px">📷 Tirar última foto e finalizar</button></div>`).join("")}`;
+  d.onclick=e=>{ const b=e.target.closest("[data-ocfin]"); if(!b) return; const x=todosGlobal().find(y=>y.id===b.dataset.ocfin); if(x) abrirOcorr(x); };
+  h.prepend(d); }
+// depois de salvar a 1ª foto: sair sem perder nada, ou já tirar a última foto
+function ocPosSalvar(id){ const host=$("#sheetHost"); if(!host) return;
+  host.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Atendimento salvo" style="max-width:520px;display:grid;gap:10px">
+    <b style="font-family:var(--display);font-size:22px">✅ 1ª foto salva</b>
+    <p class="note" style="margin:0">O atendimento e a 1ª foto já estão gravados. Pode sair e fechar o app: <b>nada se perde</b>. Quando terminar o serviço, volte no <b>Início</b> (ou em Galho / árvore caída) e toque em <b>📷 Tirar última foto e finalizar</b>.</p>
+    <button type="button" class="btn pri" id="ocPsSair" style="min-height:54px">🚪 Sair – continuo depois</button>
+    <button type="button" class="btn sec" id="ocPsAgora" style="min-height:50px">📷 Já terminei: tirar a última foto agora</button></div></div>`;
+  $("#ocPsSair").onclick=()=>{ host.innerHTML=""; try{ show("inicio"); }catch(e){} try{ renderInicio(); }catch(e){} scrollTo(0,0); };
+  $("#ocPsAgora").onclick=()=>{ host.innerHTML=""; const x=todosGlobal().find(y=>y.id===id); if(x) abrirOcorr(x); else toast("Abra pelo Início → Tirar última foto e finalizar"); }; }
+function renderInicio0(){
   const h=$("#inicioBox"); if(!h||!sessao) return;
   if(sessao.perfil==="fiscal") return renderInicioFiscal(h);
   const hr=new Date().getHours(), sau=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite";
