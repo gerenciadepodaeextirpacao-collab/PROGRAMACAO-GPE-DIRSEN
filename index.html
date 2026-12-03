@@ -3007,7 +3007,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.02z1";
+const APP_VERSAO="2026.12.03c";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -11316,13 +11316,14 @@ async function rmArquivar(k,r){ const doc=rmResumo(r); await db.collection(ASS_C
 const rmAssOk=r=>{ const [a,t]=rmAssCont(r); return a>=t; };
 // autorização para assinar por outro: o titular (pelo próprio login) autoriza um usuário do app a assinar por ele
 const rmDeleg=()=>((assins||{}).rmdeleg||{}).map||{};
-const rmPossoPor=n=>{ const k=rmAssK(n), L=rmDeleg()[k]||[]; return !!sessao&&L.some(x=>x&&x.uid===sessao.id); };
+// a pedido da gerência (03/12/2026): ninguém assina R.M por outro – assina só quem o criador da R.M indicou
+const rmPossoPor=n=>false;
 // quem assina (ou assina por alguém) não edita nem apaga a R.M
 const rmAssinaEsta=r=>{ const eu=rmEuNomes(); return rmSignersTodos(r).some(x=>eu.has(rmAssK(x[1]))||rmPossoPor(x[1])); };
 const rmMinhaAss=r=>{ const eu=rmEuNomes(); const S=rmSigners(r).filter(([g,n])=>!(r.ass||{})[rmAssK(n)]); const p=S.find(([g,n])=>eu.has(rmAssK(n))); if(p) return p; const d=S.find(([g,n])=>rmPossoPor(n)); return d?[...d.slice(0,3),"deleg"]:null; };
-const rmSouAssinante=()=>{ const eu=rmEuNomes(); if(!eu.size) return false; const todos=[...rmTodas().flatMap(rmSigners).map(x=>x[1]),...rmMods().flatMap(m=>[...(m.aut||[]),...(m.rec||[])]).filter(x=>!rmManual(x[1])).map(x=>x[0])]; return todos.some(n=>eu.has(rmAssK(n)))||Object.values(rmDeleg()).some(L=>(L||[]).some(x=>x.uid===sessao?.id)); };
+const rmSouAssinante=()=>{ const eu=rmEuNomes(); if(!eu.size) return false; const todos=[...rmTodas().flatMap(rmSigners).map(x=>x[1]),...rmMods().flatMap(m=>[...(m.aut||[]),...(m.rec||[])]).filter(x=>!rmManual(x[1])).map(x=>x[0])]; return todos.some(n=>eu.has(rmAssK(n))); };
 async function rmDelegSalvar(map){ const doc={map,em:new Date().toISOString()}; await db.collection(ASS_COL).doc("rmdeleg").set(doc); assins.rmdeleg=doc; }
-function rmDelegHtml(){ if(!sessao||soLeitura()) return ""; const eu=rmAssK(acesso?.[sessao.id]?.nome||sessao.nome), L=rmDeleg()[eu]||[];
+function rmDelegHtml(){ return ""; if(!sessao||soLeitura()) return ""; const eu=rmAssK(acesso?.[sessao.id]?.nome||sessao.nome), L=rmDeleg()[eu]||[];
   const U=Object.entries(acesso||{}).filter(([id,u])=>u&&!u.inativo&&id!==sessao.id&&!L.some(x=>x.uid===id)).sort((a,b)=>String(a[1].nome).localeCompare(String(b[1].nome),"pt"));
   return `<details style="border:1px solid var(--line);border-radius:12px;padding:10px"${RM_UI.delAb?" open":""} id="rmDelBox"><summary style="cursor:pointer;font-weight:800">🤝 Autorizar alguém a assinar por mim${L.length?` (${L.length})`:""}</summary><div style="display:grid;gap:6px;margin-top:8px">
     <p class="note" style="margin:0">A pessoa autorizada assina as R.Ms <b>no seu lugar, pelo login dela</b>. Na R.M aparece o seu nome e cargo (titular) e <b>"assinado por"</b> com a assinatura de quem assinou.</p>
@@ -12083,7 +12084,8 @@ const fiscaisSup=sup=>Object.entries(acesso||{}).filter(([,u])=>u.perfil==="fisc
 const OS_FIS_ESC={};
 // quem vê a O.S: se o supervisor trocou o fiscal, só o fiscal escolhido; senão, pela equipe do fiscal (como antes)
 const supFisEu=()=>["supervisor","supervisor1"].includes(sessao?.perfil);
-const osDoFiscal=(r,me)=>{ const o=r.osDia; if(supFisEu()) return !!o?.semFiscal; if(o?.semFiscal) return false; if(o?.fiscalTroca) return o.fiscal?.id===sessao.id; return !me?.equipe||(r.equipe||"")===me.equipe||o?.fiscal?.id===sessao.id; };
+// o fiscal só vê a O.S que foi enviada para ELE (nem a de outro fiscal da turma, nem sendo fiscal reserva sem equipe)
+const osDoFiscal=(r,me)=>{ const o=r.osDia; if(supFisEu()) return !!o?.semFiscal; if(o?.semFiscal) return false; return !!o?.fiscal?.id&&o.fiscal.id===sessao.id; }; // equipe e turma não liberam nada: só a O.S enviada a ele
 const fiscalDe=(sup,eq)=>{ const L=Object.entries(acesso||{}).filter(([,u])=>u.perfil==="fiscal"&&u.ativo&&u.sup===sup); const f=L.find(([,u])=>u.equipe===eq)||L.find(([,u])=>!u.equipe); return f?{id:f[0],nome:f[1].nome,zap:f[1].zap||""}:null; };
 // serviço mandado pela coordenação/gerência (vistoria): chega primeiro ao SUPERVISOR da turma, que escolhe o fiscal.
 // coordenador/gerente só fazem isso se a turma não tiver supervisor com acesso ativo.
@@ -12100,7 +12102,7 @@ function osDiaGrupos(){ if(!sessao) return []; const G=[];
     const k=r.supervisao+"|"+(r.equipe||"")+(r.data!==diaOS(r.supervisao)?"|"+r.data:""); let g=G.find(x=>x.k===k); if(!g){ g={k,sup:r.supervisao,eq:r.equipe||"",dia:r.data,rs:[]}; G.push(g); } g.rs.push(r); });
   let L=G.sort((a,b)=>(SUPS.findIndex(s=>s.id===a.sup)-SUPS.findIndex(s=>s.id===b.sup))||a.eq.localeCompare(b.eq));
   L=L.map(g=>({...g,os:g.rs.find(r=>r.osDia)?.osDia||null,novos:g.rs.filter(r=>!r.osDia),fis:OS_FIS_ESC[g.k]||(()=>{ const x=g.rs.find(r=>!r.osDia&&r.fiscalEsc); return x?{id:x.fiscalEsc.id,nome:x.fiscalEsc.nome,zap:((acesso||{})[x.fiscalEsc.id]||{}).zap||""}:null; })()||fiscalDe(g.sup,g.eq)})); // a O.S sempre vem com o fiscal titular; o supervisor pode indicar outro ou acompanhar ele mesmo (sem fiscal)
-  if(sessao.perfil==="fiscal"){ const me=acesso?.[sessao.id]; L=L.filter(g=>g.os?osDoFiscal({osDia:g.os,equipe:g.eq},me):(!me?.equipe||g.eq===me.equipe)); }
+  if(sessao.perfil==="fiscal"){ const me=acesso?.[sessao.id]; L=L.filter(g=>!!g.os&&osDoFiscal({osDia:g.os,equipe:g.eq},me)); }
   return L; }
 const osNumSeq=(base,i)=>`${base}-${String(i).padStart(2,"0")}`;
 const osNum=(sup,eq,d)=>{ const s=supOf(sup)||{}; const L=(sup.match(/\(([A-Z])\)/)||[])[1]||""; return `${d.slice(2).replace(/-/g,"")}-P${ROMANO[s.grupo]||""}${(s.turno||"")[0]||""}${L}-${(eq||"").slice(0,1)||"0"}`; };
@@ -13122,10 +13124,10 @@ function fisVazioHtml(nFim){ const me=acesso?.[sessao.id]||{}, base=nFim?"Nenhum
   const off=!db||!loaded||!navigator.onLine, pend=(()=>{ try{ return fila.all().length; }catch(e){ return 0; } })();
   let diag=""; try{ const lim=new Date(Date.now()-2*864e5).toISOString(), L=todosGlobal().filter(r=>r.osDia&&!r.arquivado&&!r.osDia.fim&&(r.osDia.em||"")>=lim&&r.supervisao===sessao.sup), M={};
     L.forEach(r=>{ const k=r.osDia.num||r.osDia.em; if(M[k]) return; const o=r.osDia; let why="";
-      if(!osDoFiscal(r,me)) why=o.semFiscal?"foi feita sem fiscal":o.fiscalTroca?`está com o fiscal ${esc(o.fiscal?.nome||"outro")}`:`é da equipe ${esc(r.equipe||"—")} (a sua: ${esc(me.equipe||"—")})`;
+      if(!osDoFiscal(r,me)) why=o.semFiscal?"ficou com o supervisor (sem fiscal)":o.fiscal?.nome?`foi enviada ao fiscal ${esc(o.fiscal.nome)}`:"ainda não foi enviada a nenhum fiscal";
       else if(!osLiberada(r.supervisao,r.data)) why=`libera às ${osHoraLib(r.supervisao)}h`;
       if(why) M[k]=`O.S nº ${esc(o.num||"")} ${why}`; });
-    const v=Object.values(M); if(v.length) diag=`<p class="note" style="margin:10px 0 0;text-align:left">🔎 Na sua supervisão hoje: ${v.join("; ")}. Se essa O.S é sua, peça ao supervisor para conferir a <b>equipe</b> e o <b>fiscal</b> da O.S.</p>`; }catch(e){}
+    const v=Object.values(M); if(v.length) diag=`<p class="note" style="margin:10px 0 0;text-align:left">🔎 Na sua supervisão hoje: ${v.join("; ")}. Só aparece para você a O.S que o supervisor enviar para você.</p>`; }catch(e){}
   if(off) return `<div class="empty" style="border-color:#f0b37a"><b>📡 Sem conexão com o banco agora</b><br>Suas O.S aparecem assim que a internet voltar${pend?` · <b>${pend}</b> ${pend===1?"registro guardado":"registros guardados"} no celular, enviados sozinhos quando conectar`:""}.<div style="margin-top:10px"><button type="button" class="btn pri" onclick="location.reload()" style="min-height:44px">↻ Recarregar</button></div>${diag}</div>`;
   return `<div class="empty">${base}${diag}</div>`; }
 function renderInicioFiscal(h){
