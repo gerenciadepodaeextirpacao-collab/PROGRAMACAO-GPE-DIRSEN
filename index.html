@@ -2007,10 +2007,16 @@ async function carregarHistorico(){
   }catch(e){ btn.disabled=false; btn.textContent="Carregar histórico anterior"; toast("Não foi possível carregar o histórico. Tente de novo."); }
 }
 function todos(incHist){ const all=todosGlobal(incHist); return (typeof travado==="function"&&travado()) ? all.filter(r=>r.supervisao===sessao.sup) : escopoG() ? all.filter(r=>noEscopo(r.supervisao)) : all; }
+// 03/12/2026: serviço da vistoria repetido (mesmo processo na mesma supervisão, ainda programado) nunca aparece duas vezes em nenhuma tela:
+// fica o que já foi para o fiscal; senão o mais antigo
+function vistSemRepetido(L){ const G=new Map(), feito=new Set(), kDe=r=>{ const d=String(r.processo||"").replace(/\D/g,"").replace(/^0+/,""); return String(r.supervisao||"")+"|"+(d.length>=5?"n"+d:"v"+r.vistId); };
+  L.forEach(r=>{ if(!r||!r.vistId||r.arquivado) return; if(r.status==="SIM") feito.add(kDe(r)); if(r.status!=="PROGRAMADO") return; const k=kDe(r); (G.get(k)||G.set(k,[]).get(k)).push(r); });
+  const fora=new Set(); G.forEach((xs,k)=>{ if(feito.has(k)) xs.forEach(x=>{ if(!x.relat?.ass&&!x.fotosFiscal&&!x.osDia?.sv) fora.add(x); }); }); G.forEach((xs,k)=>{ if(xs.length<2||feito.has(k)) return; const fica=xs.find(x=>x.osDia?.sv&&Object.values(x.osDia.sv).some(v=>v&&v.start))||xs.find(x=>x.osDia)||xs.slice().sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||"")))[0]; xs.forEach(x=>{ if(x!==fica&&!x.relat?.ass&&!x.fotosFiscal) fora.add(x); }); });
+  return fora.size?L.filter(r=>!fora.has(r)):L; }
 function todosGlobal(incHist){
   const f=fila.all(); const ids=new Set(f.map(x=>x.id));
-  return registros.filter(r=>!ids.has(r.id) && !r.arquivado && r.origem!=="planilha") /* histórico importado da planilha retirado do app */.concat(f.map(x=>({...x.body,id:x.id,_fila:true})))
-    .sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(a.supervisao||"").localeCompare(b.supervisao||"")||(a.equipe||"").localeCompare(b.equipe||""));
+  return vistSemRepetido(registros.filter(r=>!ids.has(r.id) && !r.arquivado && r.origem!=="planilha") /* histórico importado da planilha retirado do app */.concat(f.map(x=>({...x.body,id:x.id,_fila:true})))
+    .sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(a.supervisao||"").localeCompare(b.supervisao||"")||(a.equipe||"").localeCompare(b.equipe||"")));
 }
 const byId = id => todos().find(r=>r.id===id);
 
@@ -3017,7 +3023,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03z20";
+const APP_VERSAO="2026.12.03z23";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -6256,6 +6262,8 @@ function montar(root) {
   // baixa no Urbantrim EM LOTE (gerente / administrador): para registrar no app as baixas que já foram feitas no Urbantrim
   // ----- vistoria → serviço extra na programação da supervisão -----
   async function vistProgCriar(p, sup) { if (typeof saveDoc !== "function") throw new Error("programação indisponível");
+    // nunca cria repetido: se o mesmo processo já está na programação desta supervisão (aberto), usa o que já existe
+    try { const k = vistDupKey({ supervisao: sup, processo: p.processo, vistId: p.id }), ja = todosGlobal().find((x) => x && !x.arquivado && x.vistId && x.status === "PROGRAMADO" && (x.vistId === p.id && x.supervisao === sup || vistDupKey(x) === k)); if (ja) return ja.id; } catch (e) {}
     const r = R(p), so = (typeof supOf === "function" && supOf(sup)) || {}, dt = typeof vistDiaProg === "function" ? vistDiaProg(sup) : hoje(), sis = sistemaDe(p), os = sis === "INTRANET";
     const q = {}; if (+p.qtd_poda) q["30.2.1"] = +p.qtd_poda; if (+p.qtd_extirpacao) q["31.1.1"] = +p.qtd_extirpacao;
     const end = String(p.endereco || "").toUpperCase(), bai = String(p.setor || "").toUpperCase(), agora = new Date().toISOString();
@@ -12214,7 +12222,19 @@ const diaOS=sup=>{ if(supOf(sup)?.turno==="NOTURNO"&&new Date().getHours()<7){ c
 const vistDiaProg=sup=>{ let d=diaOS(sup); for(let i=0;i<7&&!trabalha(sup,d);i++){ const x=new Date(d+"T12:00"); x.setDate(x.getDate()+1); d=iso(x); } return d; };
 // processo destinado que ficou para trás sem O.S (a turma não iniciou a O.S naquele dia): passa sozinho para o dia da O.S atual, para o supervisor enviar ao fiscal
 let _rolEm=0;
-async function vistProgRolar(){ if(!sessao||!db||soLeitura()||Date.now()-_rolEm<60000) return; _rolEm=Date.now();
+// 03/12/2026: serviço extra repetido do mesmo processo da vistoria (criado em dobro): fica um, os outros ainda não enviados ao fiscal são arquivados.
+// Roda também no app do supervisor (Início), não só do coordenador.
+const vistDupKey=r=>{ const d=String(r.processo||"").replace(/\D/g,"").replace(/^0+/,""); return String(r.supervisao||"")+"|"+(d.length>=5?"n"+d:"v"+(r.vistId||r.id)); };
+let _dupEm=0;
+async function vistDupLimpa(){ if(!sessao||!db||soLeitura()||Date.now()-_dupEm<60000) return; _dupEm=Date.now();
+  const pode=r=>isGerente()||isAdm()||["coordenador","gerencia_op"].includes(sessao.perfil)||(["supervisor","supervisor1"].includes(sessao.perfil)&&r.supervisao===sessao.sup);
+  const regs=(typeof VIST!=="undefined"&&VIST.regs)||{}, G=new Map();
+  registros.filter(x=>x&&x.vistId&&!x.arquivado&&!x._fila&&x.status==="PROGRAMADO"&&noEscopo(x.supervisao)).forEach(x=>{ const k=vistDupKey(x); (G.get(k)||G.set(k,[]).get(k)).push(x); });
+  let nd=0; for(const xs of G.values()){ if(xs.length<2||!xs.every(pode)) continue; const pids=new Set(xs.map(x=>regs[x.vistId]?.envio?.progId).filter(Boolean));
+    const fica=xs.find(x=>x.osDia)||xs.find(x=>pids.has(x.id))||xs.find(x=>x.osDia)||xs.slice().sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||"")))[0];
+    for(const x of xs){ if(x===fica||x.osDia||x.relat?.ass) continue; const upd={...x,arquivado:true,_acao:"Serviço extra repetido do mesmo processo da vistoria: arquivado (ficou só um)"}; delete upd.id; delete upd._fila; try{ const rs=await saveDoc(x.id,upd); if(rs==="ok"||rs==="fila") nd++; }catch(e){} } }
+  if(nd){ toast(`${nd} serviço${nd===1?"":"s"} repetido${nd===1?"":"s"} ${nd===1?"foi arquivado":"foram arquivados"} (ficou só um de cada processo)`,7000); try{ renderAll(); }catch(e){} } }
+async function vistProgRolar(){ try{ vistDupLimpa(); }catch(e){} if(!sessao||!db||soLeitura()||Date.now()-_rolEm<60000) return; _rolEm=Date.now();
   const pode=r=>isGerente()||isAdm()||["coordenador","gerencia_op"].includes(sessao.perfil)||(["supervisor","supervisor1"].includes(sessao.perfil)&&r.supervisao===sessao.sup);
   // fica aberto até ser executado: se não foi executado no dia (sem O.S, ou a O.S do dia acabou sem executar), passa para a O.S do dia atual;
   // o que o fiscal já executou (aguardando a baixa) não muda de dia – o supervisor dá a baixa normalmente
@@ -13361,7 +13381,9 @@ function trInicioHtml(){ try{ if(!trPainelVe()) return ""; const esc0=sup=>trMin
     clearInterval(tm); setTimeout(()=>{ try{ if(V.v!=="inicio") show(V.v); setTimeout(()=>{ try{ scrollTo(0,V.y||0); }catch(e){} if(V.tri&&typeof abrirRotaTrit==="function") try{ abrirRotaTrit(); }catch(e){} },600); }catch(e){} },700); },250); })();
 // ---------- 📥 Recebidos da vistoria: o supervisor escolhe o fiscal e envia a O.S ----------
 const semBaixaSt=r=>!["SIM","PARCIAL","NÃO","NAO"].includes(String(r&&r.status||"").toUpperCase());
-const vistRecebidos=()=>{ try{ return todosGlobal().filter(r=>r&&r.vistId&&isProg(r)&&!r.osDia&&semBaixaSt(r)&&!r.arquivado&&!r.ocorrencia&&vistSupPode(r.supervisao)&&(travado()?r.supervisao===sessao.sup:(typeof noEscopo!=="function"||noEscopo(r.supervisao)))).sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||""))); }catch(e){ return []; } };
+const vistRecebidos=()=>{ try{ const T=todosGlobal(), comOS=new Set(T.filter(r=>r&&r.vistId&&!r.arquivado&&r.osDia).map(vistDupKey)), vis=new Set();
+  return T.filter(r=>r&&r.vistId&&isProg(r)&&!r.osDia&&semBaixaSt(r)&&!r.arquivado&&!r.ocorrencia&&vistSupPode(r.supervisao)&&(travado()?r.supervisao===sessao.sup:(typeof noEscopo!=="function"||noEscopo(r.supervisao)))).sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||"")))
+    .filter(r=>{ const k=vistDupKey(r); if(comOS.has(k)||vis.has(k)) return false; vis.add(k); return true; }); }catch(e){ return []; } };
 function vistRecebidosHtml(){ const L=vistRecebidos(); if(!L.length) return "";
   return `<div class="card" style="border:2px solid #41409A;border-radius:16px;padding:12px 14px;display:grid;gap:10px;margin:8px 0"><b style="font-family:var(--display);font-size:18px">📥 Recebidos da vistoria · ${L.length} para enviar ao fiscal</b>
     <small style="color:var(--muted)">A coordenação mandou executar. Você, supervisor, escolhe o fiscal e toca em <b>Enviar O.S</b>.</small>
