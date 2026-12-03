@@ -3017,7 +3017,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03t";
+const APP_VERSAO="2026.12.03v";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4678,6 +4678,8 @@ function montar(root) {
   root.classList.add("vp");
   const usuario = () => (typeof sessao !== "undefined" && sessao && sessao.nome) || "";
   const meuId = () => (typeof sessao !== "undefined" && sessao && sessao.id) || "";
+  // envio para a supervisão: só o coordenador que enviou pode trocar a supervisão ou cancelar (2026.12.03v)
+  const envDono = (p) => { const e = (R(p) || {}).envio; return !e || !e.uid || e.uid === meuId(); };
   const S = { proc: [], reg: {}, rotas: {}, sups: [], tela: "rotas", grp: LS("vp-grp") || "all", pdf: LS("vp-pdf") || "all", yr: LS("vp-yr") || "all", cur: LS("vp-reg") || "CENTRO OESTE",
     start: LS("vp-start") || "", per: +(LS("vp-per2") || 0), q: "", hide: true, minhas: false, ver: LS("vp-ver2") || "todas", f: {}, doc: {}, x: {}, lim: 40, supF: "", erro: "", carregando: true, busy: {} };
   // cadastrador(a): também cuida dos PDFs dos processos
@@ -6166,7 +6168,7 @@ function montar(root) {
     const r = R(p), e = r.envio, ef = r.envio_fiscal, x = (S.ev || {})[p.id] || {};
     if (r.execucao) return execFeitaHtml(p, true);
     if (e && !x.edit) return `<div class="vp-vb" style="border-color:var(--bk)"><div class="vp-row"><span class="vp-sp vp-s-nao_executado">📤 Enviado para execução</span><span><b>${esc(supNome(e.sup))}</b> em ${fHora(e.em)} por ${esc(e.por || "–")}</span></div>
-      <span class="vp-msg">${ef ? `📲 O supervisor repassou ao fiscal <b>${esc(ef.nome)}</b> em ${fHora(ef.em)}. Aguardando a execução e as 3 fotos.` : "Aguardando o supervisor repassar ao fiscal."}</span>${pode.coord() ? `<div class="vp-row"><button class="vp-btn" data-evedit="${p.id}">Trocar a supervisão</button><button class="vp-btn" data-evcancel="${p.id}">Cancelar envio</button></div>` : ""}</div>`;
+      <span class="vp-msg">${ef ? `📲 O supervisor repassou ao fiscal <b>${esc(ef.nome)}</b> em ${fHora(ef.em)}. Aguardando a execução e as 3 fotos.` : "Aguardando o supervisor repassar ao fiscal."}</span>${pode.coord() ? (envDono(p) ? `<div class="vp-row"><button class="vp-btn" data-evedit="${p.id}">Trocar a supervisão</button><button class="vp-btn" data-evcancel="${p.id}">Cancelar envio</button></div>` : `<span class="vp-msg">🔒 Só <b>${esc((R(p).envio || {}).por || "quem enviou")}</b> pode trocar a supervisão ou cancelar este envio.</span>`) : ""}</div>`;
     if (!pode.coord()) return !urbOk(p) && podeUrbMarcar() ? `<div class="vp-vb">${urbHtml(p)}</div>` : `<div class="vp-msg">Ainda não enviado para execução.</div>`;
     const sups = SUPS.filter((q) => noEscopo(q.id));
     if (!urbOk(p)) return `<div class="vp-vb"><span class="vp-lab">Enviar para uma supervisão executar</span>${urbHtml(p)}</div>`;
@@ -6538,6 +6540,7 @@ function montar(root) {
     if (ds.urbnaox) { if (!podeUrbMarcar()) return; if (await gravar([ds.urbnaox], { urb_nao: null })) { S.proc = todosProc(); _idx = null; render(); toast("Desfeito: voltou para cadastrar no Urbantrim"); } return; }
     if (ds.urbok) { if (await gravar([ds.urbok], { urb_cad: { por: usuario(), uid: meuId(), em: new Date().toISOString() } })) { S.proc = todosProc(); _idx = null; render(); toast("Marcado como cadastrado no Urbantrim"); } return; }
     if (ds.evenviar) { const id = ds.evenviar, sel = root.querySelector("#vp-ev-" + cssId(id)), sup = sel ? sel.value : ""; if (!sup) { toast("Escolha a supervisão"); return; }
+      { const pp = S.proc.find((q) => q.id === id); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode trocar a supervisão"); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).precisa_parecer) { toast("Sem parecer técnico (AMMA): não vai para execução, vai para dar baixa no sistema (e no Urbantrim, se estiver registrado). Dê baixa com o relatório ou altere a vistoria quando o parecer sair."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).urb_nao) { toast("Marcado como \"Não vai pro Urbantrim\": não vai para execução, fica só para dar baixa no sistema. Desfaça para enviar."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && !urbOk(pp)) { toast("Cadastre o processo no Urbantrim antes de enviar para execução"); return; } }
@@ -6545,9 +6548,9 @@ function montar(root) {
       const pp = S.proc.find((q) => q.id === id), progAnt = ((R(pp) || {}).envio || {}).progId; let progId = "";
       try { if (progAnt) await vistProgCancelar(progAnt); progId = await vistProgCriar(pp, sup); } catch (e) { toast("Não consegui cadastrar como serviço extra: " + (e && e.message || e)); return; }
       if (await gravar([id], { envio: { sup, em: new Date().toISOString(), por: usuario(), uid: meuId(), progId }, envio_fiscal: null, execucao: null })) { if (S.ev) delete S.ev[id]; toast("Enviado para o supervisor da " + supNome(sup) + ": ele escolhe o fiscal e envia a O.S"); } return; }
-    if (ds.evedit) { S.ev = S.ev || {}; S.ev[ds.evedit] = { edit: 1 }; render(); return; }
+    if (ds.evedit) { { const pp = S.proc.find((q) => q.id === ds.evedit); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode trocar a supervisão"); return; } } S.ev = S.ev || {}; S.ev[ds.evedit] = { edit: 1 }; render(); return; }
     if (ds.evx) { delete S.ev[ds.evx]; render(); return; }
-    if (ds.evcancel) { if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para cancelar"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } { const pa = ((R(S.proc.find((q) => q.id === ds.evcancel)) || {}).envio || {}).progId; if (pa) await vistProgCancelar(pa); } if (await gravar([ds.evcancel], { envio: null, envio_fiscal: null })) toast("Envio cancelado"); return; }
+    if (ds.evcancel) { { const pp = S.proc.find((q) => q.id === ds.evcancel); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode cancelar este envio"); return; } } if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para cancelar"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } { const pa = ((R(S.proc.find((q) => q.id === ds.evcancel)) || {}).envio || {}).progId; if (pa) await vistProgCancelar(pa); } if (await gravar([ds.evcancel], { envio: null, envio_fiscal: null })) toast("Envio cancelado"); return; }
     if (ds.exdesfaz) { if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para desfazer"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } if (await gravar([ds.exdesfaz], { execucao: null })) toast("Execução desfeita"); return; }
     if (ds.exabrir) { S.ex = S.ex || {}; S.ex[ds.exabrir] = exNovo(ds.exabrir); render(); return; }
     if (ds.fxtroca) { S.fx = S.fx || {}; S.fx[ds.fxtroca] = {}; render(); return; }
@@ -11409,7 +11412,7 @@ const rmSugMostra=(lab,todos)=>{ const t=lab?.querySelector("[data-rmbusca]"), s
   const q=todos?"":rmNorm(t.value).replace(/\s+/g," ").trim(), ws=q.split(" ").filter(Boolean);
   const L=[...sel.options].filter(o=>o.value&&(!ws.length||ws.every(w=>rmNorm(o.textContent).includes(w))));
   if(!todos&&!ws.length){ sg.hidden=true; sg.innerHTML=""; if(nt) nt.textContent=""; return; }
-  sg.innerHTML=L.length?L.map((o,j)=>`<span class="rmsugi${o.value===sel.value?" on":""}" data-rmsugi="${j}" data-v="${esc(o.value)}">${esc(o.textContent)}</span>`).join(""):`<span class="rmsugv">Nenhum material com esse nome – cadastre em Materiais</span>`;
+  sg.innerHTML=L.length?L.map((o,j)=>`<span class="rmsugi${o.value===sel.value?" on":""}" data-rmsugi="${j}" data-v="${esc(o.value)}">${esc(o.value)}</span>`).join(""):`<span class="rmsugv">Nenhum material com esse nome – cadastre em Materiais</span>`;
   sg.hidden=false; sg.scrollTop=0; if(nt) nt.textContent=ws.length&&L.length?`${L.length} encontrado${L.length===1?"":"s"} – toque no material ou Enter para o primeiro`:""; };
 const rmSugEsc=lab=>{ const sg=lab?.querySelector("[data-rmsug]"); if(sg){ sg.hidden=true; sg.innerHTML=""; } };
 const rmSugPega=(lab,v)=>{ const sel=lab?.querySelector('select[data-c="desc"]'), t=lab?.querySelector("[data-rmbusca]"); if(!sel||!v) return; if(t) t.value=v; rmSugEsc(lab); sel.value=v; sel.dispatchEvent(new Event("change",{bubbles:true})); };
