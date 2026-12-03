@@ -3007,7 +3007,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03h";
+const APP_VERSAO="2026.12.03n";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4735,7 +4735,7 @@ function montar(root) {
       [["po", "qtd_poda"], ["ex", "qtd_extirpacao"], ["de", "qtd_destocamento"]].forEach(([a, b]) => { if (e[a] != null) q[b] = +e[a] || 0; }); return q; };
     const gv = vistGerVis(); return vistSoAbertos(_base.concat(man).map(ED).filter((p) => { const rr = (VIST.regs || {})[p.id] || {}; return !rr.cancelado_vist && !rr.finalizado_vist; })).map((p) => ((VIST.regs || {})[p.id] || {}).urb_cad ? { ...p, urbantrim: "sim" } : p).filter((p) => !gv || (p.ger || "DIRSEN") === gv); };
   function carregar() { VIST.iniciar(); S.proc = todosProc(); listas(); S.erro = ""; S.carregando = !VIST.pronto; if (!VIST.pronto) setTimeout(() => { VIST.iniciar(); if (S.carregando && VIST.pronto) { S.carregando = false; S.reg = VIST.regs; render(); } }, 1500); render(); }
-  function aoVivo() { setTimeout(() => urbCorrecao1311(), 4000); VIST.ouvir(() => { if (!S._c1311) setTimeout(() => urbCorrecao1311(), 2000); S.reg = VIST.regs; S.rotas = VIST.rotas; const n0 = S.proc.length; S.proc = todosProc(); if (S.proc.length !== n0) _idx = null; S.carregando = false; if (VIST.erro) S.erro = VIST.erro; setTimeout(() => { try { vistProgSync(); } catch (e) {} }, 5000); if (!root.hidden && root.offsetParent !== null) render(); }); S.reg = VIST.regs; S.rotas = VIST.rotas; }
+  function aoVivo() { setTimeout(() => urbCorrecao1311(), 4000); VIST.ouvir(() => { if (!S._c1311) setTimeout(() => urbCorrecao1311(), 2000); S.reg = VIST.regs; S.rotas = VIST.rotas; const n0 = S.proc.length; S.proc = todosProc(); if (S.proc.length !== n0) _idx = null; S.carregando = false; if (VIST.erro) S.erro = VIST.erro; setTimeout(() => { try { vistProgSync(); } catch (e) {} try { envLogSync(); } catch (e) {} }, 5000); if (!root.hidden && root.offsetParent !== null) render(); }); S.reg = VIST.regs; S.rotas = VIST.rotas; }
   // falha de internet (não é recusa do banco): tenta de novo e, se não der, guarda no celular e envia sozinho depois
   const ehRede = (e) => /failed to fetch|networkerror|load failed|network request failed|timeout|timed out|offline|err_internet|err_network|fetch/i.test(String(e && e.message || e || "")) && !/colecao_valida|row-level|violates|permission|policy/i.test(String(e && e.message || e || ""));
   const FILA_K = "gpe_vist_fila";
@@ -6009,10 +6009,14 @@ function montar(root) {
         ${grupo("2 · Execução", "dos não executados", [card("semenv", "Falta enviar", "mandar para a supervisão", N.semenv ? "pend" : "n"), card("env", "Com a turma", "enviado, aguardando execução", "and"), card("exe", "Executado", "feito pela turma", "ok")])}
         ${grupo("3 · Baixa no sistema", "fechar o processo", [card("semb", "Falta baixar", "aguardando baixa", N.semb ? "pend" : "n"), card("bx", "Baixado", "concluído no sistema", "ok")])}
         ${grupo("4 · Urbantrim", "cadastro e baixa", [card("urbcad", "Falta cadastrar", "cadastrar no Urbantrim", N.urbcad ? "alr" : "n"), card("urbbx", "Falta baixar", "aguardando baixa no Urbantrim", N.urbbx ? "pend" : "n"), card("urbok", "Baixado", "concluído no Urbantrim", "ok")])}
-        ${(() => { const P = {}; A.D.filter((p) => R(p).envio && R(p).envio.sup).forEach((p) => { const r = R(p), m = String(r.envio.sup).match(/PODA\s+(IV|III|II|I)\b/i), k = m ? "PODA " + m[1].toUpperCase() : "OUTRA"; const g = (P[k] = P[k] || { env: 0, tur: 0, exe: 0 }); g.env++; if (r.execucao || r.baixa) g.exe++; else g.tur++; });
-          const ord = ["PODA I", "PODA II", "PODA III", "PODA IV", "OUTRA"], L = ord.filter((k) => P[k]); if (!L.length) return "";
-          const nm = { "PODA I": "Poda I · João Braz", "PODA II": "Poda II · Sudoeste", "PODA III": "Poda III", "PODA IV": "Poda IV", OUTRA: "Outras" };
-          return `<div class="vp-fg"><div class="vp-fh"><b>5 · Processos por poda</b><small>mandados × executados até o momento</small></div><div class="vp-fl">${L.map((k) => `<div class="vp-fc vp-t-n" style="cursor:default;min-width:180px"><span style="font-size:15px">${nm[k]}</span><div style="display:flex;gap:14px;align-items:flex-end;margin:4px 0"><div><b>${P[k].env}</b><em style="display:block">mandados</em></div><div><b style="color:#15803d">${P[k].exe}</b><em style="display:block">executados</em></div><div><b style="color:#b45309">${P[k].tur}</b><em style="display:block">faltam</em></div></div><div style="height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden"><i style="display:block;height:100%;width:${P[k].env ? Math.round(P[k].exe / P[k].env * 100) : 0}%;background:#15803d"></i></div><em>${P[k].env ? Math.round(P[k].exe / P[k].env * 100) : 0}% executado até agora</em></div>`).join("")}</div></div>`; })()}
+        ${(() => { const G = {}, byId = {}; S.proc.forEach((p) => byId[p.id] = p); const E = {};
+          Object.values(envLog()).forEach((x) => { if (x && x.pid && (!E[x.pid] || String(x.em || "") >= String(E[x.pid].em || ""))) E[x.pid] = x; });
+          S.proc.forEach((p) => { const r = R(p), sp = r.envio && r.envio.sup ? String(r.envio.sup).toUpperCase().trim() : ""; if (sp) E[p.id] = { pid: p.id, sup: sp }; });
+          Object.values(E).filter((x) => { try { return typeof noEscopo !== "function" || noEscopo(x.sup); } catch (e) { return true; } }).forEach((x) => { const sp = x.sup, g = (G[sp] = G[sp] || { env: 0, tur: 0, exe: 0, out: 0 }), p = byId[x.pid]; g.env++;
+            if (!p) { g.exe++; return; } const r = R(p); if (r.execucao || r.baixa) g.exe++; else g.tur++; });
+          const pn = (x) => { const m = x.match(/PODA\s+(IV|III|II|I)\b/); return m ? ["I", "II", "III", "IV"].indexOf(m[1]) : 9; }, o = (x) => pn(x) * 4 + (/NOTURNO/.test(x) ? 2 : 0) + (/\(B\)/.test(x) ? 1 : 0);
+          const L = Object.keys(G).sort((x, y) => o(x) - o(y) || x.localeCompare(y)); if (!L.length) return "";
+          return `<div class="vp-fg" style="grid-column:1/-1"><div class="vp-fh"><b>5 · Processos por supervisão</b><small>mandados × executados até o momento</small></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(max(200px,calc(25% - 8px)),1fr));gap:8px">${L.map((k) => { const v = G[k], pc = v.env ? Math.round(v.exe / v.env * 100) : 0; return `<div class="vp-fc vp-t-n" style="cursor:default"><span style="font-size:14px;font-weight:700">${esc(k)}</span><div style="display:flex;gap:12px;align-items:flex-end;margin:4px 0"><div><b>${v.env}</b><em style="display:block">mandados</em></div><div><b style="color:#15803d">${v.exe}</b><em style="display:block">executados</em></div><div><b style="color:#b45309">${v.tur}</b><em style="display:block">faltam</em></div></div><div style="align-self:stretch;height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:#15803d"></i></div><em>${pc}% executado até agora</em></div>`; }).join("")}</div></div>`; })()}
         ${alerta}</div>`; })()}
     <div class="vp-ctl"><label class="vp-f">Regional<select id="vp-rreg"><option value="">Todas</option>${REGS.map((r) => `<option value="${r}"${S.rreg === r ? " selected" : ""}>${cap(r)}</option>`).join("")}</select></label>
     <label class="vp-f vp-grow">Buscar<input type="search" id="vp-rq" name="vp-busca-resumo" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="${esc(S.rq || "")}" placeholder="Processo, rua, vistoriador"></label></div>
@@ -6253,6 +6257,15 @@ function montar(root) {
     const id = typeof newId === "function" ? newId() : "v" + Date.now().toString(36); const res = await saveDoc(id, body); if (res !== "ok" && res !== "fila") throw new Error("não salvou (" + res + ")"); return id; }
   // garantia: todo processo destinado a uma supervisão (e ainda não executado) TEM que estar na programação dela como serviço extra.
   // Se o envio não tiver o serviço na programação (enviado antes dessa regra, ou o serviço foi apagado), o app cadastra sozinho.
+  // registro permanente dos envios: 1 por processo, com a supervisão para onde ele foi mandado. A contagem de "mandados" não diminui
+  // quando o processo sai da planilha ou é baixado; se o envio for cancelado e mandado para outra supervisão, sai da primeira e conta só na nova
+  const envLog = () => { try { return (assins && assins.vistenvlog && assins.vistenvlog.map) || {}; } catch (e) { return {}; } };
+  let _envLogEm = 0;
+  async function envLogSync() { if (!pode.coord() || !db || Date.now() - _envLogEm < 60000) return; _envLogEm = Date.now();
+    const M0 = envLog(), M = {}; Object.entries(M0).forEach(([k, x]) => { if (x && x.pid && (!M[x.pid] || String(x.em || "") >= String(M[x.pid].em || ""))) M[x.pid] = x; }); let mud = Object.keys(M0).some((k) => k.includes("|"));
+    S.proc.forEach((p) => { const r = R(p), sp = r.envio && r.envio.sup ? String(r.envio.sup).toUpperCase().trim() : ""; if (!sp) return; if (!M[p.id] || M[p.id].sup !== sp) { M[p.id] = { pid: p.id, sup: sp, em: r.envio.em || new Date().toISOString(), proc: String(p.processo || "").slice(0, 60) }; mud = true; } });
+    if (!mud) return; const doc = { map: M, em: new Date().toISOString() };
+    try { await db.collection(ASS_COL).doc("vistenvlog").set(doc); assins.vistenvlog = doc; } catch (e) {} }
   let _syncEm = 0, _syncRod = false;
   async function vistProgSync() { if (_syncRod || Date.now() - _syncEm < 120000) return; if (!pode.coord() || typeof todosGlobal !== "function" || typeof saveDoc !== "function" || !db) return;
     const T = todosGlobal(); if (T.length < 50) return; _syncEm = Date.now(); _syncRod = true; let n = 0;
