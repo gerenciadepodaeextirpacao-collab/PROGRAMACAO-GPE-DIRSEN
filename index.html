@@ -3017,7 +3017,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03z11";
+const APP_VERSAO="2026.12.03z14";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -13903,7 +13903,7 @@ function oseAbrir(pre){ if(!ctpEdita()) return toast("Só quem lança no control
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;align-items:end">
     <label class="f" style="margin:0">Nº da O.S *<input id="oseNum" inputmode="numeric" value="${v("num")}" placeholder="2004621"></label>
     <label class="f" style="margin:0">Data de abertura<input id="oseAb" type="date" value="${esc(o.aberta||hoje())}"></label>
-    <label class="f" style="margin:0;grid-column:span 2">Serviço (como está na O.S)<input id="oseServ" value="${v("servico")}" placeholder="Árvore caída"></label>
+    <label class="f" style="margin:0;grid-column:span 2">Serviço *<select id="oseServ"><option value="">— escolher —</option>${["GALHO CAÍDO","ÁRVORE CAÍDA"].map(x=>`<option${rmNorm(o.servico)===rmNorm(x)?" selected":""}>${x}</option>`).join("")}</select></label>
     <label class="f" style="margin:0;grid-column:1/-1">Descrição / situação *<textarea id="oseDesc" rows="3" placeholder="O que o solicitante relatou">${v("desc")}</textarea></label>
     <label class="f" style="margin:0;grid-column:span 2">Logradouro *<input id="oseLog" value="${v("log")}" placeholder="R C54"></label>
     <label class="f" style="margin:0">Número<input id="oseNro" value="${v("nro")}"></label>
@@ -13912,36 +13912,45 @@ function oseAbrir(pre){ if(!ctpEdita()) return toast("Só quem lança no control
     <label class="f" style="margin:0;grid-column:span 2">Setor *<input id="oseSet" value="${v("setor")}" placeholder="SETOR SOL NASCENTE"></label>
     <label class="f" style="margin:0">Região<select id="oseReg"><option value=""></option>${RG.map(r=>`<option${o.reg===r?" selected":""}>${r}</option>`).join("")}</select></label>
     <label class="f" style="margin:0;grid-column:span 2">Solicitante<input id="oseSol" value="${v("solic")}"></label>
-    <label class="f" style="margin:0">Tipo de serviço<select id="oseTipo">${["PODA","EXTIRPAÇÃO","PODA/EXTIRPAÇÃO"].map(x=>`<option${(o.tipo||oseTipo(o.servico))===x?" selected":""}>${x}</option>`).join("")}</select></label>
-    <label class="f" style="margin:0">Qtd. de árvores<input id="oseQtd" inputmode="numeric" value="${esc(o.qtd||"1")}"></label>
+    
+    <label class="f" style="margin:0"><span id="oseQtdL">${/GALHO/.test(rmNorm(o.servico))?"Qtd. de galhos":"Qtd. de árvores"}</span><input id="oseQtd" inputmode="numeric" value="${esc(o.qtd||"1")}"></label>
     <label class="f" style="margin:0;grid-column:1/-1">Mandar para a supervisão *<select id="oseSup"><option value="">— escolher —</option>${oseSups().map(s=>`<option value="${esc(s.id)}"${o.sup===s.id?" selected":""}>${esc(supNome(s.id))}</option>`).join("")}</select></label>
-  </div><small class="note" id="oseDia" style="margin:0"></small>
+  </div>
+  <label class="btn sec" style="min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:2px dashed var(--line);text-transform:none">📎 Anexar o PDF da O.S (opcional) · ou arraste / cole aqui<input type="file" id="oseArq" accept="application/pdf,.pdf" hidden></label><small class="note" id="oseArqN" style="margin:0"></small>
+  <small class="note" id="oseDia" style="margin:0"></small>
   <div class="err" id="oseErr" hidden></div>
   <button type="button" class="btn pri" data-osego style="min-height:50px;background:#b42318;border-color:#b42318">🚨 Lançar e enviar ao supervisor</button></div></div>`;
   const close=()=>host.innerHTML="", sh=$("#sh"), er=t=>{ const x=$("#oseErr"); x.textContent=t; x.hidden=false; x.scrollIntoView({block:"nearest"}); };
   const dia=()=>{ const s=$("#oseSup").value, n=$("#oseDia"); if(!n) return; if(!s){ n.textContent=""; return; } const d=typeof vistDiaProg==="function"?vistDiaProg(s):hoje(); n.innerHTML=d===hoje()?`Entra na O.S de <b>hoje</b> da ${esc(s)}.`:`A ${esc(s)} não trabalha hoje (escala): entra na O.S de <b>${esc(fmtD(d))}</b>. Se for urgente hoje, escolha a supervisão que está de serviço.`; };
   dia(); $("#oseSup").addEventListener("change",dia);
-  $("#oseServ").addEventListener("change",e=>{ $("#oseTipo").value=oseTipo(e.target.value); });
+  { const pega=f=>{ if(!f||!/pdf$/i.test(f.type||f.name||"")) return false; try{ const dt=new DataTransfer(); dt.items.add(f); $("#oseArq").files=dt.files; $("#oseArq").dispatchEvent(new Event("change")); }catch(x){ return false; } return true; };
+    sh.addEventListener("dragover",e=>{ e.preventDefault(); }); sh.addEventListener("drop",e=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f){ e.preventDefault(); if(!pega(f)) toast("Só PDF."); } });
+    sh.addEventListener("paste",e=>{ const f=[...((e.clipboardData&&e.clipboardData.files)||[])][0]; if(f){ e.preventDefault(); if(!pega(f)) toast("Só PDF."); } }); }
+  $("#oseArq").addEventListener("change",e=>{ const f=e.target.files&&e.target.files[0], n=$("#oseArqN"); if(!n) return; if(!f){ n.textContent=""; return; } if(f.size>15*1048576){ e.target.value=""; n.textContent="PDF grande demais (máx. 15 MB)."; return; } n.innerHTML="📄 Anexado: <b>"+esc(f.name)+"</b> ("+Math.max(1,Math.round(f.size/1024))+" KB)"; });
+  $("#oseServ").addEventListener("change",e=>{ const l=$("#oseQtdL"); if(l) l.textContent=/GALHO/.test(rmNorm(e.target.value))?"Qtd. de galhos":"Qtd. de árvores"; });
   sh.addEventListener("click",async e=>{ if(e.target.id==="sh"||e.target.closest("[data-osex]")) return close(); const b=e.target.closest("[data-osego]"); if(!b) return;
-    const g=id=>String(($("#"+id)||{}).value||"").trim(), num=g("oseNum").replace(/\D/g,""), sup=g("oseSup"), desc=g("oseDesc").toUpperCase(), log=g("oseLog").toUpperCase(), set=g("oseSet").toUpperCase(), serv=g("oseServ").toUpperCase(), tipo=g("oseTipo"), qtd=Math.max(1,parseInt(g("oseQtd"),10)||1), ab=g("oseAb")||hoje();
-    if(num.length<5) return er("Informe o nº da O.S (pelo menos 5 números)."); if(!desc) return er("Escreva a descrição / situação."); if(!log||!set) return er("Informe o logradouro e o setor."); if(!sup) return er("Escolha a supervisão.");
+    const g=id=>String(($("#"+id)||{}).value||"").trim(), num=g("oseNum").replace(/\D/g,""), sup=g("oseSup"), desc=g("oseDesc").toUpperCase(), log=g("oseLog").toUpperCase(), set=g("oseSet").toUpperCase(), serv=g("oseServ").toUpperCase(), tipo=/ARVORE/.test(rmNorm(g("oseServ")))?"EXTIRPAÇÃO":"PODA", qtd=Math.max(1,parseInt(g("oseQtd"),10)||1), ab=g("oseAb")||hoje();
+    if(num.length<5) return er("Informe o nº da O.S (pelo menos 5 números)."); if(!serv) return er("Escolha o serviço: galho caído ou árvore caída."); if(!desc) return er("Escreva a descrição / situação."); if(!log||!set) return er("Informe o logradouro e o setor."); if(!sup) return er("Escolha a supervisão.");
     if(ab>hoje()) return er("A data de abertura não pode ser no futuro.");
     if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent=`Toque de novo para confirmar: O.S ${num} → ${sup}`; setTimeout(()=>{ if(b.isConnected&&b.dataset.arm==="1"){ b.dataset.arm=""; b.textContent="🚨 Lançar e enviar ao supervisor"; } },6000); return; }
     b.disabled=true; b.textContent="Lançando…"; const agora=new Date().toISOString(), quem=String(sessao.nome||"").toUpperCase(), so=SUPS_ALL.find(s=>s.id===sup)||{}, dt=typeof vistDiaProg==="function"?vistDiaProg(sup):hoje();
     const endTxt=[log,g("oseNro")?"Nº "+g("oseNro"):"",g("oseQd")?"QD. "+g("oseQd").toUpperCase():"",g("oseLt")?"LT. "+g("oseLt").toUpperCase():""].filter(Boolean).join(", ");
     const cid="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    let pdf=null; { const f=($("#oseArq")||{}).files?.[0]; if(f){ if(!assets){ b.disabled=false; b.dataset.arm=""; b.textContent="🚨 Lançar e enviar ao supervisor"; return er("Envio de PDF não liberado neste acesso. Tire o anexo ou tente pelo app publicado."); }
+      b.textContent="Enviando o PDF…"; try{ const up=await assets.upload(f,{type:"application/pdf"}); pdf={id:up.id,url:up.url||"",nome:f.name,em:agora,por:quem}; }catch(x){ b.disabled=false; b.dataset.arm=""; b.textContent="🚨 Lançar e enviar ao supervisor"; return er("Não consegui enviar o PDF ("+((x&&x.message)||x)+"). Tente de novo ou lance sem o anexo."); } b.textContent="Lançando…"; } }
+    const pdfLink=pdf?(pdf.url||(window.GPE_NETLIFY?SUPA_MIDIA+pdf.id:"/_blob/"+pdf.id)):"";
     const row={tipoProc:"SEM PARECER TÉCNICO (atendido fora do Urbantrim)",urbantrim:"NÃO",sistema:"INTRANET",solicitacao:num,requerente:g("oseSol").toUpperCase(),logradouro:log,numero:g("oseNro").toUpperCase(),quadra:g("oseQd").toUpperCase(),lote:g("oseLt").toUpperCase(),setor:set,regiao:g("oseReg"),
       equipe:cppEquipe(sup),tipoServico:tipo,dtReceb:ab,dtEnvio:hoje(),prazo:1,acao:("O.S EMERGENCIAL"+(serv?" – "+serv:"")+": "+desc).slice(0,900),criticidade:"ALTO",critSit:desc.slice(0,900),
-      osEmerg:{num,servico:serv,aberta:ab,sup,dia:dt,por:quem,uid:sessao.id,em:agora}};
+      osEmerg:{num,servico:serv,aberta:ab,sup,dia:dt,por:quem,uid:sessao.id,em:agora,...(pdf?{pdf}:{})}};
     Object.keys(row).forEach(k=>{ if(row[k]===""||row[k]==null) delete row[k]; });
     try{ await cppGrava(cid,row); }catch(x){ b.disabled=false; b.dataset.arm=""; b.textContent="🚨 Lançar e enviar ao supervisor"; return er("Não lançou no controle de processos: "+((x&&x.msgUser)||(x&&x.message)||x)); }
     const q={}; q[tipo==="EXTIRPAÇÃO"?"31.1.1":"30.2.1"]=qtd;
     const body={supervisao:sup,encarregado:so.enc||"",grupo:so.grupo||"",turno:so.turno||"",equipe:"1ª EQUIPE",viatura:"",data:dt,dia:typeof diaDe==="function"?diaDe(dt):"",semana:typeof semanaDe==="function"?semanaDe(dt):"",bairro:set,logradouro:endTxt,
-      tipo:"O.S",procSist:"",processo:num,ped:"",parecer:"",solicitante:g("oseSol").toUpperCase(),servico:tipo==="EXTIRPAÇÃO"?"EXTIRPAÇÃO":tipo==="PODA/EXTIRPAÇÃO"?"PODA/EXTIRPAÇÃO":"PODA DE MANUTENÇÃO",
+      tipo:"O.S",procSist:"",processo:num,ped:"",parecer:"",solicitante:g("oseSol").toUpperCase(),servico:serv==="ÁRVORE CAÍDA"?"ÁRVORE CAÍDA":"GALHO CAÍDO",
       status:"PROGRAMADO",qtdPrevista:q,receitaPrevista:typeof receitaDe==="function"?receitaDe(q):0,qtd:{},receita:0,
-      obs:`🚨 O.S EMERGENCIAL nº ${num}${serv?" – "+serv:""} (aberta em ${fmtD(ab)}). ${desc}`.slice(0,1200),
+      obs:(`🚨 O.S EMERGENCIAL nº ${num}${serv?" – "+serv:""} (aberta em ${fmtD(ab)}). ${desc}`.slice(0,1100)+(pdfLink?` · PDF da O.S: ${pdfLink}`:"")),
       extra:{origem:"O.S EMERGENCIAL",just:"O.S EMERGENCIAL Nº "+num+" LANÇADA POR "+quem,justSel:"Outra",justComp:"",por:quem,uid:sessao.id,em:agora},
-      osEmerg:{num,cpp:cid}, origem:"os_emergencial", autor:sessao.id, criadoEm:agora, historico:[], _acao:"Cadastrado como serviço extra: O.S emergencial nº "+num+" ("+quem+")"};
+      osEmerg:{num,cpp:cid,...(pdf?{pdf}:{})}, origem:"os_emergencial", autor:sessao.id, criadoEm:agora, historico:[], _acao:"Cadastrado como serviço extra: O.S emergencial nº "+num+" ("+quem+")"};
     let pid=""; try{ pid=newId(); const res=await saveDoc(pid,body); if(res!=="ok"&&res!=="fila") throw new Error("não salvou ("+res+")"); }
     catch(x){ b.disabled=false; b.textContent="🚨 Lançar e enviar ao supervisor"; return er("A O.S entrou no controle de processos, mas NÃO entrou na programação da "+sup+" ("+(x&&x.message||x)+"). Tente lançar a programação de novo ou cadastre como serviço extra."); }
     try{ await cppGrava(cid,{...row,osEmerg:{...row.osEmerg,progId:pid}}); }catch(x){}
@@ -13955,7 +13964,9 @@ function cppDocsApp(row){ const K=new Set([row.solicitacao,row.procSec,row.ped].
     if(bate([r.processo,r.ped,r.relat?.processo,r.relat?.ped])&&(relLiberado(r)||r.termoResp)) out.push(r);
     const sb=r.status==="NÃO"&&r.substituto&&!r.substituto.extraId?r.substituto:null; if(sb&&bate([sb.processo,sb.relat?.processo,sb.relat?.ped])){ const v=relSubRec(r); if(v&&relLiberado(v)) out.push(v); } });
   return out.sort((a,b)=>String(b.dataExec||b.data||"").localeCompare(String(a.dataExec||a.data||""))); }
-window.gpeDrawer=(id,row,dr)=>{ try{ if(!dr||!row) return; const L=cppDocsApp(row); if(!L.length) return; const doc=dr.ownerDocument;
+window.gpeDrawer=(id,row,dr)=>{ try{ const pf=row&&row.osEmerg&&row.osEmerg.pdf; if(dr&&pf&&!dr.querySelector("#gpeOsePdf")){ const u=pf.url||(window.GPE_NETLIFY?SUPA_MIDIA+pf.id:"/_blob/"+pf.id), a=dr.ownerDocument.createElement("div"); a.id="gpeOsePdf"; a.setAttribute("style","margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#fdecea;border:1px solid #f1b7b1;font:14px/1.4 system-ui,sans-serif");
+    a.innerHTML=`🚨 <b>O.S emergencial nº ${esc(row.osEmerg.num||"")}</b> · <a href="${esc(u)}" target="_blank" rel="noopener" style="color:#b42318;font-weight:800">📄 Abrir o PDF da O.S</a> <small>(${esc(pf.nome||"")})</small>`; const bd=dr.querySelector(".body"); if(bd) bd.prepend(a); } }catch(e){}
+  try{ if(!dr||!row) return; const L=cppDocsApp(row); if(!L.length) return; const doc=dr.ownerDocument;
   const sit=r=>r.status==="SIM"?"✔ EXECUTADO":r.status==="NÃO"?(morDe(r)?"↩ FINALIZADO – morador não autorizou":r.jaExecutado?"↩ FINALIZADO – já estava executado":r.outraEquipe?"↩ FINALIZADO – executado por outra equipe":"↩ FINALIZADO SEM EXECUÇÃO"+(r.motivo?" – "+r.motivo:"")):r.status||"";
   const bt='style="min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #1f6b3a;background:#fff;color:#1f6b3a;font:700 13px system-ui,sans-serif;cursor:pointer"';
   const box=doc.createElement("div"); box.id="gpeDocsApp"; box.setAttribute("style","margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#eef7f0;border:1px solid #b7dcc2;font:14px/1.4 system-ui,sans-serif;color:#173d24");
