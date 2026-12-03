@@ -3017,7 +3017,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03v";
+const APP_VERSAO="2026.12.03z";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -11362,6 +11362,12 @@ const rmAssOk=r=>{ if(r&&r.segundaVia) return true; const [a,t]=rmAssCont(r); re
 const rmDeleg=()=>((assins||{}).rmdeleg||{}).map||{};
 // a pedido da gerência (03/12/2026): ninguém assina R.M por outro – assina só quem o criador da R.M indicou
 const rmPossoPor=n=>false;
+// 03/12/2026: ninguém assina no lugar de outro; quem cria a R.M escolhe qual gerente assina (em "Autorizado por", por "Outra pessoa")
+const rmSouGerente=()=>{ try{ if(!sessao) return false; if(sessao.perfil==="gerencia"||sessao.perfil==="gerencia_op") return true; const u=acesso?.[sessao.id]||sessao; return /GERENT/.test(rmNorm(typeof cargoNome==="function"?cargoNome(u):"")); }catch(e){ return false; } };
+// "Recebido por": só supervisores/chefes da gerência da R.M (DIRSEN = Poda I e II · DIROP = Poda III e IV)
+const rmRecGerOk=(ger,n,c)=>{ const L=ger==="DIROP"?RM_ASS_OP.rec3.concat(RM_ASS_OP.rec4):RM_ASS0.rec, o=ger==="DIROP"?RM_ASS0.rec:RM_ASS_OP.rec3.concat(RM_ASS_OP.rec4), k=rmAssK(n);
+  if(L.some(([x])=>rmAssK(x)===k)) return true; if(o.some(([x])=>rmAssK(x)===k)) return false;
+  const t=rmNorm(c), m=t.match(/EXTIRPACAO\s+(IV|III|II|I)\b/); if(!m) return false; return ger==="DIROP"?(m[1]==="III"||m[1]==="IV"):(m[1]==="I"||m[1]==="II"); };
 // quem assina (ou assina por alguém) não edita nem apaga a R.M
 const rmAssinaEsta=r=>{ const eu=rmEuNomes(); return rmSignersTodos(r).some(x=>eu.has(rmAssK(x[1]))||rmPossoPor(x[1])); };
 const rmMinhaAss=r=>{ const eu=rmEuNomes(); const S=rmSigners(r).filter(([g,n])=>!(r.ass||{})[rmAssK(n)]); const p=S.find(([g,n])=>eu.has(rmAssK(n))); if(p) return p; const d=S.find(([g,n])=>rmPossoPor(n)); return d?[...d.slice(0,3),"deleg"]:null; };
@@ -11392,7 +11398,8 @@ const RM_MOD0=()=>[rmMod0("o2t49","Óleo 2T · CC 49001 (Poda e Extirpação I)"
   rmMod0("olb49","Óleo lubrificante · CC 49001 (Poda e Extirpação I)","49001","I",RM_CAT0[1],40,20,"L","40 L (02 galões)",RM_REC1),rmMod0("olb32","Óleo lubrificante · CC 34001 (Poda e Extirpação II)","34001","II",RM_CAT0[1],40,20,"L","40 L (02 galões)",RM_REC2)];
 const rmMods=()=>{ const l0=(assins||{}).rmmod?.lista; let l=Array.isArray(l0)?rmCcFix(l0):RM_MOD0(); if(!l.some(m=>rmGerDe(m)==="DIROP")) l=l.concat(RM_MOD0_OP()); const ok=new Set(RM_ASS0.aut.concat(RM_ASS0.rec,RM_ASS_OP.aut,RM_ASS_OP.rec3,RM_ASS_OP.rec4).map(x=>rmAssK(x[0])));
   // R.Ms prontas guardadas antes da atualização dos nomes: troca pelas assinaturas atuais
-  return l.map(m=>{ const velho=[...(m.aut||[]),...(m.rec||[])].some(x=>!ok.has(rmAssK(x[0]))); return velho?{...m,aut:JSON.parse(JSON.stringify(rmAutDe(m.cc))),rec:JSON.parse(JSON.stringify(rmRecDe(m.cc)))}:m; }); }; // assinaturas atualizadas em 30/11/2026 (chefes de divisão A e B de cada poda)
+  // 03/12/2026: cada lado é conferido separado – escolher outro gerente/coordenador em "Autorizado por" NÃO mexe nos supervisores do "Recebido por"
+  return l.map(m=>{ const vA=(m.aut||[]).some(x=>!ok.has(rmAssK(x[0]))&&rmRank(x[1])>4), vR=(m.rec||[]).some(x=>!ok.has(rmAssK(x[0]))); return vA||vR?{...m,...(vA?{aut:JSON.parse(JSON.stringify(rmAutDe(m.cc)))}:{}),...(vR?{rec:JSON.parse(JSON.stringify(rmRecDe(m.cc)))}:{})}:m; }); }; // assinaturas atualizadas em 30/11/2026 (chefes de divisão A e B de cada poda)
 async function rmModsSalvar(lista){ const doc={lista,em:new Date().toISOString(),por:String(sessao.nome||"").toUpperCase()}; await db.collection(ASS_COL).doc("rmmod").set(doc); assins.rmmod=doc; }
 const rmSomaDias=(d,n)=>{ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
 // período de uso continua da última R.M do mesmo material e centro de custo (o próximo período começa no dia seguinte ao fim da anterior)
@@ -11490,8 +11497,9 @@ const rmOrdena=L=>(L||[]).map((x,i)=>[x,i]).sort((a,b)=>rmRank(a[0][1])-rmRank(b
 // pessoas para marcar: quem já assinou R.M neste lado + os padrões da planilha (os demais usuários entram por "Outra pessoa")
 const rmPesLista=g=>{ const M=new Map(); const add=(n,c)=>{ n=String(n||"").toUpperCase().trim(); if(n&&!M.has(n)) M.set(n,c||""); };
   // só a lista oficial de assinaturas (atualizada em 30/11/2026); outra pessoa entra por "Outra pessoa"
-  (RM_ASS0[g]||[]).forEach(([n,c])=>add(n,c)); RM_ASS0.aut.concat(RM_ASS0.rec).forEach(([n,c])=>add(n,c));
-  return [...M.entries()].filter(([n,c])=>rmLadoOk(g,c)); };
+  const ger=rmGerDe(RM_UI?.f||{}), A=ger==="DIROP"?RM_ASS_OP.aut:RM_ASS0.aut, Rc=ger==="DIROP"?RM_ASS_OP.rec3.concat(RM_ASS_OP.rec4):RM_ASS0.rec;
+  (g==="aut"?A:Rc).forEach(([n,c])=>add(n,c));
+  return [...M.entries()].filter(([n,c])=>rmLadoOk(g,c)&&(g!=="rec"||rmRecGerOk(ger,n,c))); };
 // "Autorizado por": diretor, gerente e coordenador · "Recebido por": chefe de divisão, supervisor e abaixo
 const rmLadoOk=(g,c)=>{ const k=rmRank(c); return g==="aut"?k<=4:k>=5; };
 const rmPessoas=()=>{ const M=new Map(); const add=(n,c)=>{ n=String(n||"").toUpperCase().trim(); if(n&&!M.has(n)) M.set(n,c||""); else if(n&&!M.get(n)&&c) M.set(n,c); };
@@ -11526,8 +11534,8 @@ function rmForm(){ const f=RM_UI.f, cat=rmCat();
   ${f._perUlt?`<p class="note" style="margin:0">📅 Período continua da R.M <b>${esc(f._perUlt.nota||"")}</b>, que foi até <b>${esc(fmtD(f._perUlt.fim))}</b>.</p>`:""}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="f" style="margin:0">Será utilizado de<input id="rm_ini" type="date" value="${esc(f.ini||"")}"></label><label class="f" style="margin:0">até<input id="rm_fim" type="date" value="${esc(f.fim||"")}"></label></div>
   <datalist id="rmPesL">${rmPessoas().map(([n])=>`<option value="${esc(n)}">`).join("")}</datalist>
-  ${[["aut","✍ Autorizado por"],["rec","📥 Recebido por"]].map(([g,t])=>{ const sel=(f[g]||[]).filter(x=>x&&x[0]), selN=new Set(sel.map(x=>x[0])), lst=rmOrdena(rmPesLista(g).filter(([n])=>!selN.has(n)));
-    const row=([n,c],on)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid ${on?"var(--green,#138A12)":"var(--line)"};border-radius:10px;cursor:pointer;background:${on?"rgba(19,138,18,.08)":"transparent"}"><input type="checkbox" data-rmck="${g}" data-n="${esc(n)}" data-cg="${esc(c||"")}"${on?" checked":""} style="width:24px;height:24px;flex:0 0 auto"><span style="min-width:0"><b>${esc(n)}</b><br><small style="text-transform:none">${esc(c||"sem cargo")}</small></span></label>`;
+  ${[["aut","✍ Autorizado por"],["rec","📥 Recebido por"]].map(([g,t])=>{ const sel=(f[g]||[]).filter(x=>x&&x[0]), selN=new Set(sel.map(x=>x[0])), oc=new Set(((f.ocAss||{})[g])||[]), lst=rmOrdena(rmPesLista(g).filter(([n])=>!selN.has(n)&&!oc.has(n)));
+    const row=([n,c],on)=>`<label style="position:relative;display:flex;gap:10px;align-items:center;padding:8px 28px 8px 10px;border:1px solid ${on?"var(--green,#138A12)":"var(--line)"};border-radius:10px;cursor:pointer;background:${on?"rgba(19,138,18,.08)":"transparent"}"><input type="checkbox" data-rmck="${g}" data-n="${esc(n)}" data-cg="${esc(c||"")}"${on?" checked":""} style="width:24px;height:24px;flex:0 0 auto"><span style="min-width:0"><b>${esc(n)}</b><br><small style="text-transform:none">${esc(c||"sem cargo")}</small></span><button type="button" data-rmastira="${g}" data-n="${esc(n)}" title="Tirar da lista" aria-label="Tirar ${esc(n)} da lista" style="position:absolute;top:4px;right:4px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:13px;line-height:22px;cursor:pointer;opacity:.6">✕</button></label>`;
     return `<div class="ckgrp" style="margin-top:4px">${t} <small style="text-transform:none;font-weight:600">· marque com X quem assina (${sel.length} marcada${sel.length===1?"":"s"}) · ${g==="aut"?"diretor, gerente e coordenador":"supervisores e chefes de divisão"} · a ordem segue a hierarquia</small></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px">${sel.map(x=>row(x,true)).join("")}${lst.map(x=>row(x,false)).join("")}</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-items:end"><label class="f" style="margin:0;grid-column:span 2">Outra pessoa<input id="rmNovo_${g}" list="rmPesL" placeholder="Nome (usuários do app ou digite)"></label><label class="f" style="margin:0">Cargo<input id="rmNovoC_${g}"></label><button type="button" class="btn sec" data-rmasadd="${g}" style="min-height:42px">➕ Marcar</button></div>`; }).join("")}
@@ -11691,9 +11699,11 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
     if(d.rmitdel!=null){ rmLer(); RM_UI.f.itens.splice(+d.rmitdel,1); if(!RM_UI.f.itens.length) RM_UI.f.itens.push({desc:"",cod:"",un:"",prop:"",efe:""}); re(); return; }
     if(d.rmdiadd!=null){ rmLer(); const cc=RM_CC.find(x=>x.cc===RM_UI.f.cc); const ja=RM_UI.f.dist.map(x=>x.div); const sug=RM_DIVS.find(x=>!ja.includes(x)&&(!cc?.div||x.startsWith(cc.div+" D")||x.startsWith(cc.div+" N")))||""; RM_UI.f.dist.push({div:sug,q:"",un:"ml"}); re(); return; }
     if(d.rmdidel!=null){ rmLer(); RM_UI.f.dist.splice(+d.rmdidel,1); re(); return; }
+    if(d.rmastira){ e.preventDefault(); rmLer(); const g=d.rmastira, n=d.n, f=RM_UI.f; f[g]=(f[g]||[]).filter(x=>x[0]!==n); f.ocAss=f.ocAss||{}; f.ocAss[g]=[...new Set([...(f.ocAss[g]||[]),n])]; re(); return; }
     if(d.rmasadd){ const g=d.rmasadd, n=String(($("#rmNovo_"+g)||{}).value||"").toUpperCase().trim(); let c=String(($("#rmNovoC_"+g)||{}).value||"").trim(); rmLer();
       if(!n){ toast("Escreva o nome da pessoa"); return; } if(!c) c=(rmPessoas().find(([x])=>x===n)||[])[1]||""; if(!c){ toast("Informe o cargo da pessoa"); return; }
-      if(!rmLadoOk(g,c)){ toast(g==="aut"?"Em \"Autorizado por\" só diretor, gerente e coordenador":"Em \"Recebido por\" vão supervisores e chefes de divisão (diretor, gerente e coordenador ficam em \"Autorizado por\")"); return; } const L=(RM_UI.f[g]=RM_UI.f[g]||[]); if(!L.some(x=>x[0]===n)) L.push([n,c]); RM_UI.f[g]=rmOrdena(L); re(); return; }
+      if(g==="rec"&&!rmRecGerOk(rmGerDe(RM_UI.f),n,c)){ toast(`Em "Recebido por" só assinam os supervisores da ${rmGerDe(RM_UI.f)==="DIROP"?"Gerência de Poda e Extirpação – DIROP (Poda III e IV)":"Gerência de Poda e Extirpação – DIRSEN (Poda I e II)"}`); return; }
+      if(!rmLadoOk(g,c)){ toast(g==="aut"?"Em \"Autorizado por\" só diretor, gerente e coordenador":"Em \"Recebido por\" vão supervisores e chefes de divisão (diretor, gerente e coordenador ficam em \"Autorizado por\")"); return; } const L=(RM_UI.f[g]=RM_UI.f[g]||[]); if(!L.some(x=>x[0]===n)) L.push([n,c]); if(RM_UI.f.ocAss?.[g]) RM_UI.f.ocAss[g]=RM_UI.f.ocAss[g].filter(x=>x!==n); RM_UI.f[g]=rmOrdena(L); re(); return; }
     if(d.rmasdel){ rmLer(); const [g,k]=d.rmasdel.split(":"); RM_UI.f[g].splice(+k,1); re(); return; }
     if(d.rmasup){ rmLer(); const [g,k0]=d.rmasup.split(":"), k=+k0, L=RM_UI.f[g]; if(k>0){ [L[k-1],L[k]]=[L[k],L[k-1]]; } re(); return; }
     if(d.rmcun){ RM_UI.catUn=d.rmcun; document.querySelectorAll("[data-rmcun]").forEach(x=>{ x.classList.toggle("pri",x===b); x.classList.toggle("sec",x!==b); }); $("#rmcUn").value=d.rmcun; return; }
@@ -11732,7 +11742,7 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
       const it=f.itens.filter(i=>i.desc); if(!f.nota) return er("Informe o nº da nota."); if(!f.dataNota) return er("Informe a data da nota."); if(!f.cc) return er("Escolha o centro de custo.");
       if(!it.length) return er("Informe pelo menos um material."); if(it.some(i=>!rmNum(i.prop))) return er("Informe a quantidade de proposta de cada material."); if(it.some(i=>!i.un)) return er("Escolha a unidade de cada material.");
       if(f.ini&&f.fim&&f.fim<f.ini) return er("O período de uso termina antes de começar.");
-      f.aut=rmOrdena((f.aut||[]).filter(([n])=>n)); f.rec=rmOrdena((f.rec||[]).filter(([n])=>n)); if(!f.aut.length) return er("Escolha pelo menos uma pessoa em \"Autorizado por\"."); if(!f.rec.length) return er("Escolha pelo menos uma pessoa em \"Recebido por\".");
+      f.aut=rmOrdena((f.aut||[]).filter(([n])=>n)); f.rec=rmOrdena((f.rec||[]).filter(([n])=>n)); if(!f.aut.length) return er("Escolha pelo menos uma pessoa em \"Autorizado por\"."); if(!f.rec.length) return er("Escolha pelo menos uma pessoa em \"Recebido por\"."); { const gg=rmGerDe(f), fora=f.rec.filter(([n,c])=>!rmRecGerOk(gg,n,c)); if(fora.length) return er(`Em "Recebido por" só assinam os supervisores da gerência desta R.M (${gg==="DIROP"?"DIROP – Poda III e IV":"DIRSEN – Poda I e II"}). Desmarque: ${fora.map(x=>x[0]).join(", ")}.`); }
       const dupN=rmTodas().find(r=>r._k!==RM_UI.ed&&rmNorm(r.nota)===rmNorm(f.nota)&&r.cc===f.cc&&(r.itens||[]).some(i=>it.some(j=>rmNorm(j.desc)===rmNorm(i.desc))));
       if(dupN&&b.dataset.ok!=="1"){ b.dataset.ok="1"; return er(`Já existe a R.M ${dupN.nota} do CC ${dupN.cc} com esse material (${fmtD(dupN.dataNota)}). Toque de novo em salvar se for mesmo outra R.M.`); }
       const k=RM_UI.ed||("rm_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), ant=assins[k]||{};
