@@ -3007,7 +3007,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03c";
+const APP_VERSAO="2026.12.03h";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4735,7 +4735,7 @@ function montar(root) {
       [["po", "qtd_poda"], ["ex", "qtd_extirpacao"], ["de", "qtd_destocamento"]].forEach(([a, b]) => { if (e[a] != null) q[b] = +e[a] || 0; }); return q; };
     const gv = vistGerVis(); return vistSoAbertos(_base.concat(man).map(ED).filter((p) => { const rr = (VIST.regs || {})[p.id] || {}; return !rr.cancelado_vist && !rr.finalizado_vist; })).map((p) => ((VIST.regs || {})[p.id] || {}).urb_cad ? { ...p, urbantrim: "sim" } : p).filter((p) => !gv || (p.ger || "DIRSEN") === gv); };
   function carregar() { VIST.iniciar(); S.proc = todosProc(); listas(); S.erro = ""; S.carregando = !VIST.pronto; if (!VIST.pronto) setTimeout(() => { VIST.iniciar(); if (S.carregando && VIST.pronto) { S.carregando = false; S.reg = VIST.regs; render(); } }, 1500); render(); }
-  function aoVivo() { setTimeout(() => urbCorrecao1311(), 4000); VIST.ouvir(() => { if (!S._c1311) setTimeout(() => urbCorrecao1311(), 2000); S.reg = VIST.regs; S.rotas = VIST.rotas; const n0 = S.proc.length; S.proc = todosProc(); if (S.proc.length !== n0) _idx = null; S.carregando = false; if (VIST.erro) S.erro = VIST.erro; if (!root.hidden && root.offsetParent !== null) render(); }); S.reg = VIST.regs; S.rotas = VIST.rotas; }
+  function aoVivo() { setTimeout(() => urbCorrecao1311(), 4000); VIST.ouvir(() => { if (!S._c1311) setTimeout(() => urbCorrecao1311(), 2000); S.reg = VIST.regs; S.rotas = VIST.rotas; const n0 = S.proc.length; S.proc = todosProc(); if (S.proc.length !== n0) _idx = null; S.carregando = false; if (VIST.erro) S.erro = VIST.erro; setTimeout(() => { try { vistProgSync(); } catch (e) {} }, 5000); if (!root.hidden && root.offsetParent !== null) render(); }); S.reg = VIST.regs; S.rotas = VIST.rotas; }
   // falha de internet (não é recusa do banco): tenta de novo e, se não der, guarda no celular e envia sozinho depois
   const ehRede = (e) => /failed to fetch|networkerror|load failed|network request failed|timeout|timed out|offline|err_internet|err_network|fetch/i.test(String(e && e.message || e || "")) && !/colecao_valida|row-level|violates|permission|policy/i.test(String(e && e.message || e || ""));
   const FILA_K = "gpe_vist_fila";
@@ -6009,6 +6009,10 @@ function montar(root) {
         ${grupo("2 · Execução", "dos não executados", [card("semenv", "Falta enviar", "mandar para a supervisão", N.semenv ? "pend" : "n"), card("env", "Com a turma", "enviado, aguardando execução", "and"), card("exe", "Executado", "feito pela turma", "ok")])}
         ${grupo("3 · Baixa no sistema", "fechar o processo", [card("semb", "Falta baixar", "aguardando baixa", N.semb ? "pend" : "n"), card("bx", "Baixado", "concluído no sistema", "ok")])}
         ${grupo("4 · Urbantrim", "cadastro e baixa", [card("urbcad", "Falta cadastrar", "cadastrar no Urbantrim", N.urbcad ? "alr" : "n"), card("urbbx", "Falta baixar", "aguardando baixa no Urbantrim", N.urbbx ? "pend" : "n"), card("urbok", "Baixado", "concluído no Urbantrim", "ok")])}
+        ${(() => { const P = {}; A.D.filter((p) => R(p).envio && R(p).envio.sup).forEach((p) => { const r = R(p), m = String(r.envio.sup).match(/PODA\s+(IV|III|II|I)\b/i), k = m ? "PODA " + m[1].toUpperCase() : "OUTRA"; const g = (P[k] = P[k] || { env: 0, tur: 0, exe: 0 }); g.env++; if (r.execucao || r.baixa) g.exe++; else g.tur++; });
+          const ord = ["PODA I", "PODA II", "PODA III", "PODA IV", "OUTRA"], L = ord.filter((k) => P[k]); if (!L.length) return "";
+          const nm = { "PODA I": "Poda I · João Braz", "PODA II": "Poda II · Sudoeste", "PODA III": "Poda III", "PODA IV": "Poda IV", OUTRA: "Outras" };
+          return `<div class="vp-fg"><div class="vp-fh"><b>5 · Processos por poda</b><small>mandados × executados até o momento</small></div><div class="vp-fl">${L.map((k) => `<div class="vp-fc vp-t-n" style="cursor:default;min-width:180px"><span style="font-size:15px">${nm[k]}</span><div style="display:flex;gap:14px;align-items:flex-end;margin:4px 0"><div><b>${P[k].env}</b><em style="display:block">mandados</em></div><div><b style="color:#15803d">${P[k].exe}</b><em style="display:block">executados</em></div><div><b style="color:#b45309">${P[k].tur}</b><em style="display:block">faltam</em></div></div><div style="height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden"><i style="display:block;height:100%;width:${P[k].env ? Math.round(P[k].exe / P[k].env * 100) : 0}%;background:#15803d"></i></div><em>${P[k].env ? Math.round(P[k].exe / P[k].env * 100) : 0}% executado até agora</em></div>`).join("")}</div></div>`; })()}
         ${alerta}</div>`; })()}
     <div class="vp-ctl"><label class="vp-f">Regional<select id="vp-rreg"><option value="">Todas</option>${REGS.map((r) => `<option value="${r}"${S.rreg === r ? " selected" : ""}>${cap(r)}</option>`).join("")}</select></label>
     <label class="vp-f vp-grow">Buscar<input type="search" id="vp-rq" name="vp-busca-resumo" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="${esc(S.rq || "")}" placeholder="Processo, rua, vistoriador"></label></div>
@@ -6235,7 +6239,7 @@ function montar(root) {
   // baixa no Urbantrim EM LOTE (gerente / administrador): para registrar no app as baixas que já foram feitas no Urbantrim
   // ----- vistoria → serviço extra na programação da supervisão -----
   async function vistProgCriar(p, sup) { if (typeof saveDoc !== "function") throw new Error("programação indisponível");
-    const r = R(p), so = (typeof supOf === "function" && supOf(sup)) || {}, dt = hoje(), sis = sistemaDe(p), os = sis === "INTRANET";
+    const r = R(p), so = (typeof supOf === "function" && supOf(sup)) || {}, dt = typeof vistDiaProg === "function" ? vistDiaProg(sup) : hoje(), sis = sistemaDe(p), os = sis === "INTRANET";
     const q = {}; if (+p.qtd_poda) q["30.2.1"] = +p.qtd_poda; if (+p.qtd_extirpacao) q["31.1.1"] = +p.qtd_extirpacao;
     const end = String(p.endereco || "").toUpperCase(), bai = String(p.setor || "").toUpperCase(), agora = new Date().toISOString();
     const body = { supervisao: sup, encarregado: so.enc || "", grupo: so.grupo || "", turno: so.turno || "", equipe: "1ª EQUIPE", viatura: "",
@@ -6247,6 +6251,16 @@ function montar(root) {
       extra: { origem: "VISTORIA DE PROCESSO", just: "PROCESSO ENVIADO PELA COORDENAÇÃO/GERÊNCIA PARA EXECUÇÃO (" + usuario() + ")", justSel: "Outra", justComp: "", por: usuario(), uid: meuId(), em: agora },
       vistId: p.id, origem: "vistoria", autor: meuId(), criadoEm: agora, historico: [], _acao: "Cadastrado como serviço extra pela vistoria de processo (" + usuario() + ")" };
     const id = typeof newId === "function" ? newId() : "v" + Date.now().toString(36); const res = await saveDoc(id, body); if (res !== "ok" && res !== "fila") throw new Error("não salvou (" + res + ")"); return id; }
+  // garantia: todo processo destinado a uma supervisão (e ainda não executado) TEM que estar na programação dela como serviço extra.
+  // Se o envio não tiver o serviço na programação (enviado antes dessa regra, ou o serviço foi apagado), o app cadastra sozinho.
+  let _syncEm = 0, _syncRod = false;
+  async function vistProgSync() { if (_syncRod || Date.now() - _syncEm < 120000) return; if (!pode.coord() || typeof todosGlobal !== "function" || typeof saveDoc !== "function" || !db) return;
+    const T = todosGlobal(); if (T.length < 50) return; _syncEm = Date.now(); _syncRod = true; let n = 0;
+    try { const porVist = new Set(T.filter((x) => x.vistId && !x.arquivado).map((x) => x.vistId)), porId = new Set(T.filter((x) => !x.arquivado).map((x) => x.id));
+      const L = S.proc.filter((p) => { const r = R(p); return r.envio && r.envio.sup && r.situacao === "nao_executado" && !r.execucao && !r.baixa && !r.urb_nao && !r.precisa_parecer && !(r.envio.progId && porId.has(r.envio.progId)) && !porVist.has(p.id); }).slice(0, 40);
+      for (const p of L) { try { const progId = await vistProgCriar(p, R(p).envio.sup); if (await gravar([p.id], { envio: { ...R(p).envio, progId, progAuto: new Date().toISOString() } })) n++; } catch (e) {} }
+      if (n) toast(`${n} processo${n === 1 ? "" : "s"} já destinado${n === 1 ? "" : "s"} a supervisões ${n === 1 ? "foi registrado" : "foram registrados"} na programação como serviço extra`, 7000);
+    } finally { _syncRod = false; } }
   async function vistProgCancelar(progId) { try { const rec = (typeof todosGlobal === "function" ? todosGlobal() : []).find((x) => x.id === progId); if (rec && typeof isProg === "function" && isProg(rec)) { const upd = { ...rec, arquivado: true, _acao: "Envio da vistoria cancelado: serviço extra arquivado" }; delete upd.id; delete upd._fila; await saveDoc(progId, upd); } } catch (e) {} }
   // ----- importar planilha de cancelamentos do Urbantrim (ex.: relatorio_cancelamentos_urbantrim_2026-11-13.xlsx) → marca "Baixado no Urbantrim" -----
   // correção pedida pelo gerente (16/11/2026): os 242 processos cancelados no Urbantrim em 13/11/2026 (planilha relatorio_cancelamentos_urbantrim_2026-11-13.xlsx)
@@ -12094,9 +12108,22 @@ const vistSupPode=sup=>!!sessao&&!soLeitura()&&((["supervisor","supervisor1"].in
 const osPodeIniciar=sup=>!!sessao&&!soLeitura()&&((["supervisor","supervisor1"].includes(sessao.perfil)&&sessao.sup===sup)||(isGerente()&&noEscopo(sup))||(sessao.perfil==="coordenador"&&noEscopo(sup))||(sessao.perfil==="gerencia_op"&&noEscopo(sup)));
 // dia da O.S da turma: a noturna que começou ontem continua sendo a O.S de ontem até as 07:00
 const diaOS=sup=>{ if(supOf(sup)?.turno==="NOTURNO"&&new Date().getHours()<7){ const x=new Date(hoje()+"T12:00"); x.setDate(x.getDate()-1); return iso(x); } return hoje(); };
+// processo destinado pela coordenação: entra no dia da O.S da supervisão (o noturno antes das 7h ainda é o plantão de ontem); se a turma estiver de folga, no próximo dia de trabalho
+const vistDiaProg=sup=>{ let d=diaOS(sup); for(let i=0;i<7&&!trabalha(sup,d);i++){ const x=new Date(d+"T12:00"); x.setDate(x.getDate()+1); d=iso(x); } return d; };
+// processo destinado que ficou para trás sem O.S (a turma não iniciou a O.S naquele dia): passa sozinho para o dia da O.S atual, para o supervisor enviar ao fiscal
+let _rolEm=0;
+async function vistProgRolar(){ if(!sessao||!db||soLeitura()||Date.now()-_rolEm<60000) return; _rolEm=Date.now();
+  const pode=r=>isGerente()||isAdm()||["coordenador","gerencia_op"].includes(sessao.perfil)||(["supervisor","supervisor1"].includes(sessao.perfil)&&r.supervisao===sessao.sup);
+  // fica aberto até ser executado: se não foi executado no dia (sem O.S, ou a O.S do dia acabou sem executar), passa para a O.S do dia atual;
+  // o que o fiscal já executou (aguardando a baixa) não muda de dia – o supervisor dá a baixa normalmente
+  const andando=r=>{ const o=r.osDia, sv=o?.sv?.[r.id]; if(!o) return false; const x=sv?.fim?.exec; if(x&&(x.sit==="SIM"||x.sit==="PARCIAL"||x.ja)) return true; if(!o.fim&&(sv?.start||(o.start&&!o.porServ))) return true; if(osNoturnaAberta(r)) return true; return false; };
+  const L=todosGlobal().filter(r=>r.vistId&&!r.arquivado&&r.status==="PROGRAMADO"&&!r._fila&&!r.relat?.ass&&r.supervisao&&noEscopo(r.supervisao)&&r.data<diaOS(r.supervisao)&&!andando(r)&&pode(r)).slice(0,30);
+  for(const r of L){ const d=vistDiaProg(r.supervisao); if(!d||d<=r.data) continue; const upd={...r}; delete upd.id; delete upd._fila;
+    if(upd.osDia){ upd.osAnt=[...(r.osAnt||[]),{num:r.osDia.num||"",em:r.osDia.em||"",fiscal:r.osDia.fiscal?.nome||"",data:r.data,fim:!!r.osDia.fim}].slice(-10); delete upd.osDia; }
+    upd.data=d; upd.dia=diaDe(d); upd.semana=semanaDe(d); upd._acao=`Processo destinado ainda não executado: continua aberto e passou para ${fmtD(d)} (entra na O.S do dia para o supervisor enviar ao fiscal)`; try{ await saveDoc(r.id,upd); }catch(e){} } }
 // depois das 07:00 a O.S noturna de ontem sai do envio, mas se já foi enviada e não foi finalizada continua até o fiscal finalizar
 const osNoturnaAberta=r=>{ if(supOf(r.supervisao)?.turno!=="NOTURNO"||!r.osDia||r.osDia.fim) return false; const x=new Date(hoje()+"T12:00"); x.setDate(x.getDate()-1); return r.data===iso(x); };
-function osDiaGrupos(){ if(!sessao) return []; const G=[];
+function osDiaGrupos(){ if(!sessao) return []; const G=[]; try{ vistProgRolar(); }catch(e){}
   // todo serviço programado para o dia gera a O.S, inclusive o serviço extra (para o fiscal registrar a execução e as fotos)
   todos().filter(r=>r.supervisao&&(r.data===diaOS(r.supervisao)||osNoturnaAberta(r))&&!r.avulso&&!r.ocorrencia&&!r.arquivado&&r.osCanc?.data!==r.data&&r.supervisao&&noEscopo(r.supervisao)&&(!travado()||r.supervisao===sessao.sup)&&(!r.vistId||!!r.osDia||vistSupPode(r.supervisao))).forEach(r=>{
     const k=r.supervisao+"|"+(r.equipe||"")+(r.data!==diaOS(r.supervisao)?"|"+r.data:""); let g=G.find(x=>x.k===k); if(!g){ g={k,sup:r.supervisao,eq:r.equipe||"",dia:r.data,rs:[]}; G.push(g); } g.rs.push(r); });
@@ -13245,7 +13272,7 @@ document.addEventListener("click",async e=>{ const dt=e.target.closest("[data-vr
     const t=document.createElement("button"); t.dataset.osadd=g.k; t.hidden=true; document.body.appendChild(t); t.click(); t.remove(); }
   else { OS_FIS_ESC[g.k]=sem?{sem:true}:{id:f.id,nome:f.nome,zap:((acesso||{})[f.id]||{}).zap||""}; const t=document.createElement("button"); t.hidden=true; document.body.appendChild(t); try{ await osIniciar(g,t); }finally{ t.remove(); } }
   try{ renderAll(); }catch(x){} try{ if(document.querySelector('[aria-label="Iniciar O.S do dia"]')) abrirOsDia(); }catch(x){} },true);
-function renderInicio(){ renderInicio0(); try{ ocInicioBox(); }catch(e){} }
+function renderInicio(){ renderInicio0(); try{ ocInicioBox(); }catch(e){} try{ vistProgRolar(); }catch(e){} }
 // atendimentos de emergência em andamento aparecem no topo do Início: tocar em Finalizar abre o mesmo atendimento para a última foto
 function ocInicioBox(){ const h=$("#inicioBox"); if(!h||!sessao) return; const old=$("#ocIniBox"); if(old) old.remove(); const L=ocAbertas(); if(!L.length) return;
   const d=document.createElement("div"); d.id="ocIniBox"; d.style.cssText="margin:0 0 12px;padding:12px;border-radius:14px;border:2px solid #d97706;background:#fff7e6;color:#7a4a00;display:grid;gap:8px";
