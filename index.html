@@ -1448,6 +1448,7 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
     <label class="f" id="solWrap" hidden>Nome do solicitante (obrigatório – sai no relatório)<input id="solic" placeholder="Nome de quem pediu o serviço" autocomplete="off"></label>
     <label class="f" id="pedWrap" hidden>Nº do PED (se houver)<input id="ped" placeholder="Nº do PED"></label>
     <label class="f" id="parWrap" hidden>Nº do parecer técnico (se houver)<input id="parecer" placeholder="Ex.: 123/2026"></label>
+    <label class="f" id="dvWrap" hidden>Data da vistoria (se houver – sai no relatório)<input id="dtVist" type="date"></label>
   </section>
   <section class="card" id="secImp" hidden>
     <div class="step">Impacto na <b>programação do dia</b></div>
@@ -2010,8 +2011,21 @@ async function carregarHistorico(){
 function todos(incHist){ const all=todosGlobal(incHist); return (typeof travado==="function"&&travado()) ? all.filter(r=>r.supervisao===sessao.sup) : escopoG() ? all.filter(r=>noEscopo(r.supervisao)) : all; }
 // 03/12/2026: serviço da vistoria repetido (mesmo processo na mesma supervisão, ainda programado) nunca aparece duas vezes em nenhuma tela:
 // fica o que já foi para o fiscal; senão o mais antigo
+// 03/12/2026: serviço executado (baixa EXECUTADO na programação, com o nº do processo / PED / O.S) conta como executado em todo o app,
+// mesmo que tenha sido lançado por fora da vistoria (ex.: Av. 136 – processo 1976017 executado pelo Osmar em 19/11)
+let _pxIdx=null, _pxEm=0, _pxN=-1;
+function procExecIdx(){ const n=(typeof registros!=="undefined"&&registros)?registros.length:0; if(_pxIdx&&_pxN===n&&Date.now()-_pxEm<20000) return _pxIdx; const M=new Map();
+  try{ registros.forEach(r=>{ if(!r||r.arquivado||r.status!=="SIM") return; if(r.multiDia&&r.multiDia.n<r.multiDia.de) return; const d=String(r.dataExec||r.data||"").slice(0,10);
+    [...new Set([r.processo,r.ped,r.relat?.processo,r.relat?.ped].map(x=>String(x||"").replace(/\D/g,"").replace(/^0+/,"")).filter(x=>x.length>=5))].forEach(k=>{ const o=M.get(k); if(!o||d>o.data) M.set(k,{data:d,id:r.id,sup:r.supervisao||"",rel:!!r.relat?.ass}); }); }); }catch(e){}
+  _pxIdx=M; _pxEm=Date.now(); _pxN=n; return M; }
+function procExecDe(nums,desde){ const M=procExecIdx(); let b=null; (nums||[]).map(x=>String(x||"").replace(/\D/g,"").replace(/^0+/,"")).filter(x=>x.length>=5).forEach(k=>{ const o=M.get(k); if(o&&(!desde||o.data>=String(desde).slice(0,10))&&(!b||o.data>b.data)) b=o; }); return b; }
+// 03/12/2026: nº vindo da vistoria às vezes junta tudo ("O.S 1967774 PED: 1808818"): separa o nº da O.S / processo do nº do PED
+function osPedSep(t){ const s0=String(t||"").trim(); if(!s0) return {num:"",ped:""}; const m=s0.match(/\bPED\b\W*([\d.\/-]{4,})?/i), ped=m&&m[1]?m[1].replace(/[.\s]/g,""):"";
+  let resto=(m?s0.slice(0,m.index)+" "+s0.slice(m.index+m[0].length):s0).replace(/\b(O\.?\s?S\.?|OS|PROCESSO|PROC\.?)(?=\s|$|\d)\s*(N[º°O]?\.?)?\s*/gi," ").replace(/\s+/g," ").replace(/^[\s\/:–-]+|[\s\/:–-]+$/g,"").trim();
+  return {num:resto,ped}; }
 function vistSemRepetido(L){ const G=new Map(), feito=new Set(), kDe=r=>{ const d=String(r.processo||"").replace(/\D/g,"").replace(/^0+/,""); return String(r.supervisao||"")+"|"+(d.length>=5?"n"+d:"v"+r.vistId); };
   L.forEach(r=>{ if(!r||!r.vistId||r.arquivado) return; if(r.status==="SIM") feito.add(kDe(r)); if(r.status!=="PROGRAMADO") return; const k=kDe(r); (G.get(k)||G.set(k,[]).get(k)).push(r); });
+  try{ const regs=(typeof VIST!=="undefined"&&VIST.regs)||{}; G.forEach((xs,k)=>{ if(feito.has(k)) return; const x0=xs[0]; if(procExecDe([x0.processo,x0.ped],"")) feito.add(k); }); }catch(e){}
   const fora=new Set(); G.forEach((xs,k)=>{ if(feito.has(k)) xs.forEach(x=>{ if(!x.relat?.ass&&!x.fotosFiscal&&!x.osDia?.sv) fora.add(x); }); }); G.forEach((xs,k)=>{ if(xs.length<2||feito.has(k)) return; const fica=xs.find(x=>x.osDia?.sv&&Object.values(x.osDia.sv).some(v=>v&&v.start))||xs.find(x=>x.osDia)||xs.slice().sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||"")))[0]; xs.forEach(x=>{ if(x!==fica&&!x.relat?.ass&&!x.fotosFiscal) fora.add(x); }); });
   return fora.size?L.filter(r=>!fora.has(r)):L; }
 // 03/12/2026: turno NOTURNO vai das 18h de um dia às 6h do outro – tudo que a turma noturna faz de madrugada (até as 07h, com tolerância)
@@ -3033,7 +3047,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03z36";
+const APP_VERSAO="2026.12.03z40";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -3387,8 +3401,11 @@ const fotosOk=r=>fotoObrig(r).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.
 const relMatSup=sup=>{ const u=Object.values(acesso||{}).find(x=>x.perfil==="supervisor"&&x.ativo&&x.sup===sup); return u?String(u.matricula||"").replace(/^m/i,""):""; };
 function relCarregar(r){ let R=r.relat||null; if(!R){ const ant=relCadeia(r).slice(0,-1).reverse().find(x=>x.relat); R=ant?{...ant.relat,ass:null}:{}; } relMidia={...(R.midia||{})};
   { const ff=r.fotosFiscal; if(ff) relSlots().forEach(x=>{ if(!relMidia[x.k]&&ff[x.k]) relMidia[x.k]=ff[x.k]; }); }
-  relTipo=r.tipo||""; $("#rlProc").value=R.processo||r.processo||""; $("#rlSist").value=R.sist||r.procSist||""; $("#rlPed").value=R.ped||r.ped||""; relIdUI();
-  $("#rlParecer").value=R.parecer||r.parecer||""; $("#rlVist").value=R.vistoria||""; $("#rlSolic").value=R.solicitante||r.solicitante||""; $("#rlArv").value=R.arvore||""; $("#rlGalho").value=R.galho||"";
+  relTipo=r.tipo||""; { const sp=osPedSep(R.processo||r.processo||""); $("#rlProc").value=sp.num; $("#rlPed").value=R.ped||r.ped||sp.ped||""; } $("#rlSist").value=R.sist||r.procSist||""; relIdUI();
+  const vreg=(()=>{ try{ return (typeof VIST!=="undefined"&&VIST.regs&&r.vistId)?VIST.regs[r.vistId]||null:null; }catch(e){ return null; } })(), vproc=(()=>{ try{ return r.vistId&&typeof VIST_PROC==="function"?VIST_PROC().find(p=>p.id===r.vistId)||null:null; }catch(e){ return null; } })();
+  if(!$("#rlProc").value.trim()&&vproc){ const sp=osPedSep(vproc.processo||""); $("#rlProc").value=sp.num; if(!$("#rlPed").value) $("#rlPed").value=sp.ped||""; }
+  if(relTipo==="PROCESSO"&&!$("#rlSist").value){ const n=$("#rlProc").value; $("#rlSist").value=/^\d{2}\.\d{2}\.\d{9}-\d$/.test(n.trim())?"SEI":/GED/i.test(n)?"GED":"INTRANET"; try{ relIdUI(); }catch(e){} }
+  $("#rlParecer").value=R.parecer||r.parecer||(vproc&&vproc.parecer&&typeof parecerTxt==="function"?parecerTxt(vproc.parecer):"")||""; $("#rlVist").value=R.vistoria||r.dataVistoria||String(vreg?.data_vistoria||"").slice(0,10)||""; $("#rlSolic").value=R.solicitante||r.solicitante||String(vreg?.solicitante||vreg?.manual?.solicitante||"").toUpperCase()||(vproc&&(vproc.solicitante||vproc.requerente)?String(vproc.solicitante||vproc.requerente).toUpperCase():"")||""; $("#rlArv").value=R.arvore||""; $("#rlGalho").value=R.galho||"";
   $("#rlMat").value=R.matricula||relMatSup(r.supervisao);
   $("#rlSig").innerHTML=sigBlocoHtml("rS",r.supervisao).replace("Supervisor que entrega","Supervisor responsável pelo serviço");
   const h=$("#rlFotos"); if(relJa==="mor"){ h.innerHTML=`<div class="ckgrp">📷 Registro fotográfico</div><p class="note" style="margin:0">O proprietário/morador <b>não autorizou</b> o serviço: o relatório sai <b>sem fotos</b>, informando a não autorização. Anexe ao processo junto com o <b>termo de responsabilidade</b>.</p>`; return; }
@@ -3562,7 +3579,7 @@ function equipeOpts(){ const s=supOf(form.sup); const o3=$("#equipe").querySelec
   if(form.mode==="prog"&&!form.base) eqVtSync("eq"); }
 $("#s_tipo").addEventListener("change",sProcUI); $("#s_tipo").addEventListener("change",()=>{ try{ relSync(); }catch(e){} });
 const TIPO_LBL={"O.S":"PROCESSO INTRANET","PROCESSO":"PROCESSO"}; // um botão só "PROCESSO"; embaixo escolhe SEI ou INTRANET (INTRANET grava como O.S, como antes) // nomes mostrados na escolha do tipo de local
-chipRow($("#tipoChips"), TIPOS.map(t=>({v:t,h:esc(TIPO_LBL[t]||t)})), v=>{if(v==="PROCESSO"&&$("#procSist").value==="INTRANET") v="O.S"; form.tipo=v;setPressed($("#tipoChips"),v);if(v==="PROCESSO"&&!$("#procSist").value)$("#procSist").value="SEI";if(!temProc(v)){$("#processo").value="";$("#solic").value="";$("#parecer").value="";$("#ped").value="";}if(!temProc(v))$("#procSist").value="";if(!TIPOS_180.has(v))$("#areaId").value="";procUI();servUI();checaDup()});
+chipRow($("#tipoChips"), TIPOS.map(t=>({v:t,h:esc(TIPO_LBL[t]||t)})), v=>{if(v==="PROCESSO"&&$("#procSist").value==="INTRANET") v="O.S"; form.tipo=v;setPressed($("#tipoChips"),v);if(v==="PROCESSO"&&!$("#procSist").value)$("#procSist").value="SEI";if(!temProc(v)){$("#processo").value="";$("#solic").value="";$("#parecer").value="";$("#ped").value="";if($("#dtVist"))$("#dtVist").value="";}if(!temProc(v))$("#procSist").value="";if(!TIPOS_180.has(v))$("#areaId").value="";procUI();servUI();checaDup()});
 // serviço a executar: pode marcar vários; grava junto, separado por " + " (ex.: "PODA DE MANUTENÇÃO + EXTIRPAÇÃO")
 const servSel=new Set();
 $("#servChips").innerHTML=SERVICOS.map(x=>`<button type="button" class="chip" data-sv="${esc(x)}" aria-pressed="false">${x==="OUTRO"?"Outro (especificar)":esc(x.charAt(0)+x.slice(1).toLowerCase())}</button>`).join("");
@@ -3619,7 +3636,7 @@ const procNum=r=>`${r.tipo==="PROCESSO"&&r.procSist?r.procSist+" ":""}${r.proces
 function procUI(){ const tem=temProc(form.tipo);
   { const bo=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="O.S"), bp=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="PROCESSO");
     if(bo) bo.hidden=true; if(bp) bp.setAttribute("aria-pressed",String(tem)); if(form.tipo==="O.S") $("#procSist").value="INTRANET"; else if(form.tipo==="PROCESSO"&&$("#procSist").value==="INTRANET") form.tipo="O.S";
-    const og=$("#procSist").querySelector('option[value="GED"]'); if(og) og.hidden=$("#procSist").value!=="GED"; } $("#procWrap").hidden=!(tem||$("#processo").value.trim()); $("#solWrap").hidden=!(tem||$("#solic").value.trim()); $("#parWrap").hidden=!(tem||$("#parecer").value.trim()); $("#pedWrap").hidden=!(tem||$("#ped").value.trim()); $("#sistWrap").hidden=!tem;
+    const og=$("#procSist").querySelector('option[value="GED"]'); if(og) og.hidden=$("#procSist").value!=="GED"; } $("#procWrap").hidden=!(tem||$("#processo").value.trim()); $("#solWrap").hidden=!(tem||$("#solic").value.trim()); $("#parWrap").hidden=!(tem||$("#parecer").value.trim()); { const dv=$("#dvWrap"); if(dv) dv.hidden=!(tem||$("#dtVist").value); } $("#pedWrap").hidden=!(tem||$("#ped").value.trim()); $("#sistWrap").hidden=!tem;
   $("#procLbl").textContent = form.tipo==="O.S" ? "Nº do processo Intranet / O.S (obrigatório)" : form.tipo==="PROCESSO" ? "Nº do processo (obrigatório)" : "Nº do processo / O.S (registrado antes)"; }
 // SEI ou INTRANET: INTRANET vira o tipo "O.S" (processo Intranet), SEI/GED o tipo "PROCESSO"
 document.addEventListener("change",e=>{ if(e.target.id!=="procSist"||!temProc(form.tipo)) return; form.tipo=e.target.value==="INTRANET"?"O.S":"PROCESSO"; procUI(); try{ servUI(); checaDup(); modeUI(); }catch(x){} });
@@ -3976,7 +3993,7 @@ $("#cancelEdit").onclick=()=>{ const back=form.mode!=="prog", oc=form.mode==="oc
 function fillCommon(r){ try{ const x=r?.extra; $("#extraChk").checked=!!x; form.extraModo=!!x; $("#extraOrigem").value=x?([...$("#extraOrigem").options].some(o=>o.value===x.origem)?x.origem:"Outro"):""; $("#extraOutro").value=x&&![...$("#extraOrigem").options].some(o=>o.value===x.origem)?x.origem:""; { const js=$("#extraJustSel"), ok=x&&x.justSel&&[...js.options].some(o=>o.value===x.justSel); js.value=x?(ok?x.justSel:"Outra"):""; $("#extraJust").value=x?(ok?(x.justComp||""):(x.just||"")):""; } }catch(e){}
   form.sup=r.supervisao||""; $("#equipe").value=r.equipe||"1ª EQUIPE"; $("#viatura").value=(r.viatura==="SKAY"||r.viatura==="SKY")?"SKY 5074.0":(r.viatura||"SPLINTER 5063.6");
   $("#data").value=r.data||""; dataUI(); if(r.semana)$("#semana").value=r.semana+"ª";
-  bairroCarregar("bairro",r.bairro||""); endCarregar("e_", r.logradouro||""); form.tipo=r.tipo||""; $("#processo").value=r.processo||""; $("#solic").value=r.solicitante||""; $("#parecer").value=r.parecer||""; $("#ped").value=r.ped||""; $("#procSist").value=r.procSist||""; $("#areaId").value=r.areaId||""; servCarregar(r.servico);
+  bairroCarregar("bairro",r.bairro||""); endCarregar("e_", r.logradouro||""); form.tipo=r.tipo||""; $("#processo").value=r.processo||""; $("#solic").value=r.solicitante||""; $("#parecer").value=r.parecer||""; $("#ped").value=r.ped||""; if($("#dtVist")) $("#dtVist").value=r.dataVistoria||""; $("#procSist").value=r.procSist||""; $("#areaId").value=r.areaId||""; servCarregar(r.servico);
   $("#obs").value=r.obs||"";
   setPressed($("#supChips"),form.sup); setPressed($("#tipoChips"),form.tipo); procUI();
 }
@@ -4129,6 +4146,7 @@ function abrirBaixa(r, pre){ if(ehFiscal()&&(!fisPode("baixa")||(r&&relTem(r))))
     if(s){$("#s_data").value=s.data||r.data;bairroCarregar("s_bairro",s.bairro||"");endCarregar("se_", s.logradouro||"");$("#s_tipo").value=s.tipo||"";$("#s_processo").value=s.processo||"";sProcUI();writeQ("s_",s.qtd||{},$("#qtdSub"))}
     if(r.fiscal){$("#fiscal").value=r.fiscal;$("#fiscalN").value=r.fiscal}
   }
+  { const fn=r.fiscal||r.osDia?.sv?.[r.id]?.fim?.por||r.osDia?.fiscal?.nome||""; if(fn){ if(!$("#fiscal").value.trim()) $("#fiscal").value=fn; if(!$("#fiscalN").value.trim()) $("#fiscalN").value=fn; } }
   try{ if(!r?.substituto) _subExtraId=""; subExtraUI(form.base||r); }catch(x){}
   modeUI(); try{ bxSupUI(r); }catch(x){ console.error(x); } show("form",true,"campo"); scrollTo(0,0);
 }
@@ -4270,7 +4288,7 @@ $("#form").addEventListener("submit", async ev=>{
     supervisao:form.sup, encarregado:sup.enc||"", grupo:sup.grupo||"", turno:sup.turno||"",
     equipe:$("#equipe").value, viatura:$("#viatura").value,
     data:$("#data").value, dia:$("#dia").value, semana:parseInt($("#semana").value)||semanaDe($("#data").value),
-    bairro:$("#bairro").value.trim().toUpperCase(), logradouro:abrevEnd($("#logradouro").value), tipo:form.tipo, servico:servLer(), processo:$("#processo").value.trim(), solicitante:temProc(form.tipo)?$("#solic").value.trim().toUpperCase():"", parecer:temProc(form.tipo)?$("#parecer").value.trim().toUpperCase():"", ped:temProc(form.tipo)?$("#ped").value.trim().toUpperCase():"", procSist:form.tipo==="PROCESSO"?$("#procSist").value:"", areaId:TIPOS_180.has(form.tipo)?(areaLer(),areaLista($("#areaId").value).slice(0,form.tipo==="ENTRE-PISTA"?99:1).join(", ")):"" };
+    bairro:$("#bairro").value.trim().toUpperCase(), logradouro:abrevEnd($("#logradouro").value), tipo:form.tipo, servico:servLer(), processo:$("#processo").value.trim(), solicitante:temProc(form.tipo)?$("#solic").value.trim().toUpperCase():"", parecer:temProc(form.tipo)?$("#parecer").value.trim().toUpperCase():"", dataVistoria:temProc(form.tipo)?($("#dtVist")?.value||""):"", ped:temProc(form.tipo)?$("#ped").value.trim().toUpperCase():"", procSist:form.tipo==="PROCESSO"?$("#procSist").value:"", areaId:TIPOS_180.has(form.tipo)?(areaLer(),areaLista($("#areaId").value).slice(0,form.tipo==="ENTRE-PISTA"?99:1).join(", ")):"" };
   if(m!=="baixa"){
     if(!common.supervisao) e.push("escolha a supervisão");
     if(m==="prog"&&common.supervisao&&(!base||base.equipe!==common.equipe||base.viatura!==common.viatura)){ const ev=eqVtErro(common.supervisao,common.equipe,common.viatura); if(ev) e.push(ev); }
@@ -4333,8 +4351,7 @@ $("#form").addEventListener("submit", async ev=>{
     if(m==="ocorr" && execOk && !Object.keys(q).length && !e.length && !form.okSemItens){ form.okSemItens=true;
       $("#err").textContent="Nenhum item do contrato foi lançado. Assim este atendimento não entra na receita nem no controle do contrato. Lance os itens ou toque em Salvar de novo para confirmar sem itens."; $("#err").hidden=false; $("#qtdCard").scrollIntoView({block:"center"}); return; }
     if(execOk && errDataExec($("#dataExec").value)) e.push("a data em que foi executado não pode ser futura");
-    if(m==="baixa" && endIncompleto(base)){ const v=$("#bx_via").value, n=$("#bx_nome").value.trim(), qd=$("#bx_qd").value.trim(), lt=$("#bx_lt").value.trim(), nu=$("#bx_num").value.trim();
-      if(!v||!n) e.push("complete o endereço: tipo e nome/número da via"); if(!(qd&&lt)&&!nu) e.push("complete o endereço: QD. e LT. (ou o Nº do imóvel)"); }
+    // 03/12/2026: na baixa o supervisor não precisa preencher o endereço de novo (já foi informado ao programar / lançar o extra); completar é opcional
     const fiscal = (form.st==="NÃO" ? $("#fiscalN").value : $("#fiscal").value).trim();
     if(form.st==="NÃO"&&!$("#fiscalN").value.trim()) $("#fiscalN").value=$("#fiscal").value;
     body = {...(base||{}), ...common, status:form.st, qtd:q, receita:receitaDe(q), dataExec:execOk?$("#dataExec").value:"", fiscal,
@@ -4835,7 +4852,7 @@ function montar(root) {
   const pdfUrl = (m) => !m ? "" : m.url ? m.url : m.id ? (window.GPE_NETLIFY ? SUPA_MIDIA + m.id : "/_blob/" + m.id) : "";
   const driveFix = (u) => { const m = String(u || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/); return m ? "https://drive.google.com/file/d/" + m[1] + "/preview" : u; };
   const docUrl = (r) => (r.proc_pdf ? pdfUrl(r.proc_pdf) : r.proc_link ? driveFix(r.proc_link) : "");
-  const R = (p) => S.reg[p.id] || {};
+  const R = (p) => { const r = S.reg[p.id] || {}; if (r.situacao === "nao_executado" && !r.execucao && !r.baixa && p) { try { const x = procExecDe([p.processo, p.ged, p.ped], ""); if (x) return { ...r, execucao: { data: x.data, auto: true, progId: x.id, sup: x.sup, fotos: x.rel ? { rel: 1 } : null, obs: "Executado na programação (baixa EXECUTADO com o mesmo nº)" } }; } catch (e) {} } return r; };
   const procLink = (p, txt) => { const u = docUrl(R(p)); return u ? `<a class="vp-plink" href="${esc(u)}" target="_blank" rel="noopener" title="Abrir o processo">${txt} 📄</a>` : txt; };
   const docLinks = (r) => [r.proc_pdf ? ["pdf", pdfUrl(r.proc_pdf)] : null, r.proc_link ? ["link", driveFix(r.proc_link)] : null].filter(Boolean);
   function docHtml(p, edit) {
@@ -5933,7 +5950,7 @@ function montar(root) {
       ${x.crit ? `<small style="color:#b42318;font-weight:700">⚠ Não fecha até ${fDia(BL.meta)}: precisa de ${x.rt ? f1(x.nd / x.rt) + "× o ritmo atual" : "começar a executar"} – reforçar ${esc(x.k)}.</small>` : `<small style="color:#15803d;font-weight:700">✔ No ritmo atual fecha até ${fDia(BL.meta)}.</small>`}</div>`).join("")}</div>`; }
   // 3) ENVIO EM LOTE: manda N processos (mais antigos, já cadastrados no Urbantrim) de uma regional para uma supervisão
   const BLE = { reg: "", sup: "", n: 20 };
-  function blLoteElig(T) { return T.filter((x) => x.e.k === "semenv" && !x.r.urb_nao && urbOk(x.p) && (!BLE.reg || x.p.regional === BLE.reg)).sort((a, b) => (b.idade || 0) - (a.idade || 0)); }
+  function blLoteElig(T) { return T.filter((x) => x.e.k === "semenv" && !x.r.urb_nao && urbOk(x.p) && !!solicDe(x.p) && (!BLE.reg || x.p.regional === BLE.reg)).sort((a, b) => (b.idade || 0) - (a.idade || 0)); }
   function blLoteHtml(T) {
     if (!(pode.coord() || (typeof isGerente === "function" && isGerente()))) return "";
     const sem = T.filter((x) => x.e.k === "semenv"), semUrb = sem.filter((x) => !x.r.urb_nao && !urbOk(x.p)).length, E = blLoteElig(T), n = Math.min(BLE.n, E.length);
@@ -6304,7 +6321,7 @@ function montar(root) {
     const end = String(p.endereco || "").toUpperCase(), bai = String(p.setor || "").toUpperCase(), agora = new Date().toISOString();
     const body = { supervisao: sup, encarregado: so.enc || "", grupo: so.grupo || "", turno: so.turno || "", equipe: "1ª EQUIPE", viatura: "",
       data: dt, dia: typeof diaDe === "function" ? diaDe(dt) : "", semana: typeof semanaDe === "function" ? semanaDe(dt) : "", bairro: bai, logradouro: end,
-      tipo: os ? "O.S" : "PROCESSO", procSist: os ? "" : sis, processo: String(p.processo || "").trim(), ped: "", parecer: typeof parecerTxt === "function" ? parecerTxt(p.parecer) : (p.parecer || ""), solicitante: solicDe(p),
+      tipo: os ? "O.S" : "PROCESSO", procSist: os ? "" : sis, processo: osPedSep(p.processo).num || String(p.processo || "").trim(), ped: osPedSep(p.processo).ped || "", dataVistoria: String(r.data_vistoria || "").slice(0, 10), parecer: typeof parecerTxt === "function" ? parecerTxt(p.parecer) : (p.parecer || ""), solicitante: solicDe(p),
       servico: +p.qtd_extirpacao && +p.qtd_poda ? "PODA/EXTIRPAÇÃO" : +p.qtd_extirpacao ? "EXTIRPAÇÃO" : "PODA DE MANUTENÇÃO",
       status: "PROGRAMADO", qtdPrevista: q, receitaPrevista: typeof receitaDe === "function" ? receitaDe(q) : 0, qtd: {}, receita: 0,
       obs: `Vistoria de processo: serviço não executado (vistoria em ${fDia(r.data_vistoria)}${r.responsavel ? " por " + r.responsavel : ""}). Equipamento indicado: ${r.equipamento || "–"}. Quantidade do processo: ${p.qtd_poda || 0} poda / ${p.qtd_extirpacao || 0} extirpação – confira o porte (DAP) das árvores.${r.observacao ? " Obs. da vistoria: " + r.observacao : ""}`,
@@ -6595,6 +6612,7 @@ function montar(root) {
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).precisa_parecer) { toast("Sem parecer técnico (AMMA): não vai para execução, vai para dar baixa no sistema (e no Urbantrim, se estiver registrado). Dê baixa com o relatório ou altere a vistoria quando o parecer sair."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).urb_nao) { toast("Marcado como \"Não vai pro Urbantrim\": não vai para execução, fica só para dar baixa no sistema. Desfaça para enviar."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && !urbOk(pp)) { toast("Cadastre o processo no Urbantrim antes de enviar para execução"); return; } }
+      { const pp = S.proc.find((q) => q.id === id); if (pp && !solicDe(pp)) { toast("Falta o NOME DO SOLICITANTE deste processo (sai no relatório). Preencha na vistoria do processo e envie de novo.", 7000); return; } }
       // já cadastra como SERVIÇO EXTRA na programação da supervisão (hoje): segue o fluxo da O.S (supervisor → fiscal → baixa com relatório)
       const pp = S.proc.find((q) => q.id === id), progAnt = ((R(pp) || {}).envio || {}).progId; let progId = "";
       try { if (progAnt) await vistProgCancelar(progAnt); progId = await vistProgCriar(pp, sup); } catch (e) { toast("Não consegui cadastrar como serviço extra: " + (e && e.message || e)); return; }
@@ -14044,7 +14062,7 @@ function oseAbrir(pre){ if(!ctpEdita()) return toast("Só quem lança no control
     <label class="f" style="margin:0">Lote<input id="oseLt" value="${v("lt")}"></label>
     <label class="f" style="margin:0;grid-column:span 2">Setor *<input id="oseSet" value="${v("setor")}" placeholder="SETOR SOL NASCENTE"></label>
     <label class="f" style="margin:0">Região<select id="oseReg"><option value=""></option>${RG.map(r=>`<option${o.reg===r?" selected":""}>${r}</option>`).join("")}</select></label>
-    <label class="f" style="margin:0;grid-column:span 2">Solicitante<input id="oseSol" value="${v("solic")}"></label>
+    <label class="f" style="margin:0;grid-column:span 2">Solicitante *<input id="oseSol" value="${v("solic")}"></label>
     
     <label class="f" style="margin:0"><span id="oseQtdL">${/GALHO/.test(rmNorm(o.servico))?"Qtd. de galhos":"Qtd. de árvores"}</span><input id="oseQtd" inputmode="numeric" value="${esc(o.qtd||"1")}"></label>
     <label class="f" style="margin:0;grid-column:1/-1">Mandar para a supervisão *<select id="oseSup"><option value="">— escolher —</option>${oseSups().map(s=>`<option value="${esc(s.id)}"${o.sup===s.id?" selected":""}>${esc(supNome(s.id))}</option>`).join("")}</select></label>
@@ -14067,7 +14085,7 @@ function oseAbrir(pre){ if(!ctpEdita()) return toast("Só quem lança no control
     { const bx=e.target.closest("[data-osex]"); if(bx){ const tem=["oseNum","oseDesc","oseLog","oseSet","oseSol","oseQd","oseLt","oseNro"].some(i=>String(($("#"+i)||{}).value||"").trim())||!!($("#oseArq")||{}).files?.length;
       if(tem&&bx.dataset.arm!=="1"){ bx.dataset.arm="1"; bx.textContent="Fechar? toque de novo"; setTimeout(()=>{ if(bx.isConnected){ bx.dataset.arm=""; bx.textContent="Fechar"; } },4000); return; } oseRasc(null); return close(); } } const b=e.target.closest("[data-osego]"); if(!b) return;
     const g=id=>String(($("#"+id)||{}).value||"").trim(), num=g("oseNum").replace(/\D/g,""), sup=g("oseSup"), desc=g("oseDesc").toUpperCase(), log=g("oseLog").toUpperCase(), set=g("oseSet").toUpperCase(), serv=g("oseServ").toUpperCase(), tipo=/ARVORE/.test(rmNorm(g("oseServ")))?"EXTIRPAÇÃO":"PODA", qtd=Math.max(1,parseInt(g("oseQtd"),10)||1), ab=g("oseAb")||hoje();
-    if(num.length<5) return er("Informe o nº da O.S (pelo menos 5 números)."); if(!serv) return er("Escolha o serviço: galho caído ou árvore caída."); if(!desc) return er("Escreva a descrição / situação."); if(!log||!set) return er("Informe o logradouro e o setor."); if(!sup) return er("Escolha a supervisão.");
+    if(num.length<5) return er("Informe o nº da O.S (pelo menos 5 números)."); if(!serv) return er("Escolha o serviço: galho caído ou árvore caída."); if(!desc) return er("Escreva a descrição / situação."); if(!log||!set) return er("Informe o logradouro e o setor."); if(!g("oseSol")) return er("Informe o nome do solicitante (sai no relatório do serviço)."); if(!sup) return er("Escolha a supervisão.");
     if(ab>hoje()) return er("A data de abertura não pode ser no futuro.");
     if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent=`Toque de novo para confirmar: O.S ${num} → ${sup}`; setTimeout(()=>{ if(b.isConnected&&b.dataset.arm==="1"){ b.dataset.arm=""; b.textContent="🚨 Lançar e enviar ao supervisor"; } },6000); return; }
     b.disabled=true; b.textContent="Lançando…"; const agora=new Date().toISOString(), quem=String(sessao.nome||"").toUpperCase(), so=SUPS_ALL.find(s=>s.id===sup)||{}, dt=typeof vistDiaProg==="function"?vistDiaProg(sup):hoje();
