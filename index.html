@@ -1420,6 +1420,7 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
     <p class="err" id="dataAviso" hidden style="margin:0"></p>
     <p class="note" id="dataExDica" hidden style="margin:0">Serviço para <b>hoje</b>? <button type="button" class="btn sec" id="dataExBtn" style="min-height:38px;padding:0 12px;margin-left:4px">⚡ Lançar hoje como serviço extra</button><br><small>Lança no dia e dá a baixa no final do expediente.</small></p>
     <div class="row2 bairro2"><label class="f">Setor, bairro, vila…<select id="bairroT"><option value="">Selecione…</option></select></label><label class="f">Nome do setor / bairro<input id="bairroN" autocomplete="off" placeholder="Comece a digitar e escolha"></label></div><input type="hidden" id="bairro">
+    <div class="row2" id="endGpsBox" style="align-items:center"><button type="button" class="btn sec" id="endGpsBtn" style="min-height:42px">📍 Preencher o endereço pela localização</button><small class="note" id="endGpsInfo" hidden style="margin:0"></small></div>
     <div class="endsep" data-end="e_">
       <div class="es-row1"><label class="f">Tipo de via<select id="e_via"><option value="">Selecione…</option><option value="R.">R. (rua)</option><option value="AV.">AV. (avenida)</option><option value="AL.">AL. (alameda)</option><option value="PÇ." hidden>PÇ. (praça)</option><option value="ROD.">ROD. (rodovia)</option><option value="TV.">TV. (travessa)</option><option value="ESTR.">ESTR. (estrada)</option></select></label>
         <label class="f">Nome / número da via<input id="e_nome" autocomplete="off" autocapitalize="characters" placeholder="Ex.: 240, T-63, DO POVO"></label></div>
@@ -2013,6 +2014,15 @@ function vistSemRepetido(L){ const G=new Map(), feito=new Set(), kDe=r=>{ const 
   L.forEach(r=>{ if(!r||!r.vistId||r.arquivado) return; if(r.status==="SIM") feito.add(kDe(r)); if(r.status!=="PROGRAMADO") return; const k=kDe(r); (G.get(k)||G.set(k,[]).get(k)).push(r); });
   const fora=new Set(); G.forEach((xs,k)=>{ if(feito.has(k)) xs.forEach(x=>{ if(!x.relat?.ass&&!x.fotosFiscal&&!x.osDia?.sv) fora.add(x); }); }); G.forEach((xs,k)=>{ if(xs.length<2||feito.has(k)) return; const fica=xs.find(x=>x.osDia?.sv&&Object.values(x.osDia.sv).some(v=>v&&v.start))||xs.find(x=>x.osDia)||xs.slice().sort((a,b)=>String(a.criadoEm||"").localeCompare(String(b.criadoEm||"")))[0]; xs.forEach(x=>{ if(x!==fica&&!x.relat?.ass&&!x.fotosFiscal) fora.add(x); }); });
   return fora.size?L.filter(r=>!fora.has(r)):L; }
+// 03/12/2026: turno NOTURNO vai das 18h de um dia às 6h do outro – tudo que a turma noturna faz de madrugada (até as 07h, com tolerância)
+// pertence ao dia em que o turno COMEÇOU. Ex.: 02:30 do dia 04 = trabalho do noturno do dia 03.
+function turnoNoturno(sup){ try{ return String((typeof supOf==="function"&&supOf(sup)?.turno)||sup||"").toUpperCase().includes("NOTURNO"); }catch(e){ return /NOTURNO/i.test(String(sup||"")); } }
+function hojeTurno(sup,quando){ const d=quando?new Date(quando):new Date(); if(turnoNoturno(sup)&&d.getHours()<7){ d.setDate(d.getDate()-1); } return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// 03/12/2026: tocar fora de uma janela com campos de preenchimento NÃO fecha a janela (para não perder o que foi digitado).
+// Para sair, só pelo botão Fechar / Cancelar da própria janela.
+document.addEventListener("click",e=>{ const t=e.target; if(!t||!t.classList||!t.classList.contains("sheet")) return;
+  if(!t.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,select')) return;
+  e.stopImmediatePropagation(); e.preventDefault(); try{ toast("Para sair, use o botão Fechar ou Cancelar da janela – assim nada do que foi preenchido se perde."); }catch(x){} },true);
 function todosGlobal(incHist){
   const f=fila.all(); const ids=new Set(f.map(x=>x.id));
   return vistSemRepetido(registros.filter(r=>!ids.has(r.id) && !r.arquivado && r.origem!=="planilha") /* histórico importado da planilha retirado do app */.concat(f.map(x=>({...x.body,id:x.id,_fila:true})))
@@ -3023,7 +3033,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03z25";
+const APP_VERSAO="2026.12.03z30";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -3557,10 +3567,12 @@ chipRow($("#tipoChips"), TIPOS.map(t=>({v:t,h:esc(TIPO_LBL[t]||t)})), v=>{if(v==
 const servSel=new Set();
 $("#servChips").innerHTML=SERVICOS.map(x=>`<button type="button" class="chip" data-sv="${esc(x)}" aria-pressed="false">${x==="OUTRO"?"Outro (especificar)":esc(x.charAt(0)+x.slice(1).toLowerCase())}</button>`).join("");
 const servPint=()=>$("#servChips").querySelectorAll("[data-sv]").forEach(b=>b.setAttribute("aria-pressed",String(servSel.has(b.dataset.sv))));
-$("#servChips").onclick=e=>{ const b=e.target.closest("[data-sv]"); if(!b) return; const v=b.dataset.sv; servSel.has(v)?servSel.delete(v):servSel.add(v); servPint(); servUI(); try{qRegraUI()}catch(e){} if(v==="OUTRO"&&servSel.has(v)) $("#servOutro").focus(); };
+$("#servChips").onclick=e=>{ const b=e.target.closest("[data-sv]"); if(!b) return; const v=b.dataset.sv;
+  if(form.mode==="ocorr"){ servSel.clear(); servSel.add(v); const t=v==="ÁRVORE CAÍDA"?"ARVORE":"GALHO"; form.oc=t; setPressed($("#ocChips"),t); $("#ocQLbl").textContent=t==="ARVORE"?"Quantidade de árvores":"Quantidade de galhos"; servPint(); servUI(); try{qRegraUI()}catch(e){} return; }
+  servSel.has(v)?servSel.delete(v):servSel.add(v); servPint(); servUI(); try{qRegraUI()}catch(e){} if(v==="OUTRO"&&servSel.has(v)) $("#servOutro").focus(); };
 chipRow($("#stChips"), [{v:"SIM",h:"Executado"},{v:"PARCIAL",h:"Parcial"},{v:"NÃO",h:"Não executado"},{v:"PROGRAMADO",h:"Aguardando atendimento"}], v=>{form.st=v;setPressed($("#stChips"),v);modeUI()});
 const OC={GALHO:"Galho caído",ARVORE:"Árvore caída"};
-chipRow($("#ocChips"), Object.entries(OC).map(([v,h])=>({v,h})), v=>{form.oc=v;setPressed($("#ocChips"),v);$("#ocQLbl").textContent=v==="ARVORE"?"Quantidade de árvores":"Quantidade de galhos";try{qRegraUI()}catch(e){}});
+chipRow($("#ocChips"), Object.entries(OC).map(([v,h])=>({v,h})), v=>{form.oc=v;setPressed($("#ocChips"),v);$("#ocQLbl").textContent=v==="ARVORE"?"Quantidade de árvores":"Quantidade de galhos"; try{ servSel.clear(); servSel.add(v==="ARVORE"?"ÁRVORE CAÍDA":"GALHO CAÍDO"); servPint(); servUI(); }catch(e){} try{qRegraUI()}catch(e){}});
 
 /* ---------- queda: árvore caída fatura como EXTIRPAÇÃO (DAP/altura); galho caído fatura como PODA ---------- */
 const P2E={"30.2.1":"31.1.1","30.3.1":"31.2.1","30.4.1":"31.3.1"}, E2P={"31.1.1":"30.2.1","31.2.1":"30.3.1","31.3.1":"30.4.1","31.4.1":"30.4.1"};
@@ -3588,7 +3600,13 @@ function areaLer(){ $("#areaId").value=areaLista([...document.querySelectorAll("
 document.addEventListener("input",e=>{ if(e.target.closest("#areaLinhas [data-ai]")){ areaLer(); clearTimeout(window.__dupIdT); window.__dupIdT=setTimeout(()=>{ try{ checaDup(); }catch(x){} },500); } });
 document.addEventListener("click",e=>{ if(e.target.closest("#areaAdd")){ areaLer(); $("#areaLinhas").dataset.extra="1"; areaUI(); const ins=document.querySelectorAll("#areaLinhas [data-ai]"); ins[ins.length-1]?.focus(); return; }
   const d=e.target.closest("#areaLinhas [data-ad]"); if(d){ d.parentElement.remove(); areaLer(); areaUI(); } });
-function servUI(){ try{ const aw=$("#areaWrap"); if(aw){ aw.hidden=!(TIPOS_180.has(form.tipo)||$("#areaId").value.trim()); const ep=form.tipo==="ENTRE-PISTA";
+function servUI(){ try{ // registro emergencial: só "Galho caído" e "Árvore caída" (03/12/2026)
+    const oc=form.mode==="ocorr", OK=["ÁRVORE CAÍDA","GALHO CAÍDO"]; $("#servChips").querySelectorAll("[data-sv]").forEach(b=>{ b.hidden=oc&&!OK.includes(b.dataset.sv); });
+    if(oc){ [...servSel].forEach(x=>{ if(!OK.includes(x)) servSel.delete(x); }); if(!servSel.size&&form.oc) servSel.add(form.oc==="ARVORE"?"ÁRVORE CAÍDA":"GALHO CAÍDO"); servPint(); }
+    const lb=$("#servChips")?.parentElement?.querySelector("small"); if(lb) lb.hidden=oc;
+    // o serviço já vem do "galho caído / árvore caída" lá de cima: o campo nem aparece no registro emergencial
+    const wr=$("#servChips")?.closest(".f"); if(wr) wr.hidden=oc; const so=$("#servOutro"); if(so&&oc) so.hidden=true; }catch(e){}
+  try{ const aw=$("#areaWrap"); if(aw){ aw.hidden=!(TIPOS_180.has(form.tipo)||$("#areaId").value.trim()); const ep=form.tipo==="ENTRE-PISTA";
     $("#areaLbl").textContent=ep?"IDs das áreas no URBANTRIM (um em cada linha)":"ID da área no URBANTRIM";
     $("#areaHint").innerHTML=ep?"Entre-pista: coloque o 1º ID, toque em <b>+ Adicionar outro ID</b> para o 2º, o 3º e assim por diante.":"Copie o ID da área cadastrado no URBANTRIM."; areaUI(); } }catch(e){} try{ const lv=$("#e_livre"); if(lv){ const pr=temProc(form.tipo)&&form.mode==="prog"; lv.hidden=!(TIPOS_180.has(form.tipo)||pr); lv.innerHTML=pr?"Processo / O.S: pode salvar <b>sem QD., LT. e número</b>. Na hora de dar baixa o app pede para completar o endereço.":form.tipo==="PRAÇA"?"Praça: <b>QD., LT. e número não são obrigatórios</b>, mas informe a <b>rua principal</b> (tipo de via e nome) e a <b>outra rua no complemento</b> (ex.: R. 01 e no complemento ESQ. C/ R. 5).":"Área pública ou entre-pista: <b>QD., LT. e número não são obrigatórios</b>. Informe a via ou uma referência do local."; } }catch(e){} const on=TIPOS_SERV.has(form.tipo); $("#servWrap").hidden=!on; $("#servOutro").hidden=!on||!servSel.has("OUTRO"); }
 function servLer(){ if(!TIPOS_SERV.has(form.tipo)) return ""; const L=SERVICOS.filter(x=>x!=="OUTRO"&&servSel.has(x)); const o=$("#servOutro").value.trim().toUpperCase(); if(servSel.has("OUTRO")&&o) L.push(o); return L.join(" + "); }
@@ -3753,8 +3771,8 @@ function abrirForaProg(okEx,okOc){ if(okOc&&!okEx) return irPara("oc");
     const xb=e.target.closest("[data-exid]"); if(xb){ const r=todosGlobal().find(x=>x.id===xb.dataset.exid); if(r){ close(); detalhe(r); } return; }
     const b=e.target.closest("[data-fp]"); if(!b) return; close(); if(b.dataset.fp==="ex") abrirExtra(); else irPara("oc"); };
   $("#fpX").onclick=close; }
-function abrirExtra(){ limpar("prog"); form.extraModo=true; $("#extraChk").checked=true; $("#data").value=hoje(); dataUI(); show("form"); scrollTo(0,0); modeUI(); extraUI(); } // serviço extra: lança no dia (hoje) e dá a baixa no final do expediente
-$("#dataExBtn")?.addEventListener("click",()=>{ form.extraModo=true; $("#extraChk").checked=true; $("#data").value=hoje(); dataUI(); extraUI(); try{ $("#secExtra").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} toast("Serviço extra de hoje: preencha a origem e a justificativa."); });
+function abrirExtra(){ limpar("prog"); form.extraModo=true; $("#extraChk").checked=true; $("#data").value=hojeTurno(travado()?sessao?.sup:($("#sup")?.value||"")); dataUI(); show("form"); scrollTo(0,0); modeUI(); extraUI(); } // serviço extra: lança no dia (hoje) e dá a baixa no final do expediente
+$("#dataExBtn")?.addEventListener("click",()=>{ form.extraModo=true; $("#extraChk").checked=true; $("#data").value=hojeTurno(travado()?sessao?.sup:($("#sup")?.value||"")); dataUI(); extraUI(); try{ $("#secExtra").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} toast("Serviço extra de hoje: preencha a origem e a justificativa."); });
 const extraTxt=r=>r?.extra?`⚡ Serviço extra – enviado por ${r.extra.origem||"—"}${r.extra.just?": "+r.extra.just:""}${r.extra.valid?` · ✍ validado por ${r.extra.valid.nome}`:""}`:"";
 // quem pode validar (assinar) o serviço fora de programação: gerente da gerência da turma ou coordenador
 const extraPodeValidarSup=sup=>{ if(!sessao) return false; const gr=supOf(sup)?.grupo||"", op=ESC_DIROP.includes(gr), p=sessao.perfil; return (p==="admin"||p==="coordenador"||p==="ger_equipe"||(op?p==="gerencia_op":p==="gerencia"))&&(typeof noEscopo!=="function"||noEscopo(sup)); };
@@ -3889,7 +3907,7 @@ function remLimite(ref){ const base=(ref&&ref>hoje())?ref:hoje(); const d=domDe(
 function remUI(){ const el=$("#proxData"); if(!el) return; const ref=form.st==="PARCIAL"?($("#dataExec").value||form.base?.data):form.base?.data; const lim=remLimite(ref);
   el.max=lim; const mn=new Date(); mn.setDate(mn.getDate()+(ref&&ref>=hoje()?0:0)); el.min=(ref&&ref>=hoje())?iso(new Date(parseD(ref).getTime()+864e5)):hoje();
   const h=$("#remDica"); if(h) h.innerHTML=`Pode ser na <b>mesma semana</b> ou em <b>até 3 semanas para frente</b> (até ${diaDe(lim)} ${fmtD(lim)}).`; }
-function modeUI(){
+function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","avulso"].includes(form.mode); const ei=$("#endGpsInfo"); if(ei&&!form.geo) ei.hidden=true; }catch(e){}
   const m=form.mode, nao=form.st==="NÃO"; try{ extraUI(); }catch(e){} try{ if(m!=="ocorr"&&$("#ocAbBox")) $("#ocAbBox").innerHTML=""; }catch(e){}
   const ex = m==="avulso" || (m==="baixa" && !nao);
   $("#secSit").hidden = m==="prog" || m==="ocorr";
@@ -3977,11 +3995,11 @@ function ocAbertasUI(r){ let box=$("#ocAbBox"); if(!box){ const lead=$("#formLea
   const L=r?[]:ocAbertas(); box.innerHTML=L.length?`<div style="margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid #d97706;background:#fff7e6;color:#7a4a00;display:grid;gap:6px"><b>⏳ ${L.length} atendimento${L.length>1?"s":""} em andamento – falta a última foto</b>${L.map(x=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>${esc(x.bairro||"")}</b>${x.logradouro?" — "+esc(x.logradouro):""}<br><small>${esc(fmtD(x.data))} · ${esc(x.ocorrencia?.hora||"")} · ${esc(x.supervisao||"")}${x.ocAberta.por?" · "+esc(x.ocAberta.por):""}</small></span><button type="button" class="btn pri" data-ocfin="${esc(x.id)}" style="min-height:42px">📷 Finalizar</button></div>`).join("")}</div>`:"";
   box.onclick=e=>{ const b=e.target.closest("[data-ocfin]"); if(!b) return; const x=todosGlobal().find(y=>y.id===b.dataset.ocfin); if(x) abrirOcorr(x); }; }
 function abrirOcorr(r){
-  limpar("ocorr", r?{}:{sup:travado()?sessao.sup:($("#oSup").value.startsWith("G:")?"":$("#oSup").value),data:hoje()});
+  { const sp0=travado()?sessao.sup:($("#oSup").value.startsWith("G:")?"":$("#oSup").value); limpar("ocorr", r?{}:{sup:sp0,data:hojeTurno(sp0)}); }
   if(r){ form.base=r; fillCommon(r); form.st=r.status||"PROGRAMADO"; writeQ("q_",r.qtd||{},$("#qtdMain")); $("#dataExec").value=r.dataExec||hoje(); if(r.fiscal)$("#fiscal").value=r.fiscal; setPressed($("#stChips"),form.st);
     const o=r.ocorrencia||{}; form.oc=o.tipo||""; setPressed($("#ocChips"),form.oc); $("#ocQLbl").textContent=form.oc==="ARVORE"?"Quantidade de árvores":"Quantidade de galhos";
     $("#ocHora").value=o.hora||""; $("#ocOrigem").value=o.origem||""; $("#ocProt").value=o.protocolo||""; $("#ocQtd").value=o.qtd||""; $("#ocVia").checked=!!o.via; $("#ocRede").checked=!!o.rede; $("#ocDano").checked=!!o.danos; }
-  else { const d=new Date(); $("#ocHora").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); $("#dataExec").value=hoje();  if(ehFiscal()) $("#fiscal").value=sessao.nome||""; }
+  else { const d=new Date(); $("#ocHora").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); $("#dataExec").value=hojeTurno(travado()?sessao.sup:($("#sup")?.value||""));  if(ehFiscal()) $("#fiscal").value=sessao.nome||""; }
   form.st="SIM"; setPressed($("#stChips"),"SIM");
   const im=r?.ocorrencia?.impacto; form.impHouve = im&&!im.pend ? !!im.houve : undefined; form.impSel={}; (im?.servicos||[]).forEach(s=>form.impSel[s.id]=s.efeito);
   ocFotosUI(r);
@@ -4038,7 +4056,7 @@ function pegarGPS(auto){
   gpsPreciso({prog:pr=>{ btn.textContent=`📍 Melhorando a precisão… ±${pr} m`; }}).then(pos=>{
     btn.disabled=false; btn.textContent="Atualizar GPS";
     form.geo={lat:+pos.lat.toFixed(6), lng:+pos.lng.toFixed(6), prec:pos.prec, em:new Date().toISOString(), fonte:"gps"};
-    $("#geoTxt").value=""; geoUI();
+    $("#geoTxt").value=""; geoUI(); try{ endPeloGps(form.geo,false); }catch(e){}
   }, err=>{
     btn.disabled=false; btn.textContent="Usar GPS do aparelho";
     if(auto) return;
@@ -4047,6 +4065,21 @@ function pegarGPS(auto){
   });
 }
 $("#geoBtn").onclick=()=>pegarGPS(false);
+// 03/12/2026: endereço pelo GPS (OpenStreetMap): no registro emergencial / serviço lançado na hora preenche rua, nº e setor sozinho – só o que estiver vazio
+async function endPeloGps(g,forca){ if(!g||g.lat==null||!["ocorr","avulso"].includes(form.mode)) return; const info=$("#endGpsInfo");
+  const vazio=!($("#e_nome").value.trim()||$("#e_via").value), semB=!$("#bairroN").value.trim(); if(!forca&&!vazio&&!semB) return;
+  if(info){ info.hidden=false; info.textContent="📍 Buscando o endereço pela localização…"; }
+  try{ const r=await Promise.race([fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=pt-BR&lat=${g.lat}&lon=${g.lng}`,{headers:{Accept:"application/json"}}),new Promise((_,z)=>setTimeout(()=>z(0),8000))]);
+    const j=r.ok?await r.json():null, a=(j&&j.address)||{}, up=x=>String(x||"").toUpperCase().trim();
+    const rua=up(a.road||a.pedestrian||a.residential||a.footway||""), nr=up(a.house_number||""), set=up(a.suburb||a.neighbourhood||a.quarter||a.city_district||"");
+    let feito=[];
+    if(rua&&(forca||vazio)){ endCarregar("e_",rua); if(nr&&$("#e_num")) $("#e_num").value=nr; else if(nr&&!$("#e_comp").value.trim()) $("#e_comp").value="Nº "+nr; endSync("e_"); feito.push("rua"+(nr?" e nº":"")); }
+    if(set&&(forca||semB)){ bairroCarregar("bairro",set); try{ $("#bairroN").dispatchEvent(new Event("input",{bubbles:true})); }catch(e){} feito.push("setor/bairro"); }
+    if(info) info.innerHTML=feito.length?`📍 Preenchido pela localização: <b>${feito.join(" e ")}</b>. Confira, complete a QD./LT. se tiver e corrija se precisar.`:"📍 Não achei o endereço por esta localização: preencha à mão.";
+  }catch(e){ if(info) info.textContent="📍 Sem internet para achar o endereço pela localização: preencha à mão."; } }
+$("#endGpsBtn").onclick=async()=>{ if(form.geo&&form.geo.lat!=null) return endPeloGps(form.geo,true); const info=$("#endGpsInfo"); info.hidden=false; info.textContent="📍 Buscando o sinal do GPS…";
+  try{ const pos=await gpsPreciso({prog:pr=>{ info.textContent=`📍 Melhorando a precisão… ±${pr} m`; }}); form.geo={lat:+pos.lat.toFixed(6), lng:+pos.lng.toFixed(6), prec:pos.prec, em:new Date().toISOString(), fonte:"gps"}; try{ geoUI(); }catch(e){} endPeloGps(form.geo,true); }
+  catch(e){ info.textContent="📍 Não consegui a localização. Ligue o GPS do celular ou preencha à mão."; } };
 $("#geoTxt").addEventListener("input",()=>{ const g=parseCoord($("#geoTxt").value); if(g){ form.geo={...g, fonte:"manual", em:new Date().toISOString()}; geoUI(); } });
 // em baixa e queda tenta pegar o GPS sozinho uma vez, sem mostrar erro
 const _modeUIgeo=modeUI; modeUI=function(...a){ const v=_modeUIgeo.apply(this,a); if((form.mode==="baixa"||form.mode==="ocorr"||form.mode==="avulso")&&!form.geo&&!form.geoAuto&&!(form.base&&form.base.geo&&form.mode==="ocorr")){ form.geoAuto=true; try{pegarGPS(true)}catch(e){} } return v; };
@@ -4326,6 +4359,8 @@ $("#form").addEventListener("submit", async ev=>{
           else { const em=new Date().toISOString(); body.relat.ass={...qa,em}; body.relat.ass.cod=await codVerif({id:base.id,processo:base.processo||"",uid:qa.uid,em,st:form.st,q:body.qtd||{}}); } } } }
     if(m==="ocorr"){ body.avulso=true; body.origem=base?.origem||"app"; body.autor=base?.autor||myId||null; body.criadoEm=base?.criadoEm||now; body.qtdPrevista={};
       body.dataExec=common.data; body.status="SIM";
+      // turno noturno: ocorrência da madrugada (antes das 07h) com a data de hoje passa para o dia em que o turno começou
+      if(!base&&turnoNoturno(body.supervisao)){ const hh=$("#ocHora").value||""; if(hh&&hh<"07:00"&&body.data===hoje()){ const x=new Date(hoje()+"T12:00"); x.setDate(x.getDate()-1); const dd=iso(x); body.data=dd; body.dataExec=dd; if(typeof diaDe==="function") body.dia=diaDe(dd); if(typeof semanaDe==="function") body.semana=semanaDe(dd); } }
       { const ff={...(base?.fotosFiscal||{})}; OC_SLOTS.forEach(x=>{ if(ocMidia[x.k]) ff[x.k]=ocMidia[x.k]; }); body.fotosFiscal={...ff,por:ff.por||sessao.nome,uid:ff.uid||sessao.id,em:ff.em||now}; }
       // salva com a 1ª foto e fica "em andamento"; quando tirar a 2ª (local liberado) e salvar, o atendimento é finalizado
       if(!ocMidia[OC_SLOTS[1].k]) body.ocAberta={em:base?.ocAberta?.em||now,por:base?.ocAberta?.por||sessao.nome||"",uid:base?.ocAberta?.uid||sessao.id||null}; else { body.ocAberta=null; if(base?.ocAberta) body.ocFinal={em:now,por:sessao.nome||""}; }
@@ -6798,7 +6833,7 @@ const optTurmas=()=>`<option value="">Todas as turmas (todas as podas)</option>`
 const grupoDe=r=>r.grupo||supOf(r.supervisao)?.grupo||"";
 const casaTurma=(v,r)=>!v||(v.startsWith("G:")?grupoDe(r)===v.slice(2):r.supervisao===v);
 $("#cSup").innerHTML=optTurmas();
-$("#cSup").value=meuSup()||(()=>{try{return localStorage.getItem("gpe_csup")}catch(e){return null}})()||""; $("#cData").value=hoje();
+$("#cSup").value=meuSup()||(()=>{try{return localStorage.getItem("gpe_csup")}catch(e){return null}})()||""; $("#cData").value=hojeTurno($("#cSup").value||"");
 $("#cSup").onchange=()=>{const v=$("#cSup").value; try{localStorage.setItem("gpe_csup",v)}catch(e){} if(v&&!v.startsWith("G:")){const t=ls.get("gpe_turma",{});ls.set("gpe_turma",{...t,sup:v});} renderCampo()};
 $("#cData").onchange=renderCampo;
 $("#avulsoBtn").onclick=()=>abrirAvulso(null);
@@ -7022,7 +7057,7 @@ function abrirSenhaAss(){
 const snHtml=(nome,val,bom,edit)=>`<div class="cksn" role="group">${["SIM","NÃO"].map(v=>`<button type="button" data-n="${esc(nome)}" data-s="${v}" data-ok="${!bom||v===bom}" aria-pressed="${val===v}" ${edit?"":"disabled"}>${v}</button>`).join("")}</div>`;
 
 $("#kSup").innerHTML=optTurmas();
-$("#kSup").value=meuSup()||""; $("#kData").value=hoje();
+$("#kSup").value=meuSup()||""; $("#kData").value=hojeTurno($("#kSup").value||"");
 $("#kSup").onchange=()=>{renderChk();renderChkGraf()}; $("#kData").onchange=()=>{ if($("#kVer")) $("#kVer").value="dia"; renderChk();renderChkGraf()}; if($("#kVer")) $("#kVer").onchange=()=>{ KVER_N=60; renderChk(); };
 $("#kNovo").onclick=()=>abrirChk(null);
 // lote de checklists para o PDF (turma/poda do filtro de cima + período)
@@ -13422,7 +13457,7 @@ document.addEventListener("click",async e=>{ const dt=e.target.closest("[data-vr
   const b=e.target.closest("[data-vrenv]"); if(!b) return; const id=b.dataset.vrenv, card=b.closest("[data-vrcard]"), fid=card&&card.querySelector("[data-vrfis]")?.value;
   const r=todosGlobal().find(x=>x.id===id); if(!r||!fid) return; const sem=fid==="__sem", f=sem?null:fiscaisSup(r.supervisao).find(x=>x.id===fid); if(!sem&&!f) return;
   b.disabled=true; b.textContent="Enviando…";
-  const upd={...r}; delete upd.id; delete upd._fila; if(f&&f.equipe) upd.equipe=f.equipe; if((upd.data||"")<hoje()){ upd.data=hoje(); if(typeof diaDe==="function") upd.dia=diaDe(hoje()); if(typeof semanaDe==="function") upd.semana=semanaDe(hoje()); }
+  const upd={...r}; delete upd.id; delete upd._fila; if(f&&f.equipe) upd.equipe=f.equipe; { const dT=hojeTurno(upd.supervisao); if((upd.data||"")<dT){ upd.data=dT; if(typeof diaDe==="function") upd.dia=diaDe(dT); if(typeof semanaDe==="function") upd.semana=semanaDe(dT); } }
   if(f) upd.fiscalEsc={id:f.id,nome:f.nome,em:new Date().toISOString(),por:sessao.nome||""}; upd._acao="Recebido da vistoria: enviado "+(f?"ao fiscal "+f.nome:"sem fiscal (supervisor registra)");
   const res=await saveDoc(id,upd); if(res!=="ok"&&res!=="fila"){ b.disabled=false; b.textContent="📤 Enviar O.S"; return toast("Não foi possível salvar agora. Tente de novo."); }
   await new Promise(z=>setTimeout(z,300));
