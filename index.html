@@ -11398,10 +11398,13 @@ const rmCcsDe=g=>RM_CC.filter(c=>!g||(c.ger||"DIRSEN")===g);
 const rmRecDe=cc=>{ const d=rmCcDig(cc); return rmNomesFix(d==="25001"?RM_ASS_OP.rec3:d==="44001"?RM_ASS_OP.rec4:d==="34001"?RM_ASS0.rec.slice(4,8):RM_ASS0.rec.slice(0,4)); };
 const rmAutDe=cc=>rmNomesFix(RM_CC_OP.includes(rmCcDig(cc))?RM_ASS_OP.aut:RM_ASS0.aut);
 // 03/12/2026: o nome de quem assina é SEMPRE o do cadastro em Acessos (compara com o perfil e usa o nome de lá)
+// grafia parecida com o cadastro de Acessos (SOUSA×SOUZA, CORREIA×CORREA, WILLIAMS×WILLIANS, "DE" a mais/a menos) – 04/12/2026
+const _rmLev1=(a,b)=>{ if(Math.abs(a.length-b.length)>1) return false; const d=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t; } } return d[b.length]<=1; };
+const rmNomeParece=(a,b)=>{ const P=x=>rmAssK(x).split(" ").filter(w=>w&&!["DA","DE","DO","DAS","DOS","E"].includes(w)); const W=(x,y)=>x===y||(x.length>=4&&y.length>=4&&x[0]===y[0]&&_rmLev1(x,y)); const A=P(a), B=P(b); if(!A.length||!B.length||!W(A[0],B[0])) return false; const [c,l]=A.length<=B.length?[A,B]:[B,A]; return c.length>=2&&c.every(w=>l.some(v=>W(w,v))); };
 const _rmNA=new Map(); let _rmNAk="";
 const rmNomeAcesso=n=>{ const t=String(n||"").toUpperCase().trim(); if(!t) return t; let U; try{ U=Object.values(acesso||{}).filter(u=>u&&u.nome&&!u.inativo); }catch(e){ return t; } if(!U.length) return t;
   const key=U.length+"|"+U.map(u=>u.nome).join("|").length; if(_rmNAk!==key){ _rmNA.clear(); _rmNAk=key; } if(_rmNA.has(t)) return _rmNA.get(t);
-  let r=t; const ex=U.find(u=>rmAssK(u.nome)===rmAssK(t)); if(ex) r=String(ex.nome).toUpperCase().trim(); else { const M=U.filter(u=>rmNomeBate(u.nome,t)); if(M.length===1) r=String(M[0].nome).toUpperCase().trim(); }
+  let r=t; const ex=U.find(u=>rmAssK(u.nome)===rmAssK(t)); if(ex) r=String(ex.nome).toUpperCase().trim(); else { const M=U.filter(u=>rmNomeBate(u.nome,t)); if(M.length===1) r=String(M[0].nome).toUpperCase().trim(); else { const F=U.filter(u=>rmNomeParece(u.nome,t)); if(F.length===1) r=String(F[0].nome).toUpperCase().trim(); } }
   _rmNA.set(t,r); return r; };
 const rmNomesFix=L=>(L||[]).map(x=>Array.isArray(x)&&x[0]?[rmNomeAcesso(x[0]),...x.slice(1)]:x);
 const rmDocNomes=d=>{ if(!d||!(Array.isArray(d.aut)||Array.isArray(d.rec))) return d; const o={...d}, ass={...(d.ass||{})}; let mud=false;
@@ -11809,8 +11812,7 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
     if(d.rmastira){ e.preventDefault(); rmLer(); const g=d.rmastira, n=d.n, f=RM_UI.f; f[g]=(f[g]||[]).filter(x=>x[0]!==n); f.ocAss=f.ocAss||{}; f.ocAss[g]=[...new Set([...(f.ocAss[g]||[]),n])]; re(); return; }
     if(d.rmasadd){ const g=d.rmasadd, n=rmNomeAcesso(String(($("#rmNovo_"+g)||{}).value||"").toUpperCase().trim()); let c=String(($("#rmNovoC_"+g)||{}).value||"").trim(); rmLer();
       if(!n){ toast("Escreva o nome da pessoa"); return; } if(!c) c=(rmPessoas().find(([x])=>x===n)||[])[1]||""; if(!c){ toast("Informe o cargo da pessoa"); return; }
-      if(g==="rec"&&!rmRecGerOk(rmGerDe(RM_UI.f),n,c)){ toast(`Em "Recebido por" só assinam os supervisores da ${rmGerDe(RM_UI.f)==="DIROP"?"Gerência de Poda e Extirpação – DIROP (Poda III e IV)":"Gerência de Poda e Extirpação – DIRSEN (Poda I e II)"}`); return; }
-      if(!rmLadoOk(g,c)){ toast(g==="aut"?"Em \"Autorizado por\" só diretor, gerente e coordenador":"Em \"Recebido por\" vão supervisores e chefes de divisão (diretor, gerente e coordenador ficam em \"Autorizado por\")"); return; } const L=(RM_UI.f[g]=RM_UI.f[g]||[]); if(!L.some(x=>x[0]===n)) L.push([n,c]); if(RM_UI.f.ocAss?.[g]) RM_UI.f.ocAss[g]=RM_UI.f.ocAss[g].filter(x=>x!==n); RM_UI.f[g]=rmOrdena(L); re(); return; }
+      /* pessoa adicionada à mão: sempre permitida */ const L=(RM_UI.f[g]=RM_UI.f[g]||[]); if(!L.some(x=>x[0]===n)) L.push([n,c]); if(RM_UI.f.ocAss?.[g]) RM_UI.f.ocAss[g]=RM_UI.f.ocAss[g].filter(x=>x!==n); RM_UI.f[g]=rmOrdena(L); re(); return; }
     if(d.rmasdel){ rmLer(); const [g,k]=d.rmasdel.split(":"); RM_UI.f[g].splice(+k,1); re(); return; }
     if(d.rmasup){ rmLer(); const [g,k0]=d.rmasup.split(":"), k=+k0, L=RM_UI.f[g]; if(k>0){ [L[k-1],L[k]]=[L[k],L[k-1]]; } re(); return; }
     if(d.rmcun){ RM_UI.catUn=d.rmcun; document.querySelectorAll("[data-rmcun]").forEach(x=>{ x.classList.toggle("pri",x===b); x.classList.toggle("sec",x!==b); }); $("#rmcUn").value=d.rmcun; return; }
@@ -11849,7 +11851,7 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
       const it=f.itens.filter(i=>i.desc); if(!f.nota) return er("Informe o nº da nota."); if(!f.dataNota) return er("Informe a data da nota."); if(!f.cc) return er("Escolha o centro de custo.");
       if(!it.length) return er("Informe pelo menos um material."); if(it.some(i=>!rmNum(i.prop))) return er("Informe a quantidade de proposta de cada material."); if(it.some(i=>!i.un)) return er("Escolha a unidade de cada material.");
       if(f.ini&&f.fim&&f.fim<f.ini) return er("O período de uso termina antes de começar.");
-      f.aut=rmOrdena((f.aut||[]).filter(([n])=>n)); f.rec=rmOrdena((f.rec||[]).filter(([n])=>n)); if(!f.aut.length) return er("Escolha pelo menos uma pessoa em \"Autorizado por\"."); if(!f.rec.length) return er("Escolha pelo menos uma pessoa em \"Recebido por\"."); { const gg=rmGerDe(f), fora=f.rec.filter(([n,c])=>!rmRecGerOk(gg,n,c)); if(fora.length) return er(`Em "Recebido por" só assinam os supervisores da gerência desta R.M (${gg==="DIROP"?"DIROP – Poda III e IV":"DIRSEN – Poda I e II"}). Desmarque: ${fora.map(x=>x[0]).join(", ")}.`); }
+      f.aut=rmOrdena((f.aut||[]).filter(([n])=>n)); f.rec=rmOrdena((f.rec||[]).filter(([n])=>n)); if(!f.aut.length) return er("Escolha pelo menos uma pessoa em \"Autorizado por\"."); if(!f.rec.length) return er("Escolha pelo menos uma pessoa em \"Recebido por\"."); 
       const dupN=rmTodas().find(r=>r._k!==RM_UI.ed&&rmNorm(r.nota)===rmNorm(f.nota)&&r.cc===f.cc&&(r.itens||[]).some(i=>it.some(j=>rmNorm(j.desc)===rmNorm(i.desc))));
       if(dupN&&b.dataset.ok!=="1"){ b.dataset.ok="1"; return er(`Já existe a R.M ${dupN.nota} do CC ${dupN.cc} com esse material (${fmtD(dupN.dataNota)}). Toque de novo em salvar se for mesmo outra R.M.`); }
       const k=RM_UI.ed||("rm_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), ant=assins[k]||{};
