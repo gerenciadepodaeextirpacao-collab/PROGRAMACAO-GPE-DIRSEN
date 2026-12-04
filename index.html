@@ -3033,7 +3033,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.03z30";
+const APP_VERSAO="2026.12.03z34";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
   {v:"2026.10.29o", d:"29/10/2026", itens:["Botão Imagem (ordem de serviço e lista): baixa a imagem direto no aparelho, sem abrir a tela de compartilhar"]},
@@ -4351,7 +4351,7 @@ $("#form").addEventListener("submit", async ev=>{
       const relFaz=relTem(base)&&!ehFiscal()&&(form.st==="SIM"||relJaB(base));
       if(relFaz) e.push(...relIdErros());
       if(relFaz){ if([...document.querySelectorAll("#rlFotos .midst")].some(x=>/enviando/.test(x.textContent))) e.push("espere terminar o envio das fotos do relatório");
-        else if(relJa){ if(relJa!=="mor"&&!relMidia.ja) e.push("anexe a foto do local (serviço já executado) para o relatório"); }
+        else if(relJa){ /* 03/12/2026: serviço NÃO executado não exige foto (a do local já feito é opcional) */ }
         else if(fotosPede({...base,procSist:$("#rlSist").value||base.procSist})){ const f=REL_SLOTS.filter(x=>!relMidia[x.k]).map(x=>x.k); if(f.length) e.push("anexe as fotos do relatório que faltam: "+f.join(", ")+" (antes de começar, durante e depois do serviço)"); }
         body.relat=relLer();
         try{ const ff0=body.fotosFiscal||base.fotosFiscal||{}, md=body.relat?.midia||{}, nov=REL_SLOTS.filter(x=>md[x.k]&&md[x.k]!==ff0[x.k]); if(nov.length){ const geo={...(ff0.geo||{})}; nov.forEach(x=>{ if(!ff0[x.k]||!geo[x.k]) geo[x.k]={sem:true,galeria:true,em:now}; }); const f2={...ff0}; nov.forEach(x=>f2[x.k]=md[x.k]); body.fotosFiscal={...f2,geo,por:ff0.por||(sessao.nome||"")+" (supervisor, na baixa)",uid:ff0.uid||sessao.id,em:ff0.em||now}; } }catch(x){}
@@ -7880,6 +7880,13 @@ const manSlots=midia=>{ const ex=[]; for(let n=2;n<=MAN_VID_MAX;n++) if(midia?.[
 // o fiscal tira as 3 fotos (antes, durante, depois); elas entram sozinhas no relatório que o supervisor assina na baixa
 // rotina: o fiscal tira as fotos a qualquer momento depois de receber a O.S e antes de finalizar a O.S (tira uma, salva, tira outra…)
 const fotosFisPode=r=>(ehFiscal()||supFisEu()&&!!r?.osDia?.semFiscal)&&fotoSlots(r).length>0&&(fotosRot(r)?!!r.osDia?.recebida:!!r.osDia?.start&&(!r.osDia.porServ||!!r.osDia.sv?.[r.id]?.start))&&!r.osDia?.fim&&!r.arquivado&&!r._fila&&!!db&&r.supervisao===sessao.sup&&osDoFiscal(r,acesso?.[sessao.id])&&!r.relat?.ass&&r.status!=="NÃO";
+// 03/12/2026: ao abrir um serviço já executado, as fotos aparecem junto com as informações (do fiscal, do relatório, do registro emergencial)
+async function detFotosMostrar(r){ const box=$("#detFotos"); if(!box||!r) return; const ff=r.fotosFiscal||{}, md=r.relat?.midia||{};
+  const base=[...fotoSlots(r),...REL_SLOTS,...OC_SLOTS,...JA_SLOTS,...(typeof ROT_SLOTS!=="undefined"?ROT_SLOTS:[])], vist=new Set(), slots=[]; const midia={};
+  base.forEach(x=>{ if(vist.has(x.k)) return; const m=ff[x.k]||md[x.k]; if(m&&typeof m==="object"){ vist.add(x.k); slots.push(x); midia[x.k]=m; } });
+  if(!slots.length) return; box.innerHTML=`<p class="note" style="margin:8px 0 0">📷 Carregando ${slots.length} foto${slots.length>1?"s":""}…</p>`;
+  await Promise.all(slots.map(x=>midCarregar(midia[x.k]).catch(()=>{}))); if(!box.isConnected) return;
+  box.innerHTML=midSecHtml(midia,false,slots,`📷 Fotos do serviço (${slots.length})`,"Toque na foto para ver grande."); }
 function fotosFisHtml(r){ const S=fotoSlots(r); if(!S.length) return ""; const ff=r.fotosFiscal||{}, n=S.filter(x=>ff[x.k]).length, rot=ehRot(S);
   const info=n?`<p class="note" style="margin:4px 0 0">📷 Fotos do serviço registradas pelo fiscal: <b>${n}${S.some(x=>x.opc)?"":" de "+S.length}</b>${ff.por?" · "+esc(ff.por):""}${ff.em?" · "+fmtHora(ff.em):""}${ehFiscal()?"":rot?" – ficam no Histórico de execução":" – entram no relatório na baixa"}</p>`:"";
   return info+(fotosFisPode(r)?`<button type="button" class="btn pri" id="shFotFis" style="min-height:52px">📷 ${n?"Ver / completar as fotos do serviço":(rot?"Registrar as fotos do serviço (2 obrigatórias, com a localização)":"Registrar fotos do serviço (antes, durante, depois)")}</button>`:""); }
@@ -8339,6 +8346,7 @@ function renderOc(){
     <div class="where" style="font-weight:600;overflow-wrap:anywhere">${tagOc(r)}${o.qtd||1} un. · ${esc(r.bairro)} — ${esc(r.logradouro)}</div>
     <div class="meta" style="font-size:13px;color:var(--muted)">${esc(r.supervisao)}${o.origem?" · "+esc(o.origem):""}${o.protocolo?" · prot. "+esc(o.protocolo):""}${o.rede?" · <b>rede elétrica</b>":""}${o.via?" · <b>via bloqueada</b>":""}${o.danos?" · danos":""}</div>
     ${impTxt(o)}
+    ${isAdm()&&!soLeitura()?`<div style="text-align:right;margin-top:4px"><button type="button" class="btn sec" data-ocdel="${esc(r.id)}" style="min-height:32px;padding:0 10px;font-size:12px;color:#b42318">🗑 Apagar registro</button></div>`:""}
     ${quedaErrado(r)?`<div style="color:var(--bad);font-weight:700;font-size:13px;margin-top:4px">⚠ ${esc(quedaErrado(r))}</div>`:""}
     ${r.ocAberta?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;border:2px solid #d97706;background:#fff7e6;color:#7a4a00;font-size:13px">⏳ <b>Salvo com a 1ª foto</b>${r.ocAberta.por?" por "+esc(r.ocAberta.por):""} às ${new Date(r.ocAberta.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · falta a <b>última foto</b> (local liberado) para finalizar.</div><div class="acts" style="grid-template-columns:1fr auto;align-items:stretch;margin-top:6px">${minha(r)?`<button type="button" class="btn pri" data-ocat="${esc(r.id)}" style="min-height:46px">📷 Tirar a última foto e finalizar</button>`:`<span class="note" style="align-self:center">Registro de outra turma</span>`}<button type="button" class="btn sec" data-ocver="${esc(r.id)}" style="min-height:46px">Ver</button></div>`
     :isProg(r)?`<div class="acts" style="grid-template-columns:1fr auto;align-items:stretch">${minha(r)?`<button type="button" class="btn pri" data-ocat="${esc(r.id)}">Registrar atendimento</button>`:`<span class="note" style="align-self:center">Registro de outra turma</span>`}${mapLink(r,"Mapa")}</div>`
@@ -8355,6 +8363,10 @@ function renderOc(){
 }
 $("#ocList").onclick=e=>{const g=id=>todosGlobal().find(r=>r.id===id);
   const a=e.target.closest("[data-ocat]"); if(a){const r=g(a.dataset.ocat); if(r) abrirOcorr(r); return;}
+  const dl=e.target.closest("[data-ocdel]"); if(dl){ if(!isAdm()) return; const r=g(dl.dataset.ocdel); if(!r) return;
+    if(dl.dataset.arm!=="1"){ dl.dataset.arm="1"; dl.textContent="Toque de novo para APAGAR"; setTimeout(()=>{ if(dl.isConnected&&dl.dataset.arm==="1"){ dl.dataset.arm=""; dl.textContent="🗑 Apagar registro"; } },5000); return; }
+    dl.disabled=true; const u={...r}; delete u.id; delete u._fila; u.arquivado=true; u.apagado={em:new Date().toISOString(),por:sessao.nome||"",uid:sessao.id}; u._acao="Registro emergencial apagado pelo administrador ("+(sessao.nome||"")+")";
+    saveDoc(r.id,u).then(rs=>{ if(rs==="ok"||rs==="fila"){ toast("Registro apagado."); try{ renderAll(); }catch(x){} try{ renderOc(); }catch(x){} } else { dl.disabled=false; toast("Não foi possível apagar agora. Tente de novo."); } }); return; }
   const v=e.target.closest("[data-ocver]"); if(v){const r=g(v.dataset.ocver); if(r) detalhe(r, false, travado()&&r.supervisao!==sessao?.sup);}};
 
 const PIN=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
@@ -8705,7 +8717,7 @@ function detalhe(r, abrirAdiar=false, soVer=false){
     ${(r.log||[]).length?`<div class="hist"><b style="color:var(--ink)">Histórico de alterações</b><div class="logl">${r.log.slice().reverse().map(l=>`<span>${new Date(l.em).toLocaleDateString("pt-BR")} ${new Date(l.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · <b>${esc(l.por)}</b> · ${esc(l.acao)}</span>`).join("")}</div></div>`:""}
     ${(!isProg(r)&&relTem(r)&&r.status==="SIM"&&!r.relat?.ass)?`<p class="note" style="margin:4px 0 0">✍ Relatório de serviço disponível, mas <b>ainda sem a assinatura do supervisor</b>${ehFiscal()?"":" – para assinar, toque em Corrigir baixa, confira os dados e as fotos e assine"}.</p>`:""}${(morDe(r)&&!r.relat?.ass)?`<p class="note" style="margin:4px 0 0">📄 Relatório de serviço: o proprietário/morador <b>não autorizou</b> – ${ehFiscal()?"o supervisor dá a baixa e assina o relatório":"toque em "+(isProg(r)?"Dar baixa":"Corrigir baixa")+", deixe <b>Não executado · Morador impediu</b> (sem data) e assine"}. Não precisa de fotos. Anexe ao processo o <b>relatório</b> + o <b>termo de responsabilidade</b>.</p>`:""}${(morDe(r)&&r.termoResp&&downloads)?`<div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-termopdf="${esc(r.id)}">📜 Termo de responsabilidade (PDF)</button></div>`:""}${(!isProg(r)&&relTem(r)&&r.status!=="SIM"&&!r.outraEquipe&&!morDe(r)&&!r.jaExecutado&&!r.semRemarcar)?`<p class="note" style="margin:4px 0 0">🔒 Relatório de serviço: liberado só quando o serviço for executado na totalidade${r.remarcadaPara?(()=>{const nx=todosGlobal().find(x=>x.id===r.remarcadaPara);return nx?` – o restante está programado para ${fmtD(nx.data)}${nx.status==="SIM"?" (já concluído: o relatório está nessa baixa)":""}`:"";})():""}.</p>`:""}${(!isProg(r)&&relLiberado(r)&&downloads)?`<div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}">📝 Relatório (Word)</button></div>`:""}${(relSubTemRec(r)&&downloads)?`<p class="note" style="margin:6px 0 0">Relatório do serviço feito no lugar: <b>${esc(r.substituto.tipo)} ${esc(r.substituto.processo||"")}</b> · ${esc(r.substituto.bairro||"")}</p><div class="row2" style="margin-top:4px"><button type="button" class="btn sec" data-relpdf="${esc(r.id)}~s">📄 Relatório (PDF)</button><button type="button" class="btn sec" data-reldocx="${esc(r.id)}~s">📝 Relatório (Word)</button></div>`:""}
     ${detOsHtml(r)}
-    ${fotosFisHtml(r)}
+    ${fotosFisHtml(r)}<div id="detFotos"></div>
     ${galAutHtml(r)}
     ${(!r.ocorrencia&&!r.avulso&&!r._fila&&!r.arquivado&&(podeEditProg()&&noEscopo(r.supervisao)||isGerente()||(!soVer&&isProg(r)&&isGer())))?`<button type="button" class="btn sec" id="shProg">✏ ${isGerente()?"Editar programação (gerente)":podeEditProg()?"Editar programação":"Corrigir programação (gerência)"}</button>`:""}
     ${(!r.ocorrencia&&!r._fila&&!r.arquivado&&semBaixaSt(r)&&isProg(r)&&!soLeitura()&&(isGerente()||["coordenador","gerencia_op"].includes(sessao?.perfil))&&noEscopo(r.supervisao))?`<button type="button" class="btn sec" id="shAjuste">🔧 Alterar só fiscal, equipe ou equipamento</button>`:""}
@@ -8719,7 +8731,7 @@ function detalhe(r, abrirAdiar=false, soVer=false){
   </div></div>`;
   const close=()=>$("#sheetHost").innerHTML="";
   $("#sh").onclick=e=>{if(e.target.id==="sh")close()};
-  $("#shClose").onclick=close; const c2=$("#shClose2"); if(c2) c2.onclick=close;
+  $("#shClose").onclick=close; const c2=$("#shClose2"); if(c2) c2.onclick=close; try{ detFotosMostrar(r); }catch(e){}
   if(ehFiscal()&&relTem(r)) $("#shBaixa")?.remove();
   if(ehFiscal()&&!fisPode("baixa")) ["#shBaixa","#shEdit","#shNao"].forEach(q=>{ const x=$(q); if(x) x.remove(); }); // fiscal sem permissão de baixa: só registra as fotos
   const be=$("#shBaixa"); if(be) be.onclick=()=>{close(); r.ocorrencia?abrirOcorr(r):abrirBaixa(r)};
@@ -13290,6 +13302,7 @@ function svFimPerguntar(r,op){ return new Promise(res=>{ const pq=prevQ(r), its=
       if(!q) return ero("diga quem fez o serviço antes.");
       if([...box.querySelectorAll("#svxJMid .midst")].some(x=>/enviando|reduzindo/.test(x.textContent))) return ero("espere terminar o envio da foto.");
       if(!jaMid.ja) return ero("tire a foto do local.");
+
       const t0=bt.textContent; bt.disabled=true; let g=null; try{ g=await svGpsAgora(pr=>{ bt.textContent=`📍 Precisão do GPS: ±${pr} m…`; }); }catch(x){} bt.disabled=false; bt.textContent=t0;
       const sp=q==="comurg"?box.querySelector("#svxJSup").value:"", jq=q==="outro"?(box.querySelector("#svxJQuem").value||"").trim().toUpperCase():"";
       fim({sit:"NÃO",ja:q,jaSup:sp,jaQuem:jq,motivo:q==="comurg"?"Já executado antes por outra equipe da COMURG":"Executado por terceiro (não identificamos o executor)",obs:(box.querySelector("#svxJObs").value||"").trim().toUpperCase(),foto:jaMid.ja,geo:g?{...g,em:new Date().toISOString()}:{sem:true,em:new Date().toISOString()}}); })(); return; }
