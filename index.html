@@ -5950,7 +5950,7 @@ function montar(root) {
       ${x.crit ? `<small style="color:#b42318;font-weight:700">⚠ Não fecha até ${fDia(BL.meta)}: precisa de ${x.rt ? f1(x.nd / x.rt) + "× o ritmo atual" : "começar a executar"} – reforçar ${esc(x.k)}.</small>` : `<small style="color:#15803d;font-weight:700">✔ No ritmo atual fecha até ${fDia(BL.meta)}.</small>`}</div>`).join("")}</div>`; }
   // 3) ENVIO EM LOTE: manda N processos (mais antigos, já cadastrados no Urbantrim) de uma regional para uma supervisão
   const BLE = { reg: "", sup: "", n: 20 };
-  function blLoteElig(T) { return T.filter((x) => x.e.k === "semenv" && !x.r.urb_nao && urbOk(x.p) && !!solicDe(x.p) && (!BLE.reg || x.p.regional === BLE.reg)).sort((a, b) => (b.idade || 0) - (a.idade || 0)); }
+  function blLoteElig(T) { return T.filter((x) => x.e.k === "semenv" && !x.r.urb_nao && urbOk(x.p) && (!BLE.reg || x.p.regional === BLE.reg)).sort((a, b) => (b.idade || 0) - (a.idade || 0)); }
   function blLoteHtml(T) {
     if (!(pode.coord() || (typeof isGerente === "function" && isGerente()))) return "";
     const sem = T.filter((x) => x.e.k === "semenv"), semUrb = sem.filter((x) => !x.r.urb_nao && !urbOk(x.p)).length, E = blLoteElig(T), n = Math.min(BLE.n, E.length);
@@ -6255,7 +6255,8 @@ function montar(root) {
       <span class="vp-lab">Quantidade executada (sai no relatório) · processo prevê ${p.qtd_poda} poda e ${p.qtd_extirpacao} extirpação</span>
       <div class="vp-rgrid" style="margin-top:0">${ITENS.map((it) => `<label style="display:flex;flex-direction:column;gap:2px;font-size:12px"><span>${esc(it.d)}</span><input type="number" min="0" step="1" inputmode="numeric" id="vp-exq-${p.id}-${it.c.replace(/\./g, "_")}" data-exq="${p.id}" data-c="${it.c}" value="${esc(x.qtd[it.c] || "")}" placeholder="0"></label>`).join("")}</div>
       ${temQ ? "" : `<span class="vp-need">Informe a quantidade executada em pelo menos um item.</span>`}
-      <input type="text" id="vp-exo-${p.id}" data-exobs="${p.id}" value="${esc(x.obs || "")}" placeholder="Observação (opcional)">
+      ${solicBloco(p)}
+        <input type="text" id="vp-exo-${p.id}" data-exobs="${p.id}" value="${esc(x.obs || "")}" placeholder="Observação (opcional)">
       <div class="vp-row"><button class="vp-btn vp-pri" data-exok="${p.id}" ${nf < 3 || !temQ || ocup || salvando ? "disabled" : ""}>${ocup ? "Enviando…" : salvando ? "Salvando a foto…" : "✅ Confirmar: serviço executado"}</button><button class="vp-btn" data-excancel="${p.id}">Fechar (fica salvo)</button></div>`;
   }
   function execTurma() {
@@ -6294,6 +6295,7 @@ function montar(root) {
     const p = S.proc.find((q) => q.id === id), r = R(p), x = (S.ex || {})[id]; if (!x) return;
     if (REL_SLOTS.some((sl) => !x.fotos[sl.k])) { toast("Anexe as 3 fotos: antes, durante e depois"); return; }
     const qtd = {}; QK().forEach((c) => { const v = +x.qtd[c]; if (v > 0) qtd[c] = v; }); if (!Object.keys(qtd).length) { toast("Informe a quantidade executada"); return; }
+      if (!solicDe(p)) { toast("Falta o NOME DO SOLICITANTE (sai no relatório). Preencha no campo Solicitante, clique em Salvar solicitante e confirme de novo.", 7000); return; }
     S.busy["ex" + id] = 1; render();
     try {
       const fotos = {};
@@ -6612,7 +6614,7 @@ function montar(root) {
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).precisa_parecer) { toast("Sem parecer técnico (AMMA): não vai para execução, vai para dar baixa no sistema (e no Urbantrim, se estiver registrado). Dê baixa com o relatório ou altere a vistoria quando o parecer sair."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).urb_nao) { toast("Marcado como \"Não vai pro Urbantrim\": não vai para execução, fica só para dar baixa no sistema. Desfaça para enviar."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && !urbOk(pp)) { toast("Cadastre o processo no Urbantrim antes de enviar para execução"); return; } }
-      { const pp = S.proc.find((q) => q.id === id); if (pp && !solicDe(pp)) { toast("Falta o NOME DO SOLICITANTE deste processo (sai no relatório). Preencha na vistoria do processo e envie de novo.", 7000); return; } }
+      // (04/12) o nome do solicitante NÃO é mais exigido no envio para a supervisão: é cobrado quando o supervisor dá baixa (execSalvar)
       // já cadastra como SERVIÇO EXTRA na programação da supervisão (hoje): segue o fluxo da O.S (supervisor → fiscal → baixa com relatório)
       const pp = S.proc.find((q) => q.id === id), progAnt = ((R(pp) || {}).envio || {}).progId; let progId = "";
       try { if (progAnt) await vistProgCancelar(progAnt); progId = await vistProgCriar(pp, sup); } catch (e) { toast("Não consegui cadastrar como serviço extra: " + (e && e.message || e)); return; }
