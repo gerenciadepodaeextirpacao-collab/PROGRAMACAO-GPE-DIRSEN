@@ -1,6 +1,6 @@
 // Correção: O.S enviada pelo supervisor a um fiscal (Recebidos da vistoria) ia para o fiscal
 // que já estava com a O.S da equipe naquele dia. Agora, se o fiscal escolhido for outro,
-// a O.S sai separada, no nome dele, e só ele recebe. Numeração continua sem repetir.
+// a O.S sai separada, no nome dele, e só ele recebe (nunca os dois fiscais). Numeração continua sem repetir.
 // Uso: node corrigir-os-fiscal.js index.html
 const fs = require("fs");
 const arq = process.argv[2] || "index.html";
@@ -19,6 +19,10 @@ const E = [
  // 3) Enviar O.S (Recebidos da vistoria): se a O.S da equipe hoje está com outro fiscal, marca o serviço para o fiscal escolhido
  ['if(f) upd.fiscalEsc={id:f.id,nome:f.nome,em:new Date().toISOString(),por:sessao.nome||""};',
   'if(f) upd.fiscalEsc={id:f.id,nome:f.nome,em:new Date().toISOString(),por:sessao.nome||""};\n  { const gT=osDiaGrupos().find(x=>x.sup===upd.supervisao&&x.eq===(upd.equipe||"")&&x.os&&!/\\|f:/.test(x.k)&&(!x.dia||x.dia===upd.data)), oT=gT&&gT.os; if(oT&&(sem?!oT.semFiscal:!(oT.fiscal&&oT.fiscal.id===f.id))) upd.osFis=sem?"__sem":f.id; else delete upd.osFis; }'],
+ // 4) o fiscal só vê as O.S que estão no nome DELE (endereço por endereço), nunca a O.S inteira da equipe
+ //    nem endereços ainda não enviados: uma O.S nunca aparece para dois fiscais
+ ['L=L.filter(g=>!!g.os&&osDoFiscal({osDia:g.os,equipe:g.eq},me));',
+  'L=L.map(g=>{ const rs=g.rs.filter(r=>r.osDia&&osDoFiscal(r,me)); return rs.length?{...g,rs,os:rs[0].osDia,novos:[]}:null; }).filter(Boolean);'],
 ];
 for (const [a, b] of E) {
   const n = s.split(a).length - 1;
