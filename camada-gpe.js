@@ -32,7 +32,12 @@
   }
   // chamada de função do banco (ex.: gpe_uso = medição do espaço usado), só leitura
   window.GPE_RPC = async (fn, args) => { const c = await sb(); const r = await c.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; };
-  const traduz = (e) => { const m = String(e?.message || e || ""); if (/gerente|row-level|violates|permission/i.test(m)) return erro("invalid_argument", m); if (/fetch|network|Failed/i.test(m)) return erro("unavailable", m); return erro("invalid_argument", m); };
+  // 06/12/2026: só é "não permitido / dado inválido" quando o banco diz isso claramente; todo o resto
+  // (rede, timeout, erro 5xx, banco ocupado) é temporário: vai para a fila e o app tenta de novo
+  // (antes caía como "invalid_argument": a O.S não saía e o flush() apagava o envio da fila)
+  const traduz = (e) => { const m = String(e?.message || e || "");
+    if (/gerente|row-level|violates|permission|denied|invalid input|too long|syntax|duplicate key|constraint/i.test(m)) return erro("invalid_argument", m);
+    return erro("unavailable", m); };
 
   /* ---------- db ---------- */
   const cache = {};            // col -> {docs:{id:dados}, pronto:Promise}
@@ -51,20 +56,57 @@
   function agendar(col, id) { if (!cache[col]) return; pend.set(col + "\u0001" + id, [col, id]);
     clearTimeout(pendT); pendT = setTimeout(async () => { const L = [...pend.values()]; pend.clear(); const cols = new Set();
       for (const [cl, i] of L) { try { await buscarUm(cl, i); cols.add(cl); } catch (e) {} } cols.forEach(notificar); }, 400); }
+  /* 06/12/2026: CONFERÊNCIA LEVE. Busca só o que mudou desde a última vez (pela coluna atualizado_em),
+     para a O.S chegar ao fiscal mesmo quando o aviso ao vivo falha (antes só conferia a cada 20 min). */
+  const marca = {};   // col -> maior atualizado_em já recebido (relógio do servidor)
+  async function puxarNovos(col) {
+    if (!cache[col] || !cache[col].pronto || !marca[col]) return;
+    await cache[col].pronto;
+    const c = await sb(); const desde = new Date(Date.parse(marca[col]) - 60000).toISOString();
+    const { data, error } = await c.from("documentos").select("id,dados,atualizado_em")
+      .eq("colecao", col).gt("atualizado_em", desde).order("atualizado_em").limit(500);
+    if (error || !data || !data.length) return;
+    let mudou = false;
+    data.forEach(r => {
+      if (JSON.stringify(cache[col].docs[r.id]) !== JSON.stringify(r.dados)) { cache[col].docs[r.id] = r.dados; mudou = true; }
+      if (r.atualizado_em > marca[col]) marca[col] = r.atualizado_em;
+    });
+    if (mudou) notificar(col);
+  }
+  // O.S e lançamentos: confere a cada 45 s com o app aberto
+  setInterval(() => { if (document.hidden || navigator.onLine === false) return; puxarNovos("lancamentos").catch(() => {}); }, 45000);
   async function tempoReal() {
     if (canal) return; const c = await sb();
-    canal = c.channel("gpe-sync", { config: { broadcast: { self: false, ack: false } } })
-      .on("broadcast", { event: "mud" }, ({ payload }) => { const p = payload || {}; if (!p.col || !p.id || !cache[p.col]) return;
+    const ch = c.channel("gpe-sync", { config: { broadcast: { self: false, ack: false } } });
+    canal = ch;
+    ch.on("broadcast", { event: "mud" }, ({ payload }) => { const p = payload || {}; if (!p.col || !p.id || !cache[p.col]) return;
         if (p.del) { delete cache[p.col].docs[p.id]; notificar(p.col); } else agendar(p.col, p.id); })
-      .subscribe((st) => { if (st === "SUBSCRIBED") canalOk = true; if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") { canalOk = false; canal = null; setTimeout(() => recarregarTudo(), 15000); } });
+      .subscribe((st) => {
+        if (canal !== ch) return;   // aviso de um canal antigo: ignora
+        if (st === "SUBSCRIBED") { canalOk = true; for (const col of Object.keys(cache)) puxarNovos(col).catch(() => {}); }
+        if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") {
+          canalOk = false; canal = null; try { c.removeChannel(ch); } catch (e) {}   // remove o canal quebrado
+          setTimeout(() => { recarregarTudo(); tempoReal().catch(() => {}); }, 15000); // e reconecta
+        }
+      });
   }
-  function avisar(col, id, del) { try { if (canal && canalOk) canal.send({ type: "broadcast", event: "mud", payload: { col, id, del: !!del } }); } catch (e) {} }
+  // avisa os outros aparelhos; se o canal ao vivo deste celular estiver caído, avisa pela internet comum (REST)
+  function avisar(col, id, del) {
+    const payload = { col, id, del: !!del };
+    sb().then(c => {
+      if (canal && canalOk) return canal.send({ type: "broadcast", event: "mud", payload });
+      const ch = c.channel("gpe-sync");
+      const envio = ch.httpSend ? ch.httpSend("mud", payload) : ch.send({ type: "broadcast", event: "mud", payload });
+      return Promise.resolve(envio).finally(() => { try { c.removeChannel(ch); } catch (e) {} });
+    }).catch(() => {});
+  }
   async function baixar(col) {
     const c = await sb(); const docs = {}; let de = 0;
     for (;;) {
-      const { data, error } = await c.from("documentos").select("id,dados").eq("colecao", col).range(de, de + 999);
+      const { data, error } = await c.from("documentos").select("id,dados,atualizado_em").eq("colecao", col).range(de, de + 999);
       if (error) throw traduz(error);
-      data.forEach(r => docs[r.id] = r.dados); if (data.length < 1000) break; de += 1000;
+      data.forEach(r => { docs[r.id] = r.dados; if (r.atualizado_em && (!marca[col] || r.atualizado_em > marca[col])) marca[col] = r.atualizado_em; });
+      if (data.length < 1000) break; de += 1000;
     }
     return docs;
   }
@@ -80,7 +122,8 @@
     try { for (const col of Object.keys(cache)) { cache[col].pronto = null; try { await colecao(col); notificar(col); } catch (e) {} } } finally { recarregando = false; } }
   document.addEventListener("visibilitychange", () => { if (document.hidden) { escondidoEm = Date.now(); return; }
     // voltou para o app (ex.: depois de tirar a foto): só recarrega se ficou fechado mais de 10 min ou se o aviso ao vivo caiu
-    if (!canalOk || (escondidoEm && Date.now() - escondidoEm > 600000)) recarregarTudo(); escondidoEm = 0; tempoReal().catch(() => {}); });
+    if (!canalOk || (escondidoEm && Date.now() - escondidoEm > 600000)) recarregarTudo(); escondidoEm = 0; tempoReal().catch(() => {});
+    for (const col of Object.keys(cache)) puxarNovos(col).catch(() => {}); });
   // reserva: com o aviso ao vivo funcionando, confere tudo a cada 20 min; sem ele, a cada 5 min
   setInterval(() => { if (!document.hidden && navigator.onLine !== false && (!canalOk || Date.now() - ultCarga >= 1200000)) recarregarTudo(); }, 300000);
   addEventListener("online", () => recarregarTudo(true));
@@ -184,4 +227,53 @@
   }
   let _ok;
   window.claude = { use: async (nome) => { if (nome === "db") { _ok = _ok || conferir(); if (!(await _ok)) { _ok = null; return null; } } return mapa[nome] || null; } };
+})();
+
+/* 06/12/2026 – AJUSTES NO APP PRINCIPAL (index.html), aplicados depois que ele carrega:
+   1) todosGlobal com cache: cada redesenho de tela chamava todosGlobal() 120 a 185 vezes
+      (≈3,5 s por redesenho no computador); com o cache ≈0,4 s, com a mesma lista.
+   2) se a gravação da O.S caiu na fila do celular, tenta mandar de novo na hora (1,5 s e 4 s).
+   3) não diz "enviada ao fiscal" quando a O.S ficou guardada no celular sem chegar ao banco. */
+(function () {
+  if (!window.GPE_NETLIFY) return;
+  function aplicar() {
+    if (typeof window.todosGlobal !== "function" || typeof window.saveDoc !== "function" || typeof window.toast !== "function") return false;
+
+    const tgOrig = window.todosGlobal; let C = null;
+    window.todosGlobal = function (incHist) {
+      const f = (typeof fila !== "undefined" && fila.all) ? fila.all().length : 0;
+      if (C && C.r === registros && C.n === registros.length && C.f === f && C.h === !!incHist) return C.v.slice();
+      const v = tgOrig(incHist); C = { r: registros, n: registros.length, f, h: !!incHist, v };
+      setTimeout(() => { C = null; }, 0);   // vale só até o fim desta tarefa: sempre dado atualizado
+      return v.slice();
+    };
+
+    const sdOrig = window.saveDoc;
+    window.saveDoc = async function (id, body) {
+      let r = await sdOrig(id, body);
+      if (r === "fila" && navigator.onLine !== false && typeof flush === "function") {
+        for (const ms of [1500, 4000]) {
+          await new Promise(s => setTimeout(s, ms));
+          try { await flush(); } catch (e) {}
+          if (!fila.all().some(x => x.id === id)) { r = "ok"; break; }
+        }
+      }
+      if (r === "fila") window.__gpeUltFila = Date.now();
+      return r;
+    };
+
+    const toOrig = window.toast;
+    window.toast = function (msg, ms) {
+      if (window.__gpeUltFila && Date.now() - window.__gpeUltFila < 5000 && /O\.S/.test(String(msg)) && /enviad|registrad|iniciad/i.test(String(msg))) {
+        window.__gpeUltFila = 0;
+        return toOrig.call(this, "⚠ Sem conexão com o banco agora: a O.S ficou guardada NESTE celular e o fiscal ainda NÃO recebeu. " +
+          "Ela será enviada sozinha quando a internet voltar — mantenha o app aberto.", Math.max(9000, ms || 0));
+      }
+      return toOrig.apply(this, arguments);
+    };
+    return true;
+  }
+  let n = 0;
+  const tentar = () => { if (!aplicar() && ++n < 60) setTimeout(tentar, 500); };
+  if (document.readyState === "complete") tentar(); else window.addEventListener("load", tentar);
 })();
