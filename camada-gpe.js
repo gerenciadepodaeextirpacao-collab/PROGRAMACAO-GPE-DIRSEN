@@ -42,7 +42,10 @@
   /* ---------- db ---------- */
   const cache = {};            // col -> {docs:{id:dados}, pronto:Promise}
   const assinantes = new Set();
-  function notificar(col) { for (const a of [...assinantes]) if (a.col === col) try { a.fn(); } catch (e) {} }
+  // 07/12/2026: cada gravação avisava as telas comparando a coleção INTEIRA (JSON de milhares de lançamentos, 2x por gravação):
+  // no celular isso levava segundos por endereço e o "Enviando…" da O.S travava. Agora conta só uma versão por coleção.
+  const versao = {};
+  function notificar(col) { versao[col] = (versao[col] || 0) + 1; for (const a of [...assinantes]) if (a.col === col) try { a.fn(); } catch (e) {} }
   let canal = null, canalOk = false, escondidoEm = 0, ultCarga = 0;
   /* AVISO AO VIVO LEVE (economia de disco do Supabase): em vez de o banco vigiar a tabela inteira
      (postgres_changes, que pesa no disco a cada gravação e para cada aparelho), quem grava avisa os outros
@@ -112,7 +115,7 @@
   }
   function colecao(col) {
     if (!cache[col]) { cache[col] = { docs: {}, pronto: null }; }
-    if (!cache[col].pronto) cache[col].pronto = baixar(col).then(d => { cache[col].docs = d; tempoReal(); return d; }).catch(e => { cache[col].pronto = null; throw e; });
+    if (!cache[col].pronto) cache[col].pronto = baixar(col).then(d => { cache[col].docs = d; cache[col].carregado = (cache[col].carregado || 0) + 1; tempoReal(); return d; }).catch(e => { cache[col].pronto = null; throw e; });
     return cache[col].pronto.then(() => cache[col].docs);
   }
   // ECONOMIA DE DADOS (cota de tráfego do Supabase): baixar TUDO de novo só quando precisa.
@@ -128,7 +131,9 @@
   setInterval(() => { if (!document.hidden && navigator.onLine !== false && (!canalOk || Date.now() - ultCarga >= 1200000)) recarregarTudo(); }, 300000);
   addEventListener("online", () => recarregarTudo(true));
 
-  const docSnap = (id, d) => ({ id, exists: d != null, data: () => (d == null ? undefined : JSON.parse(JSON.stringify(d))), metadata: {} });
+  const _clones = new WeakMap();
+  const clonar = (d) => { if (d == null || typeof d !== "object") return d; let c = _clones.get(d); if (!c) { c = JSON.parse(JSON.stringify(d)); _clones.set(d, c); } return c; };
+  const docSnap = (id, d, rapido) => ({ id, exists: d != null, data: () => (d == null ? undefined : rapido ? clonar(d) : JSON.parse(JSON.stringify(d))), metadata: {} });
   const OPS = { "==": (a, b) => a === b, "!=": (a, b) => a !== b, "<": (a, b) => a < b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, ">=": (a, b) => a >= b, "in": (a, b) => Array.isArray(b) && b.includes(a), "array-contains": (a, b) => Array.isArray(a) && a.includes(b) };
   const campo = (o, f) => f.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
   function aplicar(docs, q) {
@@ -136,7 +141,7 @@
     q.filtros.forEach(([f, op, v]) => { const fn = OPS[op]; arr = arr.filter(d => { const x = campo(d.data, f); return x !== undefined && fn && fn(x, v); }); });
     if (q.ordem) { const [f, dir] = q.ordem; arr.sort((a, b) => { const x = campo(a.data, f), y = campo(b.data, f); const r = x < y ? -1 : x > y ? 1 : 0; return dir === "desc" ? -r : r; }); }
     if (q.lim) arr = arr.slice(0, q.lim);
-    const lista = arr.map(d => docSnap(d.id, d.data));
+    const lista = arr.map(d => docSnap(d.id, d.data, true));
     return { docs: lista, size: lista.length, empty: !lista.length };
   }
   function assinar(col, fn, errCb) {
@@ -183,7 +188,7 @@
       limit: (n) => consulta(col, { ...q, lim: n }),
       doc: (id) => docRef(col, id || novoId()),
       async get() { return aplicar(await colecao(col), q); },
-      onSnapshot(cb, errCb) { let ult; return assinar(col, (docs) => { const r = aplicar(docs, q), s = JSON.stringify(r.docs.map(d => [d.id, d.data()])); if (s !== ult) { ult = s; cb(r); } }, errCb); }
+      onSnapshot(cb, errCb) { let ult = ""; return assinar(col, (docs) => { const v = (versao[col] || 0) + ":" + (cache[col].carregado || 0); if (v === ult) return; ult = v; cb(aplicar(docs, q)); }, errCb); }
     };
   }
   const db = { collection: (col) => consulta(col, { filtros: [], ordem: null, lim: 0 }), doc: (p) => { const [col, id] = String(p).split("/"); return docRef(col, id); } };
@@ -262,6 +267,8 @@
       return r;
     };
 
+    // 07/12/2026: o que ficou na fila do celular (ex.: O.S) é reenviado sozinho a cada 30 s, sem precisar tocar em nada
+    setInterval(() => { try { if (navigator.onLine !== false && typeof fila !== "undefined" && fila.all().length && typeof flush === "function") flush(); } catch (e) {} }, 30000);
     const toOrig = window.toast;
     window.toast = function (msg, ms) {
       if (window.__gpeUltFila && Date.now() - window.__gpeUltFila < 5000 && /O\.S/.test(String(msg)) && /enviad|registrad|iniciad/i.test(String(msg))) {
