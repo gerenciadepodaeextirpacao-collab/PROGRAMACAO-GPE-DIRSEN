@@ -2861,7 +2861,7 @@ function histCard(r){ const ff=r.fotosFiscal||{}, G=ff.geo||{}, sv=r.osDia?.sv?.
     <span><b>DATA</b> ${fmtD(histData(r))} (${diaDe(histData(r))})${histData(r)!==(r.data||"")&&r.data&&!r._sub?` <small style="opacity:.75">· programado p/ ${fmtD(r.data)}</small>`:""}</span>
     <span><b>HORÁRIO</b> ${h0?hm(h0):"—"}${hf?" às "+hm(hf):""}</span>
     <span><b>TIPO DE ATENDIMENTO</b> ${esc(histTipoTxt(r))}</span>
-    <span><b>PROCESSO</b> ${r.processo?esc(procNum(r)):(temProc(r.tipo)||r.tipo==="CALÇADA")?`<b style="color:#b42318">⚠ NÃO INFORMADO – corrigir na baixa</b>`:"—"}</span>
+    <span><b>PROCESSO</b> ${r.processo?esc(procNum(r)):(temProc(r.tipo)||(r.tipo==="CALÇADA"&&!r.ocorrencia))?`<b style="color:#b42318">⚠ NÃO INFORMADO – corrigir na baixa</b>`:"—"}</span>
     <span><b>ENDEREÇO</b> ${esc(r.logradouro||"")}${r.bairro?" – "+esc(r.bairro):""}</span>
     ${r.obs?`<span><b>OBS</b> ${esc(r.obs)}</span>`:""}
     ${histInfo(r).map(([a,b])=>`<span><b>${a}</b> ${b}</span>`).join("")}${r.equatorial?`<span><b>EQUATORIAL</b> ⚡ sinalizado por ${esc(r.equatorial.por||"")} em ${esc(ocHoraTxt(r.equatorial.em))} – ${esc(r.equatorial.obs||"")}${r.equatorial.solic?` · solicitado em ${esc(ocHoraTxt(r.equatorial.solic.em))}`:""}${r.equatorial.atendido?` · <b style="color:#15803d">atendido em ${esc(ocHoraTxt(r.equatorial.atendido.em))}</b>`:" · aguardando"}</span>`:""}
@@ -3127,9 +3127,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.08c";
+const APP_VERSAO="2026.12.08d";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.08d", d:"07/12/2026", itens:["Registro de emergência (galho / árvore caída) em CALÇADA: o nº do processo é opcional e não trava mais o registro (continua obrigatório na programação normal de CALÇADA)"]},
   {v:"2026.12.08c", d:"07/12/2026", itens:["O.S emergencial: quando o coordenador envia, chega para o supervisor da poda como EMERGENCIAL – faixa vermelha piscando no Início, som, vibração e notificação “fazer imediatamente”, com botão para enviar a O.S ao fiscal; depois o fiscal recebe o mesmo alerta até dar o START. O alerta repete a cada 2 minutos"]},
   {v:"2026.12.08b", d:"07/12/2026", itens:["O.S emergencial: quem registra não escolhe mais a supervisão (o campo saiu para todos). Botão “Registrar e avisar o coordenador”: ao salvar, o coordenador da vez recebe o alerta no Início para escolher a poda"]},
   {v:"2026.12.08a", d:"07/12/2026", itens:["Histórico de execução: botão ✏ Editar só para gerente e administrador – corrige ou acrescenta tipo, processo, endereço, setor, solicitante, data da execução, observação e quantidade executada; fica registrado quem corrigiu"]},
@@ -3758,7 +3759,7 @@ function procUI(){ const tem=temProc(form.tipo);
   { const bo=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="O.S"), bp=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="PROCESSO");
     if(bo) bo.hidden=true; if(bp) bp.setAttribute("aria-pressed",String(tem)); if(form.tipo==="O.S") $("#procSist").value="INTRANET"; else if(form.tipo==="PROCESSO"&&$("#procSist").value==="INTRANET") form.tipo="O.S";
     const og=$("#procSist").querySelector('option[value="GED"]'); if(og) og.hidden=$("#procSist").value!=="GED"; } $("#procWrap").hidden=!(tem||form.tipo==="CALÇADA"||$("#processo").value.trim()); $("#solWrap").hidden=!(tem||$("#solic").value.trim()); $("#parWrap").hidden=!(tem||$("#parecer").value.trim()); { const dv=$("#dvWrap"); if(dv) dv.hidden=!(tem||$("#dtVist").value); } $("#pedWrap").hidden=!(tem||$("#ped").value.trim()); $("#sistWrap").hidden=!tem;
-  $("#procLbl").textContent = form.tipo==="O.S" ? "Nº do processo Intranet / O.S (obrigatório)" : form.tipo==="PROCESSO"||form.tipo==="CALÇADA" ? "Nº do processo (obrigatório)" : "Nº do processo / O.S (registrado antes)"; }
+  $("#procLbl").textContent = form.tipo==="O.S" ? "Nº do processo Intranet / O.S (obrigatório)" : form.tipo==="PROCESSO"||(form.tipo==="CALÇADA"&&form.mode!=="ocorr") ? "Nº do processo (obrigatório)" : form.tipo==="CALÇADA" ? "Nº do processo (opcional na emergência)" : "Nº do processo / O.S (registrado antes)"; }
 // SEI ou INTRANET: INTRANET vira o tipo "O.S" (processo Intranet), SEI/GED o tipo "PROCESSO"
 document.addEventListener("change",e=>{ if(e.target.id!=="procSist"||!temProc(form.tipo)) return; form.tipo=e.target.value==="INTRANET"?"O.S":"PROCESSO"; procUI(); try{ servUI(); checaDup(); modeUI(); }catch(x){} });
 function sProcUI(){ const w=$("#s_procWrap"); if(!w) return; const t=$("#s_tipo").value; if(!temProc(t)&&document.activeElement===$("#s_tipo")) $("#s_processo").value="";
@@ -4465,7 +4466,7 @@ $("#form").addEventListener("submit", async ev=>{
     { const ee=erroEnd(common.logradouro,"logradouro"); if(ee&&!(endLivre&&/comece pelo tipo de via/.test(ee))) e.push(ee); }
     if(!common.tipo) e.push("escolha o tipo de local"); if(common.tipo==="O.S"&&!common.processo) e.push("informe o nº da O.S"); if(common.tipo==="PROCESSO"&&!common.procSist) e.push("informe se o processo é SEI ou INTRANET"); if(temProc(common.tipo)&&form.mode!=="baixa"&&!common.solicitante) e.push("informe o nome do solicitante (sai no relatório)"); if(common.tipo==="PROCESSO"&&!common.processo) e.push("informe o nº do processo");
     // 07/12/2026: CALÇADA (árvore na calçada do morador) é sempre atendida por processo: o nº do processo é obrigatório
-    if(common.tipo==="CALÇADA"&&String(common.processo||"").replace(/\D/g,"").length<5) e.push("informe o nº do processo (CALÇADA sempre tem processo)");
+    if(common.tipo==="CALÇADA"&&form.mode!=="ocorr"&&!(base&&base.ocorrencia)&&String(common.processo||"").replace(/\D/g,"").length<5) e.push("informe o nº do processo (CALÇADA sempre tem processo)");
     if(TIPOS_SERV.has(common.tipo)&&servSel.has("OUTRO")&&!$("#servOutro").value.trim()) e.push("escreva qual é o outro serviço");
     else if(TIPOS_SERV.has(common.tipo)&&!common.servico) e.push("marque o serviço a executar (ex.: poda de manutenção) – pode marcar mais de um");
   }
