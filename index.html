@@ -3068,9 +3068,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.07j";
+const APP_VERSAO="2026.12.07k";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.07k", d:"07/12/2026", itens:["O.S do fiscal: botões das opções menores (formato pílula, centralizados), sem ocupar a largura toda"]},
   {v:"2026.12.07j", d:"07/12/2026", itens:["O.S do fiscal: as opções viraram botões (Não deu para fazer, Não vai terminar hoje, Precisa da Equatorial, Já estava feito, Cancelar START, Ver fotos, Equipe – editar), todos à vista, sem \"Outras opções\""]},
   {v:"2026.12.07i", d:"07/12/2026", itens:["O.S do fiscal: depois do START a O.S fica sinalizada – selo verde \"🟢 START às hh:mm\" no topo, borda verde e a hora do START na faixa EM EXECUÇÃO (antes: ENVIADA / RECEBIDA; no fim: FINALIZADA)"]},
   {v:"2026.12.07h", d:"07/12/2026", itens:["O.S do fiscal: ao abrir \"Detalhes do serviço, fotos e mapa\" aparecem as fotos do serviço (antes, durante, depois…), com a hora; toque para ampliar"]},
@@ -13597,7 +13598,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-eqt
 function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=esc(o.num||o.em), ehHoje=!o.fim||(d>=iso(new Date(Date.now()-864e5)));
   const BIG=(attr,txt,cor,sub)=>`<button type="button" ${attr} style="min-height:66px;width:100%;border:0;border-radius:16px;background:${cor};color:#fff;font:800 19px/1.2 var(--body,Inter),sans-serif;padding:8px 12px;cursor:pointer">${txt}${sub?`<span style="display:block;font-size:13.5px;font-weight:600;opacity:.95">${sub}</span>`:""}</button>`;
   const FAIXA=(bg,cor,txt,sub)=>`<div style="padding:11px 12px;border-radius:12px;background:${bg};color:${cor};font-size:16.5px;font-weight:800;text-align:center">${txt}${sub?`<span style="display:block;font-size:13px;font-weight:600">${sub}</span>`:""}</div>`;
-  const LINK=(attr,txt)=>`<button type="button" ${attr} style="flex:1 1 150px;min-height:46px;border:1.5px solid var(--line,#cfd8d1);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 14px/1.2 var(--body,Inter),sans-serif;cursor:pointer;padding:8px 10px;text-transform:none;letter-spacing:0">${txt}</button>`;
+  const LINK=(attr,txt)=>`<button type="button" ${attr} style="flex:0 1 auto;min-height:42px;border:1.5px solid var(--line,#cfd8d1);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 13.5px/1.2 var(--body,Inter),sans-serif;cursor:pointer;padding:6px 16px;text-transform:none;letter-spacing:0;white-space:nowrap">${txt}</button>`;
   const VERDE="#138A12", LAR="#F07322";
   const bs=String(o.num||"").replace(/-\d{2}$/,""), lote=GA.filter(x=>!x.os.recebida&&x.os.em===o.em&&String(x.os.num||"").replace(/-\d{2}$/,"")===bs), nJ=lote.length;
   let topo="";
@@ -13629,10 +13630,10 @@ function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=es
       mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); mais.push(LINK(`data-svfim="${esc(r.id)}" data-svja="1"`,"🔁 Já estava feito"));
       if(sv.start&&!nf&&!r.relat?.ass) mais.push(LINK(`data-svdesf="${esc(r.id)}"`,"↩ Cancelar START (dei por engano)")); }
     if(sv.fim&&S.length&&nf&&fotosFisPode(r)) lk.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver as fotos"));
-    return `<div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--line)">${cab}${fx}${bt}${lk.length||mais.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${lk.concat(mais).join("")}</div>`:""}<details data-osdet="${esc(r.id)}"><summary style="cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line,#cfd8d1);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 14px var(--body,Inter),sans-serif;padding:8px 10px">📋 Detalhes do serviço, fotos e mapa ▾</summary>${S.length?`<div data-osfotos="${esc(r.id)}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0"></div>`:""}${osSpecHtml(r)}</details></div>`; }).join("");
+    return `<div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--line)">${cab}${fx}${bt}${lk.length||mais.length?`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${lk.concat(mais).join("")}</div>`:""}<details data-osdet="${esc(r.id)}"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:center"><span style="min-height:42px;display:inline-flex;align-items:center;border-radius:999px;background:var(--sunk,#eef1ec);color:var(--ink,#1d2a20);font:700 13.5px var(--body,Inter),sans-serif;padding:6px 18px">📋 Detalhes, fotos e mapa ▾</span></summary>${S.length?`<div data-osfotos="${esc(r.id)}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0"></div>`:""}${osSpecHtml(r)}</details></div>`; }).join("");
   const nT=g.rs.length, nOk=g.rs.filter(r=>svFeito(o,r)).length;
   const fim=ehHoje&&o.recebida&&!o.fim&&nOk===nT?BIG(`data-fisfim="${K}"`,"✍ ASSINAR E FINALIZAR",VERDE,"o supervisor vê na hora e faz a baixa"):o.fim?`<p class="fisrun">🏁 Finalizada às ${hm(o.fim.em)} por ${esc(o.fim.por||"")}${o.fim.ass?` · código ${esc(o.fim.ass.cod||"")}`:""}</p>`:"";
-  const eqL=ehHoje&&fisPode("equipe")&&o.recebida&&!o.fim&&o.membros?.length?`<div style="display:flex">${LINK(`data-fiseq="${K}"`,`👷 Equipe (${o.membros.length}) – editar`)}</div>`:"";
+  const eqL=ehHoje&&fisPode("equipe")&&o.recebida&&!o.fim&&o.membros?.length?`<div style="display:flex;justify-content:center">${LINK(`data-fiseq="${K}"`,`👷 Equipe (${o.membros.length}) – editar`)}</div>`:"";
   // 07/12/2026: o START fica sinalizado na própria O.S (selo no topo + borda verde)
   const st0=g.rs.map(r=>svDe(o,r).start?.em||"").filter(Boolean).sort()[0]||(o.start&&!o.porServ?o.start.em:"");
   const selo=o.fim?["🏁 FINALIZADA","#e8eefc","#2b4fa8"]:st0?["🟢 START às "+hm(st0),"#dff3e4","#1f6b3a"]:o.recebida?["📥 RECEBIDA","#eef1ec","#4a5a4e"]:["📤 ENVIADA","#fff1d6","#8a5200"];
