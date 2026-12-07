@@ -3068,9 +3068,12 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.07g";
+const APP_VERSAO="2026.12.07j";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.07j", d:"07/12/2026", itens:["O.S do fiscal: as opções viraram botões (Não deu para fazer, Não vai terminar hoje, Precisa da Equatorial, Já estava feito, Cancelar START, Ver fotos, Equipe – editar), todos à vista, sem \"Outras opções\""]},
+  {v:"2026.12.07i", d:"07/12/2026", itens:["O.S do fiscal: depois do START a O.S fica sinalizada – selo verde \"🟢 START às hh:mm\" no topo, borda verde e a hora do START na faixa EM EXECUÇÃO (antes: ENVIADA / RECEBIDA; no fim: FINALIZADA)"]},
+  {v:"2026.12.07h", d:"07/12/2026", itens:["O.S do fiscal: ao abrir \"Detalhes do serviço, fotos e mapa\" aparecem as fotos do serviço (antes, durante, depois…), com a hora; toque para ampliar"]},
   {v:"2026.12.07g", d:"07/12/2026", itens:["R.M: botão 👁 em cada R.M para ver como ela sai na folha antes de assinar, sem baixar o PDF"]},
   {v:"2026.12.07f", d:"07/12/2026", itens:["Histórico de execução: o cabeçalho (título, filtros e botões de baixar) fica fixo no alto ao rolar a página (no computador e tablet)"]},
   {v:"2026.12.07e", d:"07/12/2026", itens:["Recebidos da vistoria → Enviar O.S: se a tela da equipe for fechada sem confirmar, o app avisa que a O.S NÃO foi e o botão volta (antes ficava ENVIANDO… para sempre e a O.S não ia); o botão nunca fica preso mais de 45 s"]},
@@ -13594,7 +13597,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-eqt
 function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=esc(o.num||o.em), ehHoje=!o.fim||(d>=iso(new Date(Date.now()-864e5)));
   const BIG=(attr,txt,cor,sub)=>`<button type="button" ${attr} style="min-height:66px;width:100%;border:0;border-radius:16px;background:${cor};color:#fff;font:800 19px/1.2 var(--body,Inter),sans-serif;padding:8px 12px;cursor:pointer">${txt}${sub?`<span style="display:block;font-size:13.5px;font-weight:600;opacity:.95">${sub}</span>`:""}</button>`;
   const FAIXA=(bg,cor,txt,sub)=>`<div style="padding:11px 12px;border-radius:12px;background:${bg};color:${cor};font-size:16.5px;font-weight:800;text-align:center">${txt}${sub?`<span style="display:block;font-size:13px;font-weight:600">${sub}</span>`:""}</div>`;
-  const LINK=(attr,txt)=>`<button type="button" ${attr} style="border:0;background:none;color:var(--accent,#138A12);font:600 14.5px var(--body,Inter),sans-serif;text-decoration:underline;cursor:pointer;padding:6px 4px">${txt}</button>`;
+  const LINK=(attr,txt)=>`<button type="button" ${attr} style="flex:1 1 150px;min-height:46px;border:1.5px solid var(--line,#cfd8d1);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 14px/1.2 var(--body,Inter),sans-serif;cursor:pointer;padding:8px 10px;text-transform:none;letter-spacing:0">${txt}</button>`;
   const VERDE="#138A12", LAR="#F07322";
   const bs=String(o.num||"").replace(/-\d{2}$/,""), lote=GA.filter(x=>!x.os.recebida&&x.os.em===o.em&&String(x.os.num||"").replace(/-\d{2}$/,"")===bs), nJ=lote.length;
   let topo="";
@@ -13611,26 +13614,37 @@ function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=es
       else if(x?.sit==="NÃO") fx=FAIXA("#fde2e0","#b42318","⛔ NÃO EXECUTADO",[x.motivo,x.remarcar?"volta dia "+fmtD(x.remarcar).slice(0,5):""].filter(Boolean).join(" · "));
       else if(x?.sit==="PARCIAL") fx=FAIXA("#fff1d6","#8a5200","◐ PARCIAL",x.morParc?"morador não aceitou o restante":"ficou serviço a fazer");
       else fx=FAIXA("#dff3e4","#1f6b3a","✅ EXECUTADO",S.length?nf+" foto"+(nf===1?"":"s"):"");
-      if(x?.ja&&jaDesfazPode(r)) lk.push(LINK(`data-jadesf="${esc(r.id)}"`,"Marquei por engano")); }
+      if(x?.ja&&jaDesfazPode(r)) lk.push(LINK(`data-jadesf="${esc(r.id)}"`,"↩ Marquei por engano")); }
     else if(o.fim||!o.recebida||r.status==="NÃO") fx=FAIXA("#eef1ec","#5c6b60",o.fim?"🏁 O.S FINALIZADA":"⚪ AGUARDANDO","");
     else if(!ini){ fx=FAIXA("#e8eefc","#2b4fa8","⚪ AGUARDANDO START","");
       const pe=fisPode("equipe")&&!o.membros?.length; bt=pe?"":BIG(`data-svstart="${esc(r.id)}"`,"▶ CHEGUEI – START",VERDE,"");
-      lk.push(LINK(`data-svfim="${esc(r.id)}"`,"Não deu para fazer")); mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); }
+      lk.push(LINK(`data-svfim="${esc(r.id)}"`,"✖ Não deu para fazer")); mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); }
     else { const nx=SO.find(y=>!tem(y)), fp=fotosFisPode(r);
-      fx=FAIXA("#fff1d6","#8a5200","🟠 EM EXECUÇÃO",(SO.length?`foto ${nf} de ${SO.length}`:"")+(sv.cont?" · termina no próximo plantão":""));
+      fx=FAIXA("#fff1d6","#8a5200","🟠 EM EXECUÇÃO"+((sv.start||o.start)?" · START "+hm((sv.start||o.start).em):""),(SO.length?`foto ${nf} de ${SO.length}`:"")+(sv.cont?" · termina no próximo plantão":""));
       if(nx) bt=BIG(`data-fotfis="${esc(r.id)}"`,`📷 TIRAR FOTO ${S.indexOf(nx)+1} – ${esc(nx.curto)}`,LAR,esc(nx.dica||""));
       else bt=BIG(`data-svfim="${esc(r.id)}"`,"✅ FINALIZAR ESTE SERVIÇO",VERDE,"");
-      lk.push(LINK(`data-svfim="${esc(r.id)}"`,nx?"Não deu para terminar / não executado":"Parcial / não executado"));
+      lk.push(LINK(`data-svfim="${esc(r.id)}"`,nx?"✖ Não deu para terminar":"◐ Parcial / não executado"));
       if(nf&&fp) mais.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver / refazer fotos"));
       if(!sv.cont) mais.push(LINK(`data-svcont="${esc(r.id)}"`,"⏭ Não vai terminar hoje"));
       mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); mais.push(LINK(`data-svfim="${esc(r.id)}" data-svja="1"`,"🔁 Já estava feito"));
       if(sv.start&&!nf&&!r.relat?.ass) mais.push(LINK(`data-svdesf="${esc(r.id)}"`,"↩ Cancelar START (dei por engano)")); }
-    if(sv.fim&&S.length&&nf&&fotosFisPode(r)) lk.push(LINK(`data-fotfis="${esc(r.id)}"`,"Ver as fotos"));
-    return `<div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--line)">${cab}${fx}${bt}${lk.length||mais.length?`<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px">${lk.join("")}</div>`:""}${mais.length?`<details style="text-align:center"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Outras opções</summary><div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px">${mais.join("")}</div></details>`:""}<details><summary style="cursor:pointer;color:var(--muted);font-size:13.5px">Detalhes do serviço e mapa</summary>${osSpecHtml(r)}</details></div>`; }).join("");
+    if(sv.fim&&S.length&&nf&&fotosFisPode(r)) lk.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver as fotos"));
+    return `<div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--line)">${cab}${fx}${bt}${lk.length||mais.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${lk.concat(mais).join("")}</div>`:""}<details data-osdet="${esc(r.id)}"><summary style="cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line,#cfd8d1);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 14px var(--body,Inter),sans-serif;padding:8px 10px">📋 Detalhes do serviço, fotos e mapa ▾</summary>${S.length?`<div data-osfotos="${esc(r.id)}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0"></div>`:""}${osSpecHtml(r)}</details></div>`; }).join("");
   const nT=g.rs.length, nOk=g.rs.filter(r=>svFeito(o,r)).length;
   const fim=ehHoje&&o.recebida&&!o.fim&&nOk===nT?BIG(`data-fisfim="${K}"`,"✍ ASSINAR E FINALIZAR",VERDE,"o supervisor vê na hora e faz a baixa"):o.fim?`<p class="fisrun">🏁 Finalizada às ${hm(o.fim.em)} por ${esc(o.fim.por||"")}${o.fim.ass?` · código ${esc(o.fim.ass.cod||"")}`:""}</p>`:"";
-  const eqL=ehHoje&&fisPode("equipe")&&o.recebida&&!o.fim&&o.membros?.length?`<div style="text-align:center">${LINK(`data-fiseq="${K}"`,`👷 Equipe (${o.membros.length}) – editar`)}</div>`:"";
-  return `<section class="fosc" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:15px">O.S nº ${esc(o.num||"—")}</b><span class="note" style="margin:0">${d?fmtD(d).slice(0,5)+" ("+diaDe(d)+")":""}</span></div>${topo}${ends}${fim}${eqL}</section>`; }
+  const eqL=ehHoje&&fisPode("equipe")&&o.recebida&&!o.fim&&o.membros?.length?`<div style="display:flex">${LINK(`data-fiseq="${K}"`,`👷 Equipe (${o.membros.length}) – editar`)}</div>`:"";
+  // 07/12/2026: o START fica sinalizado na própria O.S (selo no topo + borda verde)
+  const st0=g.rs.map(r=>svDe(o,r).start?.em||"").filter(Boolean).sort()[0]||(o.start&&!o.porServ?o.start.em:"");
+  const selo=o.fim?["🏁 FINALIZADA","#e8eefc","#2b4fa8"]:st0?["🟢 START às "+hm(st0),"#dff3e4","#1f6b3a"]:o.recebida?["📥 RECEBIDA","#eef1ec","#4a5a4e"]:["📤 ENVIADA","#fff1d6","#8a5200"];
+  return `<section class="fosc" style="display:flex;flex-direction:column;gap:10px;${st0&&!o.fim?"border-left:6px solid #138A12;":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">O.S nº ${esc(o.num||"—")}</b><span style="display:flex;gap:8px;align-items:center"><span style="padding:3px 10px;border-radius:99px;background:${selo[1]};color:${selo[2]};font-weight:800;font-size:13px">${selo[0]}</span><span class="note" style="margin:0">${d?fmtD(d).slice(0,5)+" ("+diaDe(d)+")":""}</span></span></div>${topo}${ends}${fim}${eqL}</section>`; }
+// 07/12/2026: ao abrir "Detalhes" no card da O.S, mostra as fotos do serviço (toque para ampliar)
+document.addEventListener("toggle",async e=>{ const d=e.target; if(!d||!d.matches||!d.matches("details[data-osdet]")||!d.open) return; const box=d.querySelector("[data-osfotos]"); if(!box||box.dataset.ok) return; box.dataset.ok="1";
+  const r=todosGlobal().find(x=>x.id===d.dataset.osdet); if(!r) return; const ff=r.fotosFiscal||{}, G=ff.geo||{};
+  const L=[...fotoSlots(r),...(typeof EQT_SLOTS!=="undefined"&&ff.eqt?EQT_SLOTS:[]),...(ff.semAcesso&&typeof NA_SLOTS!=="undefined"?NA_SLOTS:[])].map(x=>({x,f:ff[x.k]||r.relat?.midia?.[x.k]}));
+  if(!L.some(y=>y.f)){ box.innerHTML=`<small style="color:var(--muted);grid-column:1/-1">Nenhuma foto registrada ainda.</small>`; return; }
+  box.innerHTML=L.map(({x,f},i)=>f?`<figure style="margin:0;display:grid;gap:3px"><div style="aspect-ratio:4/3;max-width:100%;border-radius:10px;overflow:hidden;background:var(--sunk,#e9ece8);display:flex;align-items:center;justify-content:center"><img data-osfi="${i}" alt="foto ${esc(x.curto||"")}" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in"></div><figcaption style="font-size:11.5px;line-height:1.25"><b>${esc(x.curto||"")}</b>${G[x.k]?.em?" · "+hm(G[x.k].em):f.em?" · "+hm(f.em):""}</figcaption></figure>`:`<div style="aspect-ratio:4/3;border-radius:10px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);text-align:center">${esc(x.curto||"")}<br>sem foto</div>`).join("");
+  await Promise.all(L.map(y=>y.f?midCarregar(y.f):0));
+  L.forEach(({x,f},i)=>{ if(!f) return; const im=box.querySelector(`[data-osfi="${i}"]`), u=midUrl(f); if(!im) return; if(!u){ im.replaceWith(Object.assign(document.createElement("small"),{textContent:"não abriu"})); return; } im.src=u; im.onclick=()=>{ try{ verFoto(u,x.curto||"Foto"); }catch(err){ window.open(u,"_blank"); } }; }); },true);
 // 07/12/2026: serviço que voltou do plantão anterior (não executado ou continuação)
 var osReenvTxt=r=>{ const x=r&&r.osReenvio; if(!x||!x.de||x.de>=r.data) return ""; return `<small style="display:block;color:#8a5200;font-weight:700">🔁 ${x.cont?"Continuação: começou no plantão de "+fmtD(x.de)+" e não terminou":"Não executado no plantão de "+fmtD(x.de)+": reenviado"}${x.obs?" · "+esc(x.obs):""}</small>`; };
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-svcont]"); if(!b||!(ehFiscal()||supFisEu())) return; e.stopPropagation();
