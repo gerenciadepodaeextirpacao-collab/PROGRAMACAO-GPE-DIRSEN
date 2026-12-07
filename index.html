@@ -1248,7 +1248,9 @@ body.sofiscal nav.tabs{display:none!important}
 #v-dash .dmx svg{filter:drop-shadow(0 0 6px rgba(0,229,255,.18))}
 @media (prefers-reduced-motion:reduce){#v-dash .dmx-live{animation:none}}
 /* Histórico de execução */
-#v-hist .hs-top{background:linear-gradient(135deg,#18241c,#24402c);color:#e9f3ea;border-radius:14px;padding:14px 16px;margin:4px 0 10px}#v-hist .hs-top b{display:block;font-size:17px;letter-spacing:.04em}#v-hist .hs-top small{opacity:.85}
+#v-hist .hs-top{background:linear-gradient(135deg,#18241c,#24402c);color:#e9f3ea;border-radius:14px;padding:14px 16px;margin:4px 0 10px}
+#v-hist .hs-fix{position:sticky;top:var(--hsTop,0px);z-index:4;background:var(--bg);padding:4px 0 2px;box-shadow:0 8px 10px -8px rgba(0,0,0,.18)}
+@media (max-width:700px){#v-hist .hs-fix{position:static;box-shadow:none}}#v-hist .hs-top b{display:block;font-size:17px;letter-spacing:.04em}#v-hist .hs-top small{opacity:.85}
 #v-hist .hs-flt{display:flex;flex-wrap:wrap;gap:8px}#v-hist .hs-lb{display:grid;gap:3px;font-size:12.5px;font-weight:700;flex:1;min-width:150px}#v-hist .hs-lb input{width:100%;min-width:0;box-sizing:border-box}#v-hist .hs-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#v-hist .hs-g2 .btn{grid-column:1/-1}#v-hist .hs-flt select{width:auto}#v-hist .hs-flt input{flex:1;min-width:200px}
 #v-hist .hs-l{display:grid;gap:12px}#v-hist .hs-c{background:var(--surface);border:1px solid var(--line);border-left:4px solid #1f6b3a;border-radius:12px;padding:12px;display:grid;gap:10px}
 #v-hist .hs-tx{display:grid;gap:2px;font-size:14px}#v-hist .hs-tx>b{font-size:15.5px}#v-hist .hs-tx span b{font-size:12px;color:var(--muted);margin-right:4px}
@@ -2835,7 +2837,8 @@ function renderHist(){ const host=$("#histBody"); if(!host) return; if(!sessao){
   const L=histLista(), sups=SUPS.filter(x=>travado()?x.id===sessao.sup:noEscopo(x.id)), nC=L.filter(r=>histFotos(r)>0).length;
   const foco=["hsQ","hsEnd"].includes(document.activeElement?.id)?document.activeElement.id:"";
   const sel=(id,v,ops)=>`<select id="${id}">${ops.map(([k,t])=>`<option value="${k}"${v===k?" selected":""}>${t}</option>`).join("")}</select>`;
-  host.innerHTML=`<div class="hs-top"><b>📸 HISTÓRICO DE EXECUÇÃO</b><small>Todos os serviços executados nas O.S, com as fotos que o fiscal registra durante a execução, data, hora e localização. Substitui o controle pelo WhatsApp.</small></div>
+  try{ const ht=document.querySelector("header.top"), hh=ht&&getComputedStyle(ht).position==="sticky"&&ht.offsetParent!==null?Math.round(ht.getBoundingClientRect().height):0; document.documentElement.style.setProperty("--hsTop",hh+"px"); }catch(e){}
+  host.innerHTML=`<div class="hs-fix"><div class="hs-top"><b>📸 HISTÓRICO DE EXECUÇÃO</b><small>Todos os serviços executados nas O.S, com as fotos que o fiscal registra durante a execução, data, hora e localização. Substitui o controle pelo WhatsApp.</small></div>
     <div class="hs-g2"><label class="hs-lb">Dia<input type="date" id="hsDia" value="${esc(HIST.dia)}" max="${hoje()}"></label><label class="hs-lb">Endereço<input type="search" id="hsEnd" value="${esc(HIST.end)}" placeholder="Rua, avenida, quadra, bairro…"></label>${HIST.dia?`<button type="button" class="btn sec" id="hsDiaX">Limpar dia</button>`:""}</div>
     <div class="hs-flt" style="margin-top:8px">${HIST.dia?"":sel("hsPer",HIST.per,[["tudo","Todo o período"],["1","Hoje"],["7","7 dias"],["30","30 dias"],["90","90 dias"]])}
       ${sups.length>1?sel("hsSup",HIST.sup,[["","Todas as supervisões"],...sups.map(x=>[x.id,x.id+(nomeSupDe(x.id)?" – "+String(nomeSupDe(x.id)).split(" ").slice(0,2).join(" "):"")])]):""}
@@ -2843,7 +2846,7 @@ function renderHist(){ const host=$("#histBody"); if(!host) return; if(!sessao){
       ${sel("hsFot",HIST.fot,[["","Com e sem foto"],["com","Só com fotos"],["sem","Só sem fotos"]])}
       ${sel("hsSt",HIST.st,[["","Todos"],["EXE","Em execução agora"],["MOR","O morador não aceitou a execução"],["EQT","Aguardando apoio da Equatorial"],["SIM","Só executado"],["PARCIAL","Só parcial"],["JA","Já estava feito"]])}
       <input type="search" id="hsQ" value="${esc(HIST.q)}" placeholder="Buscar fiscal, equipe, O.S, processo…"></div>
-    ${histEspacoHtml()}<div class="hs-row"><p class="note" style="margin:6px 0">${HIST.dia?"Dia "+fmtD(HIST.dia)+" · ":""}<b>${L.length}</b> registro${L.length===1?"":"s"} · ${nC} com fotos</p><span class="hs-dl">${L.length?`<button type="button" class="btn sec" data-hsdl="pdf" data-hsall="1">📄 PDF de todos (${L.length})</button><button type="button" class="btn sec" data-hsdl="img" data-hsall="1">🖼 Imagem de todos</button>`:""}${HIST.dia||HIST.end||HIST.sup||HIST.tipo||HIST.fot||HIST.st||HIST.q||HIST.per!=="tudo"?`<button type="button" class="btn sec" id="hsLimpa">Mostrar todos</button>`:""}</span></div>${!HIST.dia&&L.length>1?`<p class="note" style="margin:0 0 6px">Para prestar contas de um dia, escolha o <b>Dia</b> acima e baixe “de todos”.</p>`:""}
+    <div class="hs-row"><p class="note" style="margin:6px 0">${HIST.dia?"Dia "+fmtD(HIST.dia)+" · ":""}<b>${L.length}</b> registro${L.length===1?"":"s"} · ${nC} com fotos</p><span class="hs-dl">${L.length?`<button type="button" class="btn sec" data-hsdl="pdf" data-hsall="1">📄 PDF de todos (${L.length})</button><button type="button" class="btn sec" data-hsdl="img" data-hsall="1">🖼 Imagem de todos</button>`:""}${HIST.dia||HIST.end||HIST.sup||HIST.tipo||HIST.fot||HIST.st||HIST.q||HIST.per!=="tudo"?`<button type="button" class="btn sec" id="hsLimpa">Mostrar todos</button>`:""}</span></div></div>${histEspacoHtml()}${!HIST.dia&&L.length>1?`<p class="note" style="margin:0 0 6px">Para prestar contas de um dia, escolha o <b>Dia</b> acima e baixe “de todos”.</p>`:""}
     <div class="hs-l">${L.slice(0,HIST.lim||60).map(histCard).join("")||`<div class="empty">Nenhum registro com esses filtros.</div>`}</div>${L.length>(HIST.lim||60)?`<button type="button" class="btn sec" id="hsMais" style="margin-top:10px">Mostrar mais (${L.length-(HIST.lim||60)} restantes)</button>`:""}`;
   if(foco){ const q=$("#"+foco); q.focus(); q.setSelectionRange(q.value.length,q.value.length); }
   host.querySelectorAll("img[data-hsfoto]").forEach(async im=>{ const [id,k]=im.dataset.hsfoto.split("|"), r=L.find(x=>x.id===id), f=r?.fotosFiscal?.[k]||r?.relat?.midia?.[k]; if(!f) return;
@@ -3065,9 +3068,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.07e";
+const APP_VERSAO="2026.12.07f";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.07f", d:"07/12/2026", itens:["Histórico de execução: o cabeçalho (título, filtros e botões de baixar) fica fixo no alto ao rolar a página (no computador e tablet)"]},
   {v:"2026.12.07e", d:"07/12/2026", itens:["Recebidos da vistoria → Enviar O.S: se a tela da equipe for fechada sem confirmar, o app avisa que a O.S NÃO foi e o botão volta (antes ficava ENVIANDO… para sempre e a O.S não ia); o botão nunca fica preso mais de 45 s"]},
   {v:"2026.12.07d", d:"07/12/2026", itens:["Vistoria: processo vistoriado como não executado que precisa de parecer técnico (marcado, \"parecer: não\" ou escrito na observação, ex.: sem parecer / necessita de parecer / aguardando parecer) sai de Não executado e Falta enviar e vai direto para a baixa no sistema; vai também para a baixa no Urbantrim só se estiver registrado lá"]},
   {v:"2026.12.07c", d:"07/12/2026", itens:["Turnos: DIURNO das 06h às 18h e NOTURNO das 18h às 06h. No fim de cada turno a O.S some da tela e o que não foi executado volta no próximo plantão da equipe (o diurno às 18h; a madrugada até as 06h é do noturno do dia anterior)"]},
