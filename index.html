@@ -3068,9 +3068,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.07k";
+const APP_VERSAO="2026.12.07l";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.07l", d:"07/12/2026", itens:["\"Não vai terminar hoje\": tela nova – mostra START, fotos que ficam salvas e o dia em que volta; toques rápidos no que ficou (falta extirpar, falta podar, recolher material, faltou tempo, chuva, equipamento) e um botão grande para confirmar"]},
   {v:"2026.12.07k", d:"07/12/2026", itens:["O.S do fiscal: botões das opções menores (formato pílula, centralizados), sem ocupar a largura toda"]},
   {v:"2026.12.07j", d:"07/12/2026", itens:["O.S do fiscal: as opções viraram botões (Não deu para fazer, Não vai terminar hoje, Precisa da Equatorial, Já estava feito, Cancelar START, Ver fotos, Equipe – editar), todos à vista, sem \"Outras opções\""]},
   {v:"2026.12.07i", d:"07/12/2026", itens:["O.S do fiscal: depois do START a O.S fica sinalizada – selo verde \"🟢 START às hh:mm\" no topo, borda verde e a hora do START na faixa EM EXECUÇÃO (antes: ENVIADA / RECEBIDA; no fim: FINALIZADA)"]},
@@ -13651,13 +13652,24 @@ var osReenvTxt=r=>{ const x=r&&r.osReenvio; if(!x||!x.de||x.de>=r.data) return "
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-svcont]"); if(!b||!(ehFiscal()||supFisEu())) return; e.stopPropagation();
   const rid=b.dataset.svcont, g=fisOsGrupos(30).find(x=>x.rs.some(r=>r.id===rid)); if(!g) return toast("O.S não encontrada."); const r=g.rs.find(x=>x.id===rid), ant=svDe(g.os,r);
   const box=document.createElement("div"); box.className="sheet"; box.style.zIndex=40;
-  box.innerHTML=`<div class="panel" role="dialog" aria-label="Concluir no próximo plantão"><b style="font-family:var(--display);font-size:20px">⏭ Concluir no próximo plantão</b>
-    <p class="note" style="margin:0"><b>${esc(r.bairro||"")} — ${esc(r.logradouro||"")}</b><br>O serviço fica <b>em andamento</b> hoje. No fim do turno ele sai desta O.S e volta <b>sozinho</b> na O.S do próximo plantão da equipe, com as fotos que já foram tiradas. Não gera relatório agora.</p>
-    <label class="f">O que ficou para fazer (opcional)<input id="svcObs" maxlength="160" placeholder="Ex.: falta extirpar 2 árvores e recolher o material"></label>
-    <div class="actions" style="grid-template-columns:1fr 1fr;margin:0"><button type="button" class="btn sec" data-svcno>Voltar</button><button type="button" class="btn pri" data-svcok>⏭ Confirmar</button></div></div>`;
-  document.body.appendChild(box);
-  box.onclick=async ev=>{ if(ev.target.closest("[data-svcno]")) return box.remove(); const ok=ev.target.closest("[data-svcok]"); if(!ok) return; ok.disabled=true;
-    const obs=box.querySelector("#svcObs").value.trim(), quem={por:sessao.nome,uid:sessao.id,em:new Date().toISOString(),obs};
+  // 07/12/2026: modelo novo – igual ao card simples: o que já foi feito, toques rápidos no que ficou e um botão grande
+  const S0=fotoSlots(r).filter(x=>!x.opc), nf=S0.filter(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]).length, dtP=(()=>{ try{ return proxPlantao(r.supervisao,r.data); }catch(x){ return ""; } })();
+  const RAP=["Falta extirpar","Falta podar","Falta recolher o material","Faltou tempo","Chuva","Equipamento parou"], CH=(t)=>`<button type="button" data-svcch="${esc(t)}" aria-pressed="false" style="min-height:40px;border:1.5px solid var(--line,#cfd8d1);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#1d2a20);font:700 13.5px var(--body,Inter),sans-serif;padding:6px 14px;cursor:pointer">${esc(t)}</button>`;
+  box.innerHTML=`<div class="panel" role="dialog" aria-label="Concluir no próximo plantão" style="max-width:520px;display:grid;gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:21px">⏭ Termina no próximo plantão</b><button type="button" data-svcno aria-label="Fechar" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)">✕</button></div>
+    <div style="border-radius:14px;background:var(--sunk,#eef1ec);padding:12px 14px;display:grid;gap:4px"><b style="font-size:18px;overflow-wrap:anywhere">${esc(r.logradouro||"")}</b><span style="color:var(--muted);font-size:14px">${esc(r.bairro||"")}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:12.5px;font-weight:700">
+      <div style="padding:10px 4px;border-radius:12px;background:#dff3e4;color:#1f6b3a">✔ START<br><span style="font-weight:600">${ant.start?.em?hm(ant.start.em):"feito"}</span></div>
+      <div style="padding:10px 4px;border-radius:12px;background:${nf?"#dff3e4":"#eef1ec"};color:${nf?"#1f6b3a":"#5c6b60"}">📷 Fotos<br><span style="font-weight:600">${nf} de ${S0.length} ficam salvas</span></div>
+      <div style="padding:10px 4px;border-radius:12px;background:#fff1d6;color:#8a5200">🔁 Volta<br><span style="font-weight:600">${dtP?fmtD(dtP).slice(0,5)+" ("+diaDe(dtP)+")":"próximo plantão"}</span></div></div>
+    <div style="display:grid;gap:8px"><b style="font-size:15px">O que ficou para fazer?</b><div style="display:flex;flex-wrap:wrap;gap:8px">${RAP.map(CH).join("")}</div>
+      <input id="svcObs" maxlength="160" placeholder="Escrever (opcional): ex. falta extirpar 2 árvores" style="min-height:46px;border-radius:12px"></div>
+    <button type="button" data-svcok style="min-height:62px;border:0;border-radius:16px;background:#F07322;color:#fff;font:800 18px var(--body,Inter),sans-serif;cursor:pointer">⏭ CONFIRMAR: TERMINA NO PRÓXIMO PLANTÃO<span style="display:block;font-size:13px;font-weight:600">sai desta O.S no fim do turno · não gera relatório agora</span></button>
+    <button type="button" data-svcno style="border:0;background:none;color:var(--muted);font:600 14.5px var(--body,Inter),sans-serif;text-decoration:underline;cursor:pointer">Voltar, vou terminar hoje</button></div>`;
+  document.body.appendChild(box); const sel=new Set();
+  box.onclick=async ev=>{ if(ev.target.closest("[data-svcno]")) return box.remove(); const c=ev.target.closest("[data-svcch]"); if(c){ const t=c.dataset.svcch, on=!sel.has(t); on?sel.add(t):sel.delete(t); c.setAttribute("aria-pressed",on?"true":"false"); c.style.background=on?"#138A12":"var(--surface,#fff)"; c.style.color=on?"#fff":"var(--ink,#1d2a20)"; c.style.borderColor=on?"#138A12":"var(--line,#cfd8d1)"; return; }
+    const ok=ev.target.closest("[data-svcok]"); if(!ok) return; ok.disabled=true;
+    const obs=[...sel,box.querySelector("#svcObs").value.trim()].filter(Boolean).join(" · ").toUpperCase(), quem={por:sessao.nome,uid:sessao.id,em:new Date().toISOString(),obs};
     if(await fisOsAtualiza(g,{sv:{...(g.os.sv||{}),[rid]:{...ant,cont:quem}}},`${supFisEu()?"Supervisor":"Fiscal"} informou que o serviço ${r.bairro||""} — ${r.logradouro||""} vai ser concluído no próximo plantão${obs?": "+obs:""}`)){ box.remove(); toast("Anotado: o serviço volta na O.S do próximo plantão da equipe.",6000); } else ok.disabled=false; }; },true);
 // especificação do serviço na O.S do fiscal: endereço, tipo de local, serviço e a tabela de árvores por porte
 function osSpecHtml(r){ const pq=prevQ(r), its=ITENS.filter(i=>+pq[i.c]), tot=its.reduce((a,i)=>a+(+pq[i.c]||0),0), grupos=[["P","PODA"],["E","EXTIRPAÇÃO"]];
