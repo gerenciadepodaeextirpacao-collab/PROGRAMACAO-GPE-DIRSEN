@@ -1899,7 +1899,7 @@ const isCobra=r=>isProg(r)&&cobraLib(r.supervisao,r.data);
 const stKey = r => r.arquivado ? "HIST" : (r.ocorrencia&&r.ocAberta) ? "EXEC" : isProg(r) ? (isLate(r)?"ATRASADO":"PROGRAMADO") : r.status;
 const stTxt = {EXEC:"Em execução",HIST:"Histórico (planilha)",PROGRAMADO:"Programado",ATRASADO:"Atrasado · sem baixa",SIM:"Executado",PARCIAL:"Parcial","NÃO":"Não executado"};
 const prevQ = r => r.qtdPrevista || (isProg(r) ? (r.qtd||{}) : {});
-const execQ = r => (r.status==="SIM"||r.status==="PARCIAL") ? (r.qtd||{}) : {};
+const execQ = r => (r.status==="SIM"||r.status==="PARCIAL")&&!(r.ocorrencia&&r.ocAberta) ? (r.qtd||{}) : {}; // 07/12/2026: galho/árvore sem a última foto ainda não conta como executado
 // serviço feito no lugar que é um serviço EXTRA já lançado: a quantidade já conta no extra, não conta de novo aqui
 const subQ = r => (r.status==="NÃO" && r.substituto && !r.substituto.extraId) ? (r.substituto.qtd||{}) : {};
 const execRec = r => receitaDe(execQ(r)) + receitaDe(subQ(r));
@@ -1983,7 +1983,13 @@ function syncUI(){
   $("#dot").classList.toggle("off", !db || n>0 || !navigator.onLine);
   $("#syncTxt").textContent = !db ? (loaded?"Sem conexão com o banco":"Conectando…") : n ? n+" pendente"+(n>1?"s":"") : "Sincronizado";
   $("#flushBtn").hidden = !(db && n);
+  // 07/12/2026: registro preso no celular = faixa vermelha no topo de todas as telas, até enviar
+  try{ let fb=document.getElementById("filaBar"); const hd=document.querySelector("header.top");
+    if(n&&hd){ if(!fb){ fb=document.createElement("button"); fb.type="button"; fb.id="filaBar"; fb.style.cssText="display:block;width:100%;border:0;margin:0;padding:10px 14px;background:#b42318;color:#fff;font:700 14.5px/1.3 var(--body,Inter),sans-serif;text-align:center;cursor:pointer"; fb.onclick=async()=>{ fb.disabled=true; fb.textContent="Enviando…"; try{ await flush(); }catch(e){} fb.disabled=false; syncUI(); if(fila.all().length) toast(navigator.onLine?"Ainda não foi: o banco não respondeu. Tente de novo em instantes.":"Sem internet agora: o envio sai sozinho quando a internet voltar.",6000); else toast("Tudo enviado ✔"); }; hd.appendChild(fb); }
+      if(!fb.disabled) fb.textContent=`⚠ ${n} registro${n>1?"s":""} preso${n>1?"s":""} neste celular${navigator.onLine?"":" (sem internet)"} – tocar para enviar agora`; }
+    else if(fb) fb.remove(); }catch(e){}
 }
+setInterval(()=>{ try{ syncUI(); }catch(e){} },5000);
 async function flush(){
   if(!db) return;
   for(const it of fila.all()){
@@ -2111,7 +2117,15 @@ const ehGerPerf=p=>p==="gerencia"||p==="gerencia_op"||p==="admin"; // perfis com
 const isGerente=()=>ehGerPerf(sessao?.perfil);
 const podeCriarAdm=()=>sessao?.perfil==="admin"||(sessao?.perfil==="gerencia"&&!sessao?.porGerente); // administrador e Victor cadastram administrador
 const travado=()=>!!sessao && !GERAL.has(sessao.perfil) && !lotGeral(sessao);
-async function hashPin(salt,pin){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+// 07/12/2026: senhas novas com PBKDF2 (lento de propósito: descobrir uma senha copiando o banco fica milhares de vezes mais difícil).
+// Formato guardado: "p2$<voltas>$<hex>". As senhas antigas (SHA-256 simples) continuam valendo e são trocadas pelo formato novo no próximo login.
+async function hashSha(salt,pin){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const PIN_VOLTAS=150000;
+async function hashP2(salt,pin,voltas){ const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(pin)),"PBKDF2",false,["deriveBits"]); const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("gpe:"+salt),iterations:voltas},k,256); return "p2$"+voltas+"$"+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+async function hashPin(salt,pin){ return hashP2(salt,pin,PIN_VOLTAS); }
+// confere a senha no formato em que ela foi guardada (novo ou antigo)
+async function hashPinV(salt,pin,guardado){ const m=/^p2\$(\d+)\$/.exec(String(guardado||"")); return m?hashP2(salt,pin,+m[1]):hashSha(salt,pin); }
+const pinAntigo=h=>!!h&&!/^p2\$/.test(String(h));
 function novoSal(){return [...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function uidNovo(){return "u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 const pinOk=p=>(p||"").length>=6;
@@ -2157,11 +2171,15 @@ function renderLogin(){
   lgShow("lgMain");
 }
 let lgFalhas=0, lgBloq=0;
+// 07/12/2026: bloqueio gravado no banco – 5 senhas erradas seguidas = matrícula bloqueada 15 min em qualquer aparelho (gerente/adm libera em Acessos)
+const TENT_MAX=5, TENT_MIN=15;
+async function tentLer(uid){ try{ if(!db) return null; const s=await db.collection(ASS_COL).doc("tent_"+uid).get(); return s.exists?s.data():null; }catch(e){ return null; } }
+async function tentGrava(uid,doc){ try{ if(db) await db.collection(ASS_COL).doc("tent_"+uid).set(doc); }catch(e){} }
 // senha de entrar própria do usuário (troca obrigatória no primeiro acesso e depois que a gerência redefine a senha)
 // fica em assinaturas/login_<id> (o documento de acessos só a gerência altera)
 async function loginDoc(uid){ if(assins["login_"+uid]) return assins["login_"+uid]; if(!db) return null; try{ const s=await db.collection(ASS_COL).doc("login_"+uid).get(); return s.exists?s.data():null; }catch(e){ return null; } }
 const loginValido=(u,L)=>!!(L&&L.hash&&(!u.senhaEm||(L.em||"")>u.senhaEm));
-async function senhaConfere(uid,pin){ const u=acesso?.[uid]; if(!u) return false; const L=await loginDoc(uid); return loginValido(u,L) ? (await hashPin(L.salt,pin))===L.hash : (await hashPin(u.salt,pin))===u.hash; }
+async function senhaConfere(uid,pin){ const u=acesso?.[uid]; if(!u) return false; const L=await loginDoc(uid); return loginValido(u,L) ? (await hashPinV(L.salt,pin,L.hash))===L.hash : (await hashPinV(u.salt,pin,u.hash))===u.hash; }
 let trocaPend=null;
 async function entrar(ev){
   ev?.preventDefault();
@@ -2178,13 +2196,18 @@ async function entrar(ev){
   const id=achado?.[0], u=achado?.[1];
   if(!u){err.textContent="Matrícula, usuário ou nome não cadastrado. Fale com a gerência.";err.hidden=false;return}
   // senha do gerente (Victor) entra em qualquer supervisão com a matrícula do supervisor
-  const gerPin=async()=>{ if(ehGerPerf(u.perfil)) return null; for(const [gid,g] of Object.entries(acesso||{})){ if(ehGerPerf(g.perfil)&&g.ativo&&g.hash&&await senhaConfere(gid,pin)) return {id:gid,nome:g.nome}; } return null; };
+  // 07/12/2026: só o ADMINISTRADOR entra no app de outra pessoa com a própria senha (gerente não entra mais pelos outros)
+  const gerPin=async()=>{ if(ehGerPerf(u.perfil)||u.perfil==="admin") return null; for(const [gid,g] of Object.entries(acesso||{})){ if(g.perfil==="admin"&&g.ativo&&g.hash&&await senhaConfere(gid,pin)) return {id:gid,nome:g.nome}; } return null; };
   if(!u.ativo){err.textContent="Esta matrícula está desativada. Fale com a gerência.";err.hidden=false;return}
   if(!u.hash){ const gp=await gerPin(); if(gp){ lgFalhas=0; concluirEntrada(id,u,mat,gp); return; } err.textContent="Esta matrícula ainda não está liberada. Fale com a gerência.";err.hidden=false;return}
+  const T0=await tentLer(id); if(T0&&T0.ate&&Date.parse(T0.ate)>Date.now()){ err.textContent=`Matrícula bloqueada por ${TENT_MAX} senhas erradas até as ${new Date(T0.ate).toTimeString().slice(0,5)}. Aguarde ou peça à gerência para liberar.`; err.hidden=false; return; }
   const L=await loginDoc(id), propria=loginValido(u,L);
-  if((await hashPin(propria?L.salt:u.salt,pin))!==(propria?L.hash:u.hash)){ const gp=await gerPin(); if(gp){ lgFalhas=0; concluirEntrada(id,u,mat,gp); return; } lgFalhas++; if(lgFalhas>=5){lgBloq=Date.now()+60000;lgFalhas=0}
+  if((await hashPinV(propria?L.salt:u.salt,pin,propria?L.hash:u.hash))!==(propria?L.hash:u.hash)){ const gp=await gerPin(); if(gp){ lgFalhas=0; concluirEntrada(id,u,mat,gp); return; } lgFalhas++;
+    { const n=((T0&&!(T0.ate&&Date.parse(T0.ate)>Date.now())&&T0.n)||0)+1, bl=n>=TENT_MAX; await tentGrava(id,{n:bl?0:n,ate:bl?new Date(Date.now()+TENT_MIN*6e4).toISOString():null,em:new Date().toISOString()}); if(bl){ err.textContent=`Senha incorreta ${TENT_MAX} vezes: matrícula bloqueada por ${TENT_MIN} minutos.`; err.hidden=false; $("#lgPin").value=""; return; } } if(lgFalhas>=5){lgBloq=Date.now()+60000;lgFalhas=0}
     err.textContent="Senha incorreta."; err.hidden=false; $("#lgPin").value=""; $("#lgPin").focus(); return; }
-  lgFalhas=0;
+  lgFalhas=0; if(T0&&(T0.n||T0.ate)) tentGrava(id,{n:0,ate:null,em:new Date().toISOString()});
+  // senha própria guardada no formato antigo: regrava no formato novo (PBKDF2), sem a pessoa perceber
+  if(propria&&pinAntigo(L.hash)&&db){ try{ const salt=novoSal(), nd={...L,salt,hash:await hashPin(salt,pin),forteEm:new Date().toISOString()}; await db.collection(ASS_COL).doc("login_"+id).set(nd); if(assins) assins["login_"+id]=nd; }catch(e){} }
   if(!propria && u.perfil!=="gerencia"){ /* administrador também troca a senha recebida no 1º acesso */ trocaPend={id,u,mat,pin}; $("#trTxt").textContent=u.senhaEm&&L?"A gerência redefiniu a sua senha. Crie uma senha nova, só sua, para continuar.":"Primeiro acesso: troque a senha que a gerência passou por uma senha só sua. Ninguém, nem a gerência, fica sabendo dela."; $("#trPin").value=""; $("#trPin2").value=""; $("#trErr").hidden=true; lgShow("lgTroca"); $("#trPin").focus(); return; }
   concluirEntrada(id,u,mat);
 }
@@ -2230,7 +2253,7 @@ function applyPerms(){ try{ equipAplicar(); }catch(e){}
   const s=sessao; if(!s) return;
   const per=s.perfil;
   if(ehGerPerf(per)) canAdmin=true; // o gerente (Victor, desenvolvedor do app) tem acesso pleno: Acessos, senhas, atualização e tudo mais, mesmo depois de recarregar a página
-  $("#whoNome").textContent=s.nome; $("#whoPerfil").textContent=(cargoNome(acesso?.[s.id]||s)||PERF[per])+(s.sup?" · "+s.sup:"")+(s.porGerente?" · 🔑 entrou com a senha do gerente "+s.porGerente.nome.split(" ")[0]:"");
+  $("#whoNome").textContent=s.nome; $("#whoPerfil").textContent=(cargoNome(acesso?.[s.id]||s)||PERF[per])+(s.sup?" · "+s.sup:"")+(s.porGerente?" · 🔑 entrou com a senha do administrador "+s.porGerente.nome.split(" ")[0]:"");
   $("#acessosBtn").hidden=!isGerente();
   try{ refazTurmas(); }catch(e){}
   $("#testeBtn").hidden=!isGerente(); $("#testeBtn").setAttribute("aria-pressed",String(modoTeste())); barTeste();
@@ -2939,6 +2962,7 @@ function abrirAcessos(){
       <div class="row2"><input type="password" placeholder="${u.hash?"Nova senha":"Definir senha"}" data-pin="${esc(id)}" aria-label="Senha de ${esc(u.nome)}">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="btn pri" style="min-height:48px;font-size:14px" data-savepin="${esc(id)}">Salvar senha</button>
         ${id===sessao?.id?"":`<button type="button" class="btn ${u.ativo?"danger":"sec"}" style="min-height:48px;font-size:14px" data-toggle="${esc(id)}">${u.ativo?"Desativar":"Reativar"}</button>`}</div></div>
+      ${(()=>{ const t=(assins||{})["tent_"+id]; return t&&t.ate&&Date.parse(t.ate)>Date.now()?`<button type="button" class="btn sec" data-tentlib="${esc(id)}" style="min-height:44px;font-size:14px">🔓 Liberar matrícula (bloqueada até ${new Date(t.ate).toTimeString().slice(0,5)})</button>`:""; })()}
       <div class="assbox"><div class="note" style="margin:0">✍ Assina com a <b>mesma senha de entrar no app</b>.</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="btn sec" style="min-height:44px;font-size:14px" data-edit="${esc(id)}">Editar</button>
         ${id===sessao?.id?"":`<button type="button" class="btn danger" style="min-height:44px;font-size:14px" data-del="${esc(id)}">Excluir</button>`}</div>
@@ -2995,6 +3019,7 @@ function abrirAcessos(){
 const acErro=e=>{ const m=String(e?.message||e||""); return /gerente|acessos|permiss|acesso inválido/i.test(m)?"o banco de dados recusou ("+m+"). Rode no Supabase o arquivo ATUALIZAR_PERMISSOES.sql que mandei.":m||"tente de novo"; };
   host.querySelector(".panel").addEventListener("click",async e=>{
     const cpl=e.target.closest("[data-cplink]"); if(cpl){ const u=LINKS_APP[+cpl.dataset.cplink].u; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link copiado.")).catch(()=>{ prompt("Copie o link:",u); }); return; }
+    const tl=e.target.closest("[data-tentlib]"); if(tl){ await tentGrava(tl.dataset.tentlib,{n:0,ate:null,em:new Date().toISOString(),liberadoPor:sessao?.nome||""}); if(assins) assins["tent_"+tl.dataset.tentlib]={n:0,ate:null}; toast("Matrícula liberada: a pessoa já pode entrar."); tl.remove(); return; }
     const sp=e.target.closest("[data-savepin]"); if(sp){const id=sp.dataset.savepin, pin=host.querySelector(`[data-pin="${id}"]`).value;
       if(!pinOk(pin)){toast(MSG_SENHA);return}
       const salt=novoSal(); await salvar(id,{salt,hash:await hashPin(salt,pin),ativo:true,senhaEm:new Date().toISOString()},"Senha de "+acesso[id].nome+" salva. No próximo acesso a pessoa cria uma senha própria."); return;}
@@ -3068,9 +3093,14 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.07l";
+const APP_VERSAO="2026.12.07q";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.07q", d:"07/12/2026", itens:["Painel: galho/árvore ainda sem a última foto não conta como executado","Início: quadro \"Fiscais atrasados\" (O.S de hoje não confirmada em 30 min ou sem START 2 h depois do envio) para supervisor, coordenação e gerência","Mais › Cópia de segurança do banco: baixa tudo (arquivo .json, sem as senhas) e a planilha da programação e baixas; o Início lembra o gerente/adm quando passar de 7 dias","Código: retirados trechos desligados que não eram mais usados"]},
+  {v:"2026.12.07p", d:"07/12/2026", itens:["Registro preso no celular (sem internet ou banco fora): faixa vermelha no topo de todas as telas com a quantidade; tocar envia na hora"]},
+  {v:"2026.12.07o", d:"07/12/2026", itens:["Segurança: 5 senhas erradas seguidas bloqueiam a matrícula por 15 minutos em qualquer aparelho; gerente/administrador libera antes em Acessos (🔓 Liberar matrícula)"]},
+  {v:"2026.12.07n", d:"07/12/2026", itens:["Segurança: só o administrador entra no app de outra pessoa com a própria senha (o gerente não entra mais pelos outros)"]},
+  {v:"2026.12.07m", d:"07/12/2026", itens:["Segurança: senhas guardadas com proteção forte (PBKDF2). As senhas atuais continuam valendo e são trocadas sozinhas pelo formato novo no próximo login; nada muda para quem usa"]},
   {v:"2026.12.07l", d:"07/12/2026", itens:["\"Não vai terminar hoje\": tela nova – mostra START, fotos que ficam salvas e o dia em que volta; toques rápidos no que ficou (falta extirpar, falta podar, recolher material, faltou tempo, chuva, equipamento) e um botão grande para confirmar"]},
   {v:"2026.12.07k", d:"07/12/2026", itens:["O.S do fiscal: botões das opções menores (formato pílula, centralizados), sem ocupar a largura toda"]},
   {v:"2026.12.07j", d:"07/12/2026", itens:["O.S do fiscal: as opções viraram botões (Não deu para fazer, Não vai terminar hoje, Precisa da Equatorial, Já estava feito, Cancelar START, Ver fotos, Equipe – editar), todos à vista, sem \"Outras opções\""]},
@@ -7103,7 +7133,7 @@ const cargoDe=u=>(cargoNome(u)||"Supervisor")+(u?.sup?" – "+u.sup:"");
 const SELO=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="20" fill="none" stroke="#005f27" stroke-width="3"/><circle cx="32" cy="24" r="15" fill="#0d880b"/><path d="M25 24.5l5 5L40 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="31" width="14" height="11" rx="2" fill="#f37020"/><path d="M47.5 31v-3a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#f37020" stroke-width="2.4"/><text x="32" y="53" text-anchor="middle" font-size="8" font-weight="700" fill="#005f27" font-family="Arial,sans-serif">assinatura</text><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#005f27" font-family="Arial,sans-serif">eletrônica</text></svg>`;
 const assinHtml=(t,a)=>a&&a.em?`<div class="sigsei">${t||a.teste?`<span class="sl">${esc(t||"")}${a.teste?`<span class="tagteste">🧪 ASSINATURA DE TESTE</span>`:""}</span>`:""}<div class="sgb"><div class="sgi">${SELO}</div><p>Documento assinado eletronicamente por <b>${esc(a.nome)}</b>, <b>${esc(a.cargo||(a.sup?"Supervisor – "+a.sup:"Supervisor"))}</b>, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${esc(a.mat||"—")}) no sistema GPE Gestão – COMURG.${a.cod?`<small>Código verificador: <b>${esc(a.cod)}</b>${a.como?" · "+esc(a.como):""}</small>`:""}</p></div></div>`:"";
 const opHtml=o=>o?`<div class="sigsei"><span class="sl">Operador que encerrou o turno</span><p class="note" style="margin:0"><b style="color:var(--ink)">${esc(o.nome)}</b> · matrícula ${esc(o.mat||"—")} · identificado pelo supervisor na entrega.</p></div>`:"";
-const codVerif=async(obj)=>(await hashPin("gpe-verif",JSON.stringify(obj))).slice(0,10).toUpperCase();
+const codVerif=async(obj)=>(await hashSha("gpe-verif",JSON.stringify(obj))).slice(0,10).toUpperCase(); // código de verificação continua igual ao de antes
 // bloco de senha: quem ainda não tem senha de assinatura cria ali mesmo (confirmando a senha de entrar)
 // primeira assinatura com a senha inicial 654321; depois dela o app pede para a pessoa cadastrar a senha própria
 const ASS_INI="654321";
@@ -7154,7 +7184,7 @@ function abrirSenhaAss(){
     if(!db) return erro("Sem conexão com o banco.");
     if(!tem){ const r=await criarSenhaAss(uid,$("#saN").value,$("#saC").value,$("#saL").value); if(r) return erro("Não foi possível: "+r+"."); close(); toast("Senha de assinatura criada."); return; }
     const a=assins[uid], n=$("#saN").value;
-    if(await hashPin(a.salt,$("#saAt").value)!==a.hash) return erro("A senha de assinatura atual não confere.");
+    if(await hashPinV(a.salt,$("#saAt").value,a.hash)!==a.hash) return erro("A senha de assinatura atual não confere.");
     if(!n||n.length<6) return erro("A nova senha precisa ter pelo menos 6 caracteres."); if(n!==$("#saC").value) return erro("As duas senhas novas não são iguais.");
     if(await senhaConfere(uid,n)) return erro("A senha de assinatura precisa ser diferente da senha de entrar.");
     const salt=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -8957,7 +8987,7 @@ function avisoContrato(id, body){
 }
 
 function renderResumo(){
-  const all=todos(); fillSemanas($("#rSem"),all,true);
+  const all=todos().filter(r=>!(r.ocorrencia&&r.ocAberta)); // 07/12/2026: emergencial em execução (sem a última foto) fica fora do Painel até finalizar fillSemanas($("#rSem"),all,true);
   const sem=$("#rSem").value, grp=$("#rGrp").value, rsup=$("#rSup").value;
   const rows=linhasPeriodo(rptFiltro(),all);
   const prog=rows.filter(r=>!r.avulso);
@@ -12125,6 +12155,19 @@ function abrirGDrive(){ if(!isGerente()&&!isAdm()) return; gdCarregaGis().catch(
 const usoMB=b=>{ b=+b||0; return b>=1024**3?(b/1024**3).toLocaleString("pt-BR",{maximumFractionDigits:2})+" GB":b>=1024**2?(b/1024**2).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB":Math.max(1,Math.round(b/1024)).toLocaleString("pt-BR")+" KB"; };
 const usoBarra=(v,lim,cor,al=true)=>{ const p=Math.min(100,lim?v/lim*100:0); return `<div style="height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(p,0.6).toFixed(1)}%;background:${al&&p>85?"#cc3a22":al&&p>60?"#e8731f":cor}"></i></div>`; };
 const usoTab=(L,tot,nm)=>`<div style="display:grid;gap:6px">${L.map(x=>{ const p=tot?x.bytes/tot*100:0; return `<div style="display:grid;gap:3px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span>${esc(nm(x))}</span><b style="white-space:nowrap">${usoMB(x.bytes)} <small style="color:var(--muted);font-weight:600">${p.toFixed(0)}% · ${(+x.n||0).toLocaleString("pt-BR")} itens</small></b></div>${usoBarra(x.bytes,tot,"var(--brand)",false)}</div>`; }).join("")}</div>`;
+// 07/12/2026: CÓPIA DE SEGURANÇA – baixa todo o banco (todas as coleções) num arquivo .json, e a programação/baixas numa planilha .csv.
+// Guarda a data da última cópia; se passar de 7 dias, o Início lembra o gerente/administrador.
+async function bkpBaixar(){ if(!db||!(isGerente()||isAdm())) return toast("Só gerente ou administrador."); if(!downloads) return toast("Download não disponível aqui.");
+  const cols=[COL,ASS_COL,MAN_COL,CHK_COL,VIST_COL,ORC_COL,HORI_COL,"gdrive",...Array.from({length:8},(_,i)=>"proc"+i)], out={app:"GPE Gestão",versao:APP_VERSAO,em:new Date().toISOString(),por:sessao?.nome||"",colecoes:{}}; let n=0;
+  toast("Montando a cópia de segurança… não feche o app.",8000);
+  for(const c of cols){ try{ const sn=await db.collection(c).get(); const o={}; sn.docs.forEach(d=>{ const v=d.data()||{}; if(c===ASS_COL&&(String(d.id).startsWith("login_")||v.hash||v.salt)) return; o[d.id]=v; n++; }); out.colecoes[c]=o; }catch(e){} }
+  const dt=hoje(); await downloads.save({filename:`gpe-copia-de-seguranca-${dt}.json`,data:new Blob([JSON.stringify(out)],{type:"application/json"})});
+  try{ const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"', L=Object.entries(out.colecoes[COL]||{}).map(([id,r])=>[r.data,r.supervisao,r.equipe,r.bairro,r.logradouro,r.tipo,r.processo,r.status,r.dataExec,qtdTxtPlano(r.qtdPrevista||{}),qtdTxtPlano(r.qtd||{}),r.motivo,id]);
+    const csv="\ufeff"+[["Data","Supervisão","Equipe","Bairro","Endereço","Tipo","Processo","Situação","Executado em","Previsto","Executado","Motivo","Id"],...L].map(r=>r.map(q).join(";")).join("\r\n"); await downloads.save({filename:`gpe-programacao-e-baixas-${dt}.csv`,data:new Blob([csv],{type:"text/csv;charset=utf-8"})}); }catch(e){}
+  try{ await db.collection(ASS_COL).doc("bkp_info").set({em:new Date().toISOString(),por:sessao?.nome||"",n}); if(assins) assins.bkp_info={em:new Date().toISOString()}; }catch(e){}
+  toast(`Cópia de segurança baixada: ${n} registros. Guarde o arquivo .json num lugar seguro (as senhas não vão na cópia).`,9000); }
+function bkpLembrete(){ const h=$("#inicioBox"); if(!h||!sessao||!(isGerente()||isAdm())) return; const old=$("#bkpIni"); if(old) old.remove(); const u=(assins||{}).bkp_info?.em, dias=u?(Date.now()-Date.parse(u))/864e5:999; if(dias<7) return;
+  const d=document.createElement("button"); d.type="button"; d.id="bkpIni"; d.className="inav warn"; d.style.cssText="margin:0 0 12px;width:100%;text-align:left"; d.innerHTML=`💾<span><b>${u?"Faz "+Math.floor(dias)+" dias da última cópia de segurança":"Nenhuma cópia de segurança do banco ainda"}</b><small>Baixe a cópia da semana (arquivo .json + planilha)</small></span><em>Baixar</em>`; d.onclick=()=>bkpBaixar(); h.prepend(d); }
 async function usoEstimado(){ const cols=[COL,ASS_COL,MAN_COL,CHK_COL,VIST_COL,ORC_COL,MID_COL,HORI_COL,...Array.from({length:8},(_,i)=>"proc"+i)], L=[], tipos={};
   for(const c of cols){ try{ const sn=await db.collection(c).get(); let b=0; sn.docs.forEach(d=>{ const t=JSON.stringify(d.data()||{}).length; b+=t; if(c===ASS_COL){ const dd=d.data()||{}, k=(dd.hash||dd.ini||dd.salt)?"senha":String(d.id).split("_")[0]; const o=(tipos[k]=tipos[k]||{tipo:k,n:0,bytes:0}); o.n++; o.bytes+=t; } }); if(sn.size) L.push({colecao:c,n:sn.size,bytes:b}); }catch(e){} }
   return { colecoes:L.sort((a,b)=>b.bytes-a.bytes), assin_tipos:Object.values(tipos).sort((a,b)=>b.bytes-a.bytes).slice(0,12) }; }
@@ -12164,9 +12207,9 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   if(rmVe()) itens.push({k:"a:rm",t:"R.M e controle de insumos",i:svgI('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>')});
   if(gpePC()&&document.documentElement.requestFullscreen) itens.push({k:"a:tela",t:document.fullscreenElement?"Sair da tela cheia":"Tela cheia (computador)",i:svgI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')});
   if(isGerente()||isAdm()) itens.push({k:"a:gdrive",t:"Backup de fotos no Google Drive",i:svgI('<path d="M7 18a5 5 0 0 1-.5-9.98A6 6 0 0 1 18 9a4 4 0 0 1 0 8H7z"/><path d="M12 12v6m-3-3 3-3 3 3"/>')});
+  if(isGerente()||isAdm()) itens.push({k:"a:bkp",t:"Cópia de segurança do banco (baixar)",i:svgI('<path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v3h16v-3"/>')});
   if(isGerente()) itens.push({k:"a:uso",t:"Uso do banco e armazenamento",i:svgI('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')});
   if(isGerente()) itens.push({k:"a:acessos",t:"Acessos",i:ICO.acessos},{k:"a:teste",t:modoTeste()?"Desligar modo teste":"Modo teste",i:ICO.teste});
-  if(false) itens.push(emTreino()?{k:"a:treinosair",t:"Sair do treinamento (voltar ao app de verdade)",i:svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')}:{k:"a:treino",t:"Modo treinamento (ensinar sem mexer nos dados reais)",i:svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')});
   if(trPainelVe()) itens.push({k:"a:trit",t:"Triturador – rotas, descargas e painel",i:svgI('<path d="M3 17h11V8H3z"/><path d="M14 11h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M6 8V5h5v3"/>')});
   itens.push({k:"a:rels",t:"Relatórios prontos para baixar",i:svgI('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6m-3-3 3 3 3-3"/>')});
   if(podeMetas()) itens.push({k:"a:metas",t:"Metas por dia",i:svgI('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>')});
@@ -12184,7 +12227,7 @@ function abrirMais(){ if((sessao?.perfil==="gerencia_op"||sessao?.perfil==="fisc
   const close=()=>host.innerHTML="";
   $("#sh").onclick=e=>{ if(e.target.id==="sh") close(); const b=e.target.closest("[data-mk]"); if(!b) return; const [t,k]=b.dataset.mk.split(":"); close();
     if(t==="v") irPara(k);
-    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="gdrive") abrirGDrive(); else if(k==="tela") gpeTelaCheia(!document.fullscreenElement,true); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
+    else if(k==="func") abrirFunc(); else if(k==="metas") abrirMetas(); else if(k==="uso") abrirUso(); else if(k==="cob") cobSheet(); else if(k==="gdrive") abrirGDrive(); else if(k==="bkp") bkpBaixar(); else if(k==="tela") gpeTelaCheia(!document.fullscreenElement,true); else if(k==="rm"){ RM_UI.ed=null; RM_UI.f=rmNova(); if(RM_UI.aba!=="ctl"&&RM_UI.aba!=="mat"&&RM_UI.aba!=="lista") RM_UI.aba="lancar"; abrirRM(); } else if(k==="acessos") abrirAcessos(); else if(k==="teste") $("#testeBtn").click(); else if(k==="sair") $("#sairBtn").click(); else if(k==="ajuda") abrirAjuda(curView); else if(k==="escala") abrirEscala(travado()?sessao.sup:""); else if(k==="busca") abrirBuscaEnd(); else if(k==="equip") abrirEquip(); else if(k==="rels") abrirRelatorios(); else if(k==="trit") abrirRotaTrit(); else if(k==="treino") entrarTreino(); else if(k==="treinosair") window.GPE_SAIR_TREINO(); else if(k==="zerar") abrirZerar(); };
   $("#maisFechar").onclick=close;
 }
 // aba Pendências: junta os avisos do Painel, o checklist obrigatório e as pendências do checklist; o número aparece no ícone do sino
@@ -12801,7 +12844,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-fiseq]");
   const g0=fisOsGrupos(30).find(x=>(x.os.num||x.os.em)===b.dataset.fiseq); if(!g0) return toast("O.S não encontrada.");
   const sup=g0.rs[0]?.supervisao||sessao.sup, eq=g0.rs[0]?.equipe||"", g={...g0,sup,eq,k:sup+"|"+eq};
   eqcAbrir(g,M=>eqcSalvar(g,M),true); });
-// finalizar a O.S: o fiscal assina com a senha de assinatura (1ª vez: 654321)
+// finalizar a O.S: o fiscal assina com a mesma senha de entrar no app
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fisfim]"); if(!b||!(ehFiscal()||supFisEu())) return;
   const g=fisOsGrupos(30).find(x=>(x.os.num||x.os.em)===b.dataset.fisfim); if(!g) return toast("O.S não encontrada."); if(g.os.fim) return;
   { const sf=g.rs.filter(r=>{ const x=g.os.sv?.[r.id]?.fim?.exec; return fotoSlots(r).length&&x?.sit!=="NÃO"&&!x?.ja&&!(x?.sit==="PARCIAL"?fotos2Ok(r):fotosOk(r)); });
@@ -12829,7 +12872,6 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fis
   if(b.dataset.fisrec){ const base=String(g.os.num||"").replace(/-\d{2}$/,""), GG=fisOsGrupos(30).filter(x=>!x.os.recebida&&!x.os.fim&&(x===g||(base&&String(x.os.num||"").replace(/-\d{2}$/,"")===base&&x.os.em===g.os.em)));
     b.disabled=true; let okAll=true; for(const x of GG){ if(!await fisOsAtualiza(x,{recebida:quem},`Fiscal confirmou o recebimento da O.S nº ${x.os.num}`)) okAll=false; }
     if(okAll) toast((GG.length>1?`${GG.length} O.S recebidas. `:"O.S recebida. ")+(fisPode("equipe")?"Confira a equipe e dê o START em cada endereço.":"Dê o START em cada endereço quando começar.")); else b.disabled=false; return; }
-  if(false){ if(await fisOsAtualiza(g,{recebida:quem},`Fiscal confirmou o recebimento da O.S nº ${g.os.num}`)) toast(fisPode("equipe")?"O.S recebida. Agora cadastre a equipe de trabalho.":"O.S recebida. Toque em START quando começar."); else b.disabled=false; return; }
   if(fisPode("equipe")&&!g.os.membros?.length){ b.disabled=false; return toast("Cadastre a equipe de trabalho antes do start."); }
   if(await fisOsAtualiza(g,{start:quem},`Fiscal deu o START na O.S nº ${g.os.num} (começou a executar)`)) toast("Start registrado: O.S em execução."); else b.disabled=false; });
 // start e fim de cada serviço (endereço) da O.S, separadamente
@@ -13772,7 +13814,17 @@ document.addEventListener("click",async e=>{ const dt=e.target.closest("[data-vr
     if(okI===false){ if(b.isConnected){ b.disabled=false; b.textContent="📤 Enviar O.S"; } toast("A O.S NÃO foi enviada: informe a equipe e toque em confirmar para ela ir ao fiscal.",7000); try{ renderAll(); }catch(x){} return; } }
   try{ renderAll(); }catch(x){} try{ if(document.querySelector('[aria-label="Iniciar O.S do dia"]')) abrirOsDia(); }catch(x){} },true);
 document.addEventListener("change",e=>{ const s=e.target.closest("[data-vrfis]"); if(!s) return; const card=s.closest("[data-vrcard]"), r=card&&todosGlobal().find(x=>x.id===card.dataset.vrcard), f=r&&fiscaisSup(r.supervisao).find(x=>x.id===s.value), bx=card&&card.querySelector("[data-vreqbox]"); if(bx) bx.style.display=f&&!f.equipe?"grid":"none"; });
-function renderInicio(){ renderInicio0(); try{ ocInicioBox(); }catch(e){} try{ eqtInicioBox(); }catch(e){} try{ vistProgRolar(); }catch(e){} }
+// 07/12/2026: fiscais atrasados – O.S de hoje não confirmada em 30 min, ou recebida e sem START 2 h depois do envio
+function fisAtrasoBox(){ const h=$("#inicioBox"); if(!h||!sessao) return; const old=$("#fisAtrBox"); if(old) old.remove(); if(ehFiscal()||!(isGerente()||isAdm()||["coordenador","gerencia_op","supervisor","supervisor1"].includes(sessao.perfil))) return;
+  const agora=Date.now(), M={};
+  todosGlobal().filter(r=>r.osDia&&!r.arquivado&&!r.osDia.fim&&!r.osDia.semFiscal&&r.osDia.fiscal&&r.status==="PROGRAMADO"&&r.data===diaOS(r.supervisao)&&!turnoAcabou(r.supervisao,r.data)&&(travado()?r.supervisao===sessao.sup:(typeof noEscopo!=="function"||noEscopo(r.supervisao)))).forEach(r=>{ const o=r.osDia, em=Date.parse(o.em||""); if(!em) return; const sv=o.sv?.[r.id]||{};
+    let pb=""; if(!o.recebida&&agora-em>OS_REC_MIN*6e4) pb="não confirmou o recebimento"; else if(o.recebida&&!sv.start&&!(o.start&&!o.porServ)&&!sv.fim&&agora-em>2*3600e3) pb="sem START há mais de 2 h";
+    if(!pb) return; const k=o.fiscal.id+"|"+pb; (M[k]=M[k]||{f:o.fiscal.nome||"",sup:r.supervisao,pb,n:0,em}).n++; });
+  const L=Object.values(M); if(!L.length) return;
+  const d=document.createElement("div"); d.id="fisAtrBox"; d.style.cssText="margin:0 0 12px;padding:12px;border-radius:14px;border:2px solid #b42318;background:#fff5f4;color:#7a1d14;display:grid;gap:6px";
+  d.innerHTML=`<b style="font-size:16px">⏰ Fiscais atrasados (${L.length})</b>${L.map(x=>`<div style="border-top:1px dashed #f1b7b1;padding-top:6px"><b>${esc(x.f)}</b> · ${esc(x.sup)}<br><small>${esc(x.pb)} · ${x.n} O.S · enviada às ${hm(new Date(x.em).toISOString())}</small></div>`).join("")}<button type="button" class="btn sec" data-osdiaab style="min-height:40px;justify-self:start">Abrir O.S do dia</button>`;
+  h.prepend(d); }
+function renderInicio(){ renderInicio0(); try{ ocInicioBox(); }catch(e){} try{ eqtInicioBox(); }catch(e){} try{ fisAtrasoBox(); }catch(e){} try{ bkpLembrete(); }catch(e){} try{ vistProgRolar(); }catch(e){} }
 // atendimentos de emergência em andamento aparecem no topo do Início: tocar em Finalizar abre o mesmo atendimento para a última foto
 function ocInicioBox(){ const h=$("#inicioBox"); if(!h||!sessao) return; const old=$("#ocIniBox"); if(old) old.remove(); const L=ocAbertas(); if(!L.length) return;
   const d=document.createElement("div"); d.id="ocIniBox"; d.style.cssText="margin:0 0 12px;padding:12px;border-radius:14px;border:2px solid #d97706;background:#fff7e6;color:#7a4a00;display:grid;gap:8px";
