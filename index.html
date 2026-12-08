@@ -1251,7 +1251,12 @@ body.sofiscal nav.tabs{display:none!important}
 #v-hist .hs-top{background:linear-gradient(135deg,#18241c,#24402c);color:#e9f3ea;border-radius:14px;padding:14px 16px;margin:4px 0 10px}
 #v-hist .hs-fix{position:sticky;top:var(--hsTop,0px);z-index:4;background:var(--bg);padding:4px 0 2px;box-shadow:0 8px 10px -8px rgba(0,0,0,.18)}
 @media (max-width:700px){#v-hist .hs-fix{position:static;box-shadow:none}}#v-hist .hs-top b{display:block;font-size:17px;letter-spacing:.04em}#v-hist .hs-top small{opacity:.85}
-#v-hist .hs-flt{display:flex;flex-wrap:wrap;gap:8px}#v-hist .hs-lb{display:grid;gap:3px;font-size:12.5px;font-weight:700;flex:1;min-width:150px}#v-hist .hs-lb input{width:100%;min-width:0;box-sizing:border-box}#v-hist .hs-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#v-hist .hs-g2 .btn{grid-column:1/-1}#v-hist .hs-flt select{width:auto}#v-hist .hs-flt input{flex:1;min-width:200px}
+#v-hist .hs-flt{display:flex;flex-wrap:wrap;gap:8px}
+#v-hist .hs-fix .hs-top{padding:7px 12px!important;margin:2px 0 6px!important;border-radius:10px;min-height:0!important}#v-hist .hs-fix .hs-top b{font-size:14.5px!important}
+#v-hist .hs-cmp{gap:6px!important}#v-hist .hs-cmp select,#v-hist .hs-cmp input{min-height:36px!important;height:36px;padding:4px 10px!important;font-size:13.5px!important;border-radius:9px!important;flex:1 1 150px;min-width:0!important;width:auto}
+#v-hist .hs-cmp #hsEnd,#v-hist .hs-cmp #hsQ{flex:2 1 220px}#v-hist .hs-in{display:flex!important;align-items:center;gap:4px;flex:0 1 175px!important;width:auto!important;min-width:0;margin:0}#v-hist .hs-in input{flex:1 1 auto;width:100%}#v-hist .hs-row.hs-cmp .hs-dl{margin-top:0}
+#v-hist .hs-cmp .btn{min-height:34px!important;padding:4px 10px!important;font-size:12.5px!important}
+.hs-esp{border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin:6px 0;font-size:12.5px}.hs-esp summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.hs-esp summary::-webkit-details-marker{display:none}#v-hist .hs-lb{display:grid;gap:3px;font-size:12.5px;font-weight:700;flex:1;min-width:150px}#v-hist .hs-lb input{width:100%;min-width:0;box-sizing:border-box}#v-hist .hs-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#v-hist .hs-g2 .btn{grid-column:1/-1}#v-hist .hs-flt select{width:auto}#v-hist .hs-flt input{flex:1;min-width:200px}
 #v-hist .hs-l{display:grid;gap:12px}#v-hist .hs-c{background:var(--surface);border:1px solid var(--line);border-left:4px solid #1f6b3a;border-radius:12px;padding:12px;display:grid;gap:10px}
 #v-hist .hs-tx{display:grid;gap:2px;font-size:14px}#v-hist .hs-tx>b{font-size:15.5px}#v-hist .hs-tx span b{font-size:12px;color:var(--muted);margin-right:4px}
 #v-hist .hs-fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
@@ -1846,7 +1851,7 @@ const SERVICOS = ["PODA DE MANUTENÇÃO","PODA/EXTIRPAÇÃO","PODA DE LIMPEZA","
 // ID(s) da área no URBANTRIM: um ou vários (avenida), guardados como "2947, 2950"
 const areaLista = v => [...new Set(String(v||"").toUpperCase().replace(/ÁREAS?|AREAS?/g," ").split(/[^0-9A-Z-]+/).map(x=>x.trim()).filter(Boolean))];
 const areaTxt = r => { const l=areaLista(r.areaId); return l.length?(l.length>1?"ÁREAS ":"ÁREA ")+l.join(", "):""; };
-const tipoTxt = r => (r.tipo||"")+(r.areaId?" · "+areaTxt(r):"")+(r.servico?" · "+r.servico:"");
+const tipoTxt = r => (r.tipo||"")+(r.localProc&&(r.tipo==="O.S"||r.tipo==="PROCESSO")?"/"+r.localProc:"")+(r.areaId?" · "+areaTxt(r):"")+(r.servico?" · "+r.servico:"");
 const DIAS = ["DOM","SEG","TER","QUA","QUI","SEX","SAB"];
 const COL = "lancamentos";
 
@@ -1944,10 +1949,11 @@ function abrirAjuste(r){
 // 07/12/2026: gerente e administrador corrigem / acrescentam informações de um serviço no Histórico de execução (fica registrado quem alterou)
 function abrirHistEdit(r){ if(!isGerente()) return toast("Só gerente e administrador podem editar.");
   const box=document.createElement("div"); box.className="sheet"; box.style.zIndex=40; const Q=r.qtd||{}, exe=r.status==="SIM"||r.status==="PARCIAL";
-  const tps=[...new Set([...TIPOS,r.tipo].filter(Boolean))];
+  const pb=temProc(r.tipo)?r.tipo:"PROCESSO", kAt=temProc(r.tipo)?r.tipo+(r.localProc?"|"+r.localProc:""):(r.tipo||""), lbl=k=>k.replace("|","/").replace(/^O\.S/,"PROCESSO INTRANET (O.S)");
+  const tps=[...new Set([pb,...LOC_PROC.map(l=>pb+"|"+l),...LOC_PROC,kAt].filter(Boolean))];
   box.innerHTML=`<div class="panel" role="dialog" aria-label="Editar serviço" style="max-width:720px;width:min(720px,100%);display:grid;gap:10px"><b style="font-family:var(--display);font-size:22px">✏ Corrigir ou acrescentar informações</b>
     <p class="note" style="margin:0"><b>${esc(r.supervisao||"")}</b>${r.equipe?" · "+esc(r.equipe):""} · ${esc(fmtD(r.dataExec||r.data))}. Mude só o que precisa; fica registrado no histórico do serviço quem alterou.</p>
-    <div class="row2"><label class="f">Tipo de atendimento<select id="heTipo">${tps.map(t=>`<option ${t===r.tipo?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <div class="row2"><label class="f">Tipo de atendimento<select id="heTipo">${tps.map(t=>`<option value="${esc(t)}" ${t===kAt?"selected":""}>${esc(lbl(t))}${temProc(t.split("|")[0])?" – 3 fotos":" – poda de manutenção"}</option>`).join("")}</select></label>
     <label class="f">Nº do processo / O.S<input id="heProc" value="${esc(r.processo||"")}" placeholder="Ex.: 25.30.000012368-0"></label></div>
     <div class="row2"><label class="f">Endereço<input id="heLog" value="${esc(r.logradouro||"")}"></label><label class="f">Setor / bairro<input id="heBai" value="${esc(r.bairro||"")}"></label></div>
     <div class="row2">${exe?`<label class="f">Data da execução<input type="date" id="heData" value="${esc(String(r.dataExec||r.data||"").slice(0,10))}"></label>`:""}<label class="f">Solicitante<input id="heSol" value="${esc(r.solicitante||"")}"></label></div>
@@ -1960,7 +1966,7 @@ function abrirHistEdit(r){ if(!isGerente()) return toast("Só gerente e administ
   box.onclick=async e=>{ if(e.target===box||e.target.closest("[data-heno]")) return box.remove(); const ok=e.target.closest("[data-heok]"); if(!ok) return; const er=box.querySelector("#heErr"), g=id=>box.querySelector(id).value.trim();
     const fresh=todosGlobal().find(x=>x.id===r.id)||r, upd={...fresh}; delete upd.id; delete upd._fila; const mud=[];
     const campo=(k,v,nome,up=true)=>{ v=up?v.toUpperCase():v; if(v!==String(fresh[k]||"")){ mud.push(nome+": "+(fresh[k]||"—")+" → "+(v||"—")); upd[k]=v; } };
-    campo("tipo",box.querySelector("#heTipo").value,"tipo",false); campo("processo",g("#heProc"),"processo"); campo("logradouro",g("#heLog"),"endereço"); campo("bairro",g("#heBai"),"setor");
+    { const [tb,tl]=box.querySelector("#heTipo").value.split("|"); campo("tipo",tb,"tipo",false); campo("localProc",temProc(tb)?(tl||""):"","local",false); } campo("processo",g("#heProc"),"processo"); campo("logradouro",g("#heLog"),"endereço"); campo("bairro",g("#heBai"),"setor");
     campo("solicitante",g("#heSol"),"solicitante"); campo("obs",g("#heObs"),"obs",false);
     const dt=exe?g("#heData"):""; if(dt&&dt!==String(fresh.dataExec||fresh.data||"").slice(0,10)){ if(dt>hoje()){ er.textContent="A data da execução não pode ser no futuro."; er.hidden=false; return; } mud.push("data da execução: "+fmtD(fresh.dataExec||fresh.data)+" → "+fmtD(dt)); upd.dataExec=dt; }
     if(exe){ const nq={}; let bad=false; box.querySelectorAll("[data-heq]").forEach(i=>{ const t=i.value.trim().replace(",","."); if(!t) return; const n=+t; if(!isFinite(n)||n<0){ bad=true; return; } if(n) nq[i.dataset.heq]=n; });
@@ -2803,9 +2809,8 @@ function histEspaco(){ const vis=new Set(), A=todosGlobal().filter(r=>!r.arquiva
   A.forEach(r=>{ const ff=r.fotosFiscal||{}, md=r.relat?.midia||{}; [...Object.values(ff),...Object.values(md)].forEach(m=>{ if(!m||typeof m!=="object") return; const key=m.id||m.db||m.path||m.url; if(!key||vis.has(key)) return; vis.add(key); const vid=m.tipo==="video"||/\.(mp4|mov|webm)$/i.test(String(m.path||"")); if(vid) nv++; else nf++; if(m.kb){ kbR+=m.kb; nR++; } }); try{ dados+=JSON.stringify(r).length; }catch(e){} });
   const est=(nf-Math.min(nf,nR))*180+nv*6000, tot=(kbR+est)/1024+dados/1048576, lim=+(window.GPE_LIM_STORAGE_MB||1024); return {nf,nv,nR,mbF:(kbR+est)/1024,mbD:dados/1048576,tot,lim,pct:Math.min(100,tot/lim*100)}; }
 function histEspacoHtml(){ try{ const e=histEspaco(), f=x=>x>=1024?(x/1024).toLocaleString("pt-BR",{maximumFractionDigits:2})+" GB":x<1?Math.round(x*1024).toLocaleString("pt-BR")+" KB":x.toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB", cor=e.pct>85?"var(--bad)":e.pct>60?"var(--warn)":"var(--ok)";
-  return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>💾 Espaço ocupado pelo Histórico de execução</b><b style="color:${cor}">${f(e.tot)} de ${f(e.lim)} (${e.pct.toLocaleString("pt-BR",{maximumFractionDigits:1})}%)</b></div>
-    <div style="height:10px;border-radius:99px;background:var(--sunk);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(1,e.pct)}%;background:${cor}"></i></div>
-    <small style="color:var(--muted)">📷 ${e.nf} fotos${e.nv?` · 🎥 ${e.nv} vídeos`:""}: <b>${f(e.mbF)}</b> · 🗂 dados dos serviços: <b>${f(e.mbD)}</b> · atualiza sozinho a cada foto nova.${e.nR<e.nf?` Fotos antigas sem tamanho gravado: estimadas em ~180 KB cada.`:""} Limite do plano grátis do banco: ${f(e.lim)}.</small></div>`; }catch(x){ return ""; } }
+  return `<details class="hs-esp"><summary><span>💾 Espaço</span><span style="flex:1;height:6px;border-radius:99px;background:var(--sunk);overflow:hidden;min-width:40px"><i style="display:block;height:100%;width:${Math.max(1,e.pct)}%;background:${cor}"></i></span><b style="color:${cor};white-space:nowrap">${f(e.tot)} de ${f(e.lim)} (${e.pct.toLocaleString("pt-BR",{maximumFractionDigits:1})}%)</b></summary>
+    <small style="color:var(--muted);display:block;margin:4px 0 2px">📷 ${e.nf} fotos${e.nv?` · 🎥 ${e.nv} vídeos`:""}: <b>${f(e.mbF)}</b> · 🗂 dados dos serviços: <b>${f(e.mbD)}</b> · atualiza sozinho a cada foto nova.${e.nR<e.nf?` Fotos antigas sem tamanho gravado: estimadas em ~180 KB cada.`:""} Limite do plano grátis do banco: ${f(e.lim)}.</small></details>`; }catch(x){ return ""; } }
 const histLista=()=>{ const d1=HIST.dia||hoje(), d0=HIST.dia?HIST.dia:HIST.per==="tudo"?"":(()=>{ const d=new Date(hoje()+"T12:00"); d.setDate(d.getDate()-(+HIST.per-1)); return iso(d); })(), q=semAcento(HIST.q||"").toUpperCase(), qe=semAcento(HIST.end||"").toUpperCase().replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(Boolean);
   return histFonte().filter(r=>!r.arquivado&&(!r.ocorrencia||!isProg(r)||OC_SLOTS.some(x=>r.fotosFiscal?.[x.k]))&&r.supervisao&&histExec(r)&&(travado()?r.supervisao===sessao.sup:noEscopo(r.supervisao))&&(!HIST.sup||r.supervisao===HIST.sup)&&(!d0||histData(r)>=d0)&&histData(r)<=d1
     &&(!HIST.tipo||(HIST.tipo==="oc"?!!r.ocorrencia:HIST.tipo==="rot"?(fotosRot(r)&&!r.ocorrencia):relTem(r)))&&(!HIST.fot||(HIST.fot==="com"?histFotos(r)>0:histFotos(r)===0))&&(!HIST.st||histSit(r)===HIST.st)
@@ -2861,7 +2866,7 @@ function histCard(r){ const ff=r.fotosFiscal||{}, G=ff.geo||{}, sv=r.osDia?.sv?.
     <span><b>DATA</b> ${fmtD(histData(r))} (${diaDe(histData(r))})${histData(r)!==(r.data||"")&&r.data&&!r._sub?` <small style="opacity:.75">· programado p/ ${fmtD(r.data)}</small>`:""}</span>
     <span><b>HORÁRIO</b> ${h0?hm(h0):"—"}${hf?" às "+hm(hf):""}</span>
     <span><b>TIPO DE ATENDIMENTO</b> ${esc(histTipoTxt(r))}</span>
-    <span><b>PROCESSO</b> ${r.processo?esc(procNum(r)):(temProc(r.tipo)||(r.tipo==="CALÇADA"&&!r.ocorrencia))?`<b style="color:#b42318">⚠ NÃO INFORMADO – corrigir na baixa</b>`:"—"}</span>
+    <span><b>PROCESSO</b> ${r.processo?esc(procNum(r)):temProc(r.tipo)?`<b style="color:#b42318">⚠ NÃO INFORMADO – corrigir na baixa</b>`:"—"}</span>
     <span><b>ENDEREÇO</b> ${esc(r.logradouro||"")}${r.bairro?" – "+esc(r.bairro):""}</span>
     ${r.obs?`<span><b>OBS</b> ${esc(r.obs)}</span>`:""}
     ${histInfo(r).map(([a,b])=>`<span><b>${a}</b> ${b}</span>`).join("")}${r.equatorial?`<span><b>EQUATORIAL</b> ⚡ sinalizado por ${esc(r.equatorial.por||"")} em ${esc(ocHoraTxt(r.equatorial.em))} – ${esc(r.equatorial.obs||"")}${r.equatorial.solic?` · solicitado em ${esc(ocHoraTxt(r.equatorial.solic.em))}`:""}${r.equatorial.atendido?` · <b style="color:#15803d">atendido em ${esc(ocHoraTxt(r.equatorial.atendido.em))}</b>`:" · aguardando"}</span>`:""}
@@ -2894,15 +2899,14 @@ function renderHist(){ const host=$("#histBody"); if(!host) return; if(!sessao){
   const foco=["hsQ","hsEnd"].includes(document.activeElement?.id)?document.activeElement.id:"";
   const sel=(id,v,ops)=>`<select id="${id}">${ops.map(([k,t])=>`<option value="${k}"${v===k?" selected":""}>${t}</option>`).join("")}</select>`;
   try{ const ht=document.querySelector("header.top"), hh=ht&&getComputedStyle(ht).position==="sticky"&&ht.offsetParent!==null?Math.round(ht.getBoundingClientRect().height):0; document.documentElement.style.setProperty("--hsTop",hh+"px"); }catch(e){}
-  host.innerHTML=`<div class="hs-fix"><div class="hs-top"><b>📸 HISTÓRICO DE EXECUÇÃO</b><small>Todos os serviços executados nas O.S, com as fotos que o fiscal registra durante a execução, data, hora e localização. Substitui o controle pelo WhatsApp.</small></div>
-    <div class="hs-g2"><label class="hs-lb">Dia<input type="date" id="hsDia" value="${esc(HIST.dia)}" max="${hoje()}"></label><label class="hs-lb">Endereço<input type="search" id="hsEnd" value="${esc(HIST.end)}" placeholder="Rua, avenida, quadra, bairro…"></label>${HIST.dia?`<button type="button" class="btn sec" id="hsDiaX">Limpar dia</button>`:""}</div>
-    <div class="hs-flt" style="margin-top:8px">${HIST.dia?"":sel("hsPer",HIST.per,[["tudo","Todo o período"],["1","Hoje"],["7","7 dias"],["30","30 dias"],["90","90 dias"]])}
+  host.innerHTML=`<div class="hs-fix"><div class="hs-top" title="Todos os serviços executados nas O.S, com as fotos do fiscal, data, hora e localização. Substitui o controle pelo WhatsApp."><b>📸 HISTÓRICO DE EXECUÇÃO</b></div>
+    <div class="hs-flt hs-cmp"><label class="hs-in" title="Dia">📅<input type="date" id="hsDia" value="${esc(HIST.dia)}" max="${hoje()}" aria-label="Dia"></label>${HIST.dia?`<button type="button" class="btn sec" id="hsDiaX">Limpar dia</button>`:""}<input type="search" id="hsEnd" value="${esc(HIST.end)}" placeholder="📍 Endereço: rua, quadra, bairro…" aria-label="Endereço">${HIST.dia?"":sel("hsPer",HIST.per,[["tudo","Todo o período"],["1","Hoje"],["7","7 dias"],["30","30 dias"],["90","90 dias"]])}
       ${sups.length>1?sel("hsSup",HIST.sup,[["","Todas as supervisões"],...sups.map(x=>[x.id,x.id+(nomeSupDe(x.id)?" – "+String(nomeSupDe(x.id)).split(" ").slice(0,2).join(" "):"")])]):""}
       ${sel("hsTipo",HIST.tipo,[["","Todos os tipos"],["rot","Rotina (entre-pistas, praças…)"],["proc","Processo SEI / Intranet"],["oc","Emergência (galho / árvore caída)"]])}
       ${sel("hsFot",HIST.fot,[["","Com e sem foto"],["com","Só com fotos"],["sem","Só sem fotos"]])}
       ${sel("hsSt",HIST.st,[["","Todos"],["EXE","Em execução agora"],["MOR","O morador não aceitou a execução"],["EQT","Aguardando apoio da Equatorial"],["SIM","Só executado"],["PARCIAL","Só parcial"],["JA","Já estava feito"]])}
-      <input type="search" id="hsQ" value="${esc(HIST.q)}" placeholder="Buscar fiscal, equipe, O.S, processo…"></div>
-    <div class="hs-row"><p class="note" style="margin:6px 0">${HIST.dia?"Dia "+fmtD(HIST.dia)+" · ":""}<b>${L.length}</b> registro${L.length===1?"":"s"} · ${nC} com fotos</p><span class="hs-dl">${L.length?`<button type="button" class="btn sec" data-hsdl="pdf" data-hsall="1">📄 PDF de todos (${L.length})</button><button type="button" class="btn sec" data-hsdl="img" data-hsall="1">🖼 Imagem de todos</button>`:""}${HIST.dia||HIST.end||HIST.sup||HIST.tipo||HIST.fot||HIST.st||HIST.q||HIST.per!=="tudo"?`<button type="button" class="btn sec" id="hsLimpa">Mostrar todos</button>`:""}</span></div></div>${histEspacoHtml()}${!HIST.dia&&L.length>1?`<p class="note" style="margin:0 0 6px">Para prestar contas de um dia, escolha o <b>Dia</b> acima e baixe “de todos”.</p>`:""}
+      <input type="search" id="hsQ" value="${esc(HIST.q)}" placeholder="🔎 Fiscal, equipe, O.S, processo…" aria-label="Buscar"></div>
+    <div class="hs-row hs-cmp"><p class="note" style="margin:2px 0">${HIST.dia?"Dia "+fmtD(HIST.dia)+" · ":""}<b>${L.length}</b> registro${L.length===1?"":"s"} · ${nC} com fotos</p><span class="hs-dl">${L.length?`<button type="button" class="btn sec" data-hsdl="pdf" data-hsall="1">📄 PDF de todos (${L.length})</button><button type="button" class="btn sec" data-hsdl="img" data-hsall="1">🖼 Imagem de todos</button>`:""}${HIST.dia||HIST.end||HIST.sup||HIST.tipo||HIST.fot||HIST.st||HIST.q||HIST.per!=="tudo"?`<button type="button" class="btn sec" id="hsLimpa">Mostrar todos</button>`:""}</span></div></div>${histEspacoHtml()}
     <div class="hs-l">${L.slice(0,HIST.lim||60).map(histCard).join("")||`<div class="empty">Nenhum registro com esses filtros.</div>`}</div>${L.length>(HIST.lim||60)?`<button type="button" class="btn sec" id="hsMais" style="margin-top:10px">Mostrar mais (${L.length-(HIST.lim||60)} restantes)</button>`:""}`;
   if(foco){ const q=$("#"+foco); q.focus(); q.setSelectionRange(q.value.length,q.value.length); }
   host.querySelectorAll("img[data-hsfoto]").forEach(async im=>{ const [id,k]=im.dataset.hsfoto.split("|"), r=L.find(x=>x.id===id), f=r?.fotosFiscal?.[k]||r?.relat?.midia?.[k]; if(!f) return;
@@ -3127,9 +3131,11 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.08d";
+const APP_VERSAO="2026.12.08f";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.08f", d:"08/12/2026", itens:["Tipo de local: PROCESSO, PROCESSO/ENTRE-PISTA, PROCESSO/PRAÇA, PROCESSO/ÁREA PÚBLICA, PROCESSO/CALÇADA e ENTRE-PISTA, PRAÇA, ÁREA PÚBLICA, CALÇADA (poda de manutenção). Todo serviço com processo pede 3 fotos obrigatórias (antes, durante, depois); os demais pedem 2 obrigatórias + 1 opcional. CALÇADA de poda de manutenção não exige mais processo. O ✏ Editar do Histórico também troca o tipo"]},
+  {v:"2026.12.08e", d:"08/12/2026", itens:["Histórico de execução: cabeçalho e filtros mais compactos (título numa linha só, filtros menores juntos, espaço ocupado numa linha – toque para ver os detalhes), sobrando mais tela para as execuções"]},
   {v:"2026.12.08d", d:"07/12/2026", itens:["Registro de emergência (galho / árvore caída) em CALÇADA: o nº do processo é opcional e não trava mais o registro (continua obrigatório na programação normal de CALÇADA)"]},
   {v:"2026.12.08c", d:"07/12/2026", itens:["O.S emergencial: quando o coordenador envia, chega para o supervisor da poda como EMERGENCIAL – faixa vermelha piscando no Início, som, vibração e notificação “fazer imediatamente”, com botão para enviar a O.S ao fiscal; depois o fiscal recebe o mesmo alerta até dar o START. O alerta repete a cada 2 minutos"]},
   {v:"2026.12.08b", d:"07/12/2026", itens:["O.S emergencial: quem registra não escolhe mais a supervisão (o campo saiu para todos). Botão “Registrar e avisar o coordenador”: ao salvar, o coordenador da vez recebe o alerta no Início para escolher a poda"]},
@@ -3499,7 +3505,7 @@ const ROT_SLOTS=[
   {k:"rot1",t:"1 · SERVIÇO: a equipe executando o serviço no local",tipo:"foto",janelaH:24,curto:"SERVIÇO 1",dica:"equipe executando no local"},
   {k:"rot2",t:"2 · SERVIÇO: outra foto do serviço (outro ângulo ou serviço concluído)",tipo:"foto",janelaH:24,curto:"SERVIÇO 2",dica:"outro ângulo ou serviço concluído"}];
 // a 3ª foto (placa / endereço) não é mais pedida em praça, entre-pista e área pública: só aparece nos serviços antigos que já têm ela
-const ROT3={k:"rot3",t:"3 · ENDEREÇO: placa da rua / referência do local (opcional)",tipo:"foto",janelaH:24,curto:"ENDEREÇO",dica:"placa da rua (opcional)",opc:true};
+const ROT3={k:"rot3",t:"3 · FOTO OPCIONAL: outra foto do serviço ou a placa da rua",tipo:"foto",janelaH:24,curto:"OPCIONAL",dica:"foto extra (opcional)",opc:true};
 const ROT_SLOTS_C=[...ROT_SLOTS,ROT3];
 const ehRot=S=>S===ROT_SLOTS||S===ROT_SLOTS_C;
 const fotoObrig=r=>fotoSlots(r).filter(x=>!x.opc);
@@ -3508,7 +3514,7 @@ const fotosRot=r=>!!r&&!relTem(r)&&!r.ocorrencia; // inclui serviço extra (sem 
 // serviço que o fiscal encontrou já feito: 1 foto do local
 const JA_SLOTS=[{k:"ja",t:"Foto do local mostrando que o serviço já estava feito",tipo:"foto",janelaH:24,curto:"JÁ FEITO",dica:"local com o serviço já feito"}];
 const jaDe=r=>r?.jaExecutado||r?.osDia?.sv?.[r?.id]?.fim?.exec?.ja||"";
-const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?(r.fotosFiscal?.rot3?ROT_SLOTS_C:ROT_SLOTS):[];
+const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)?REL_SLOTS:fotosRot(r)?ROT_SLOTS_C:[];
 const fotosOk=r=>fotoObrig(r).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]);
 // 07/12/2026: para finalizar como PARCIAL bastam as fotos ANTES e DURANTE (a DEPOIS é só do serviço concluído)
 var fotos2Ok=r=>{ const O=fotoObrig(r); if(!relTem(r)) return O.every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]); return O.filter(x=>x.k!=="depois").every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]); };
@@ -3701,7 +3707,11 @@ function equipeOpts(){ const s=supOf(form.sup); const o3=$("#equipe").querySelec
   if(form.mode==="prog"&&!form.base) eqVtSync("eq"); }
 $("#s_tipo").addEventListener("change",sProcUI); $("#s_tipo").addEventListener("change",()=>{ try{ relSync(); }catch(e){} });
 const TIPO_LBL={"O.S":"PROCESSO INTRANET","PROCESSO":"PROCESSO"}; // um botão só "PROCESSO"; embaixo escolhe SEI ou INTRANET (INTRANET grava como O.S, como antes) // nomes mostrados na escolha do tipo de local
-chipRow($("#tipoChips"), TIPOS.map(t=>({v:t,h:esc(TIPO_LBL[t]||t)})), v=>{if(v==="PROCESSO"&&$("#procSist").value==="INTRANET") v="O.S"; form.tipo=v;setPressed($("#tipoChips"),v);if(v==="PROCESSO"&&!$("#procSist").value)$("#procSist").value="SEI";if(!temProc(v)){$("#processo").value="";$("#solic").value="";$("#parecer").value="";$("#ped").value="";if($("#dtVist"))$("#dtVist").value="";}if(!temProc(v))$("#procSist").value="";if(!TIPOS_180.has(v))$("#areaId").value="";procUI();servUI();checaDup()});
+// 08/12/2026: tipo de local – PROCESSO (sozinho ou em entre-pista, praça, área pública, calçada) = 3 fotos; os demais (poda de manutenção) = 2 fotos + 1 opcional
+const LOC_PROC=["ENTRE-PISTA","PRAÇA","ÁREA PÚBLICA","CALÇADA"];
+const TIPO_CHIPS=[{v:"PROCESSO",h:"PROCESSO"},...LOC_PROC.map(l=>({v:"PROCESSO|"+l,h:"PROCESSO/"+l})),...LOC_PROC.map(l=>({v:l,h:l+' <small style="font-weight:500;opacity:.8">(poda de manutenção)</small>'}))];
+const tipoChipKey=()=>temProc(form.tipo)?"PROCESSO"+(form.local?"|"+form.local:""):(form.tipo||"");
+chipRow($("#tipoChips"), TIPO_CHIPS, v0=>{ const pp=String(v0).split("|"); let v=pp[0]; form.local=v==="PROCESSO"?(pp[1]||""):""; if(v==="PROCESSO"&&$("#procSist").value==="INTRANET") v="O.S"; form.tipo=v;setPressed($("#tipoChips"),v0);if(v==="PROCESSO"&&!$("#procSist").value)$("#procSist").value="SEI";if(!temProc(v)){$("#processo").value="";$("#solic").value="";$("#parecer").value="";$("#ped").value="";if($("#dtVist"))$("#dtVist").value="";}if(!temProc(v))$("#procSist").value="";if(!TIPOS_180.has(v))$("#areaId").value="";procUI();servUI();checaDup()});
 // serviço a executar: pode marcar vários; grava junto, separado por " + " (ex.: "PODA DE MANUTENÇÃO + EXTIRPAÇÃO")
 const servSel=new Set();
 $("#servChips").innerHTML=SERVICOS.map(x=>`<button type="button" class="chip" data-sv="${esc(x)}" aria-pressed="false">${x==="OUTRO"?"Outro (especificar)":esc(x.charAt(0)+x.slice(1).toLowerCase())}</button>`).join("");
@@ -3757,9 +3767,9 @@ const temProc=t=>t==="O.S"||t==="PROCESSO";
 const procNum=r=>`${r.tipo==="PROCESSO"&&r.procSist?r.procSist+" ":""}${r.processo||""}${r.ped?" · PED nº "+r.ped:""}`;
 function procUI(){ const tem=temProc(form.tipo);
   { const bo=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="O.S"), bp=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="PROCESSO");
-    if(bo) bo.hidden=true; if(bp) bp.setAttribute("aria-pressed",String(tem)); if(form.tipo==="O.S") $("#procSist").value="INTRANET"; else if(form.tipo==="PROCESSO"&&$("#procSist").value==="INTRANET") form.tipo="O.S";
-    const og=$("#procSist").querySelector('option[value="GED"]'); if(og) og.hidden=$("#procSist").value!=="GED"; } $("#procWrap").hidden=!(tem||form.tipo==="CALÇADA"||$("#processo").value.trim()); $("#solWrap").hidden=!(tem||$("#solic").value.trim()); $("#parWrap").hidden=!(tem||$("#parecer").value.trim()); { const dv=$("#dvWrap"); if(dv) dv.hidden=!(tem||$("#dtVist").value); } $("#pedWrap").hidden=!(tem||$("#ped").value.trim()); $("#sistWrap").hidden=!tem;
-  $("#procLbl").textContent = form.tipo==="O.S" ? "Nº do processo Intranet / O.S (obrigatório)" : form.tipo==="PROCESSO"||(form.tipo==="CALÇADA"&&form.mode!=="ocorr") ? "Nº do processo (obrigatório)" : form.tipo==="CALÇADA" ? "Nº do processo (opcional na emergência)" : "Nº do processo / O.S (registrado antes)"; }
+    if(bo) bo.hidden=true; setPressed($("#tipoChips"),tipoChipKey()); if(form.tipo==="O.S") $("#procSist").value="INTRANET"; else if(form.tipo==="PROCESSO"&&$("#procSist").value==="INTRANET") form.tipo="O.S";
+    const og=$("#procSist").querySelector('option[value="GED"]'); if(og) og.hidden=$("#procSist").value!=="GED"; } $("#procWrap").hidden=!(tem||$("#processo").value.trim()); $("#solWrap").hidden=!(tem||$("#solic").value.trim()); $("#parWrap").hidden=!(tem||$("#parecer").value.trim()); { const dv=$("#dvWrap"); if(dv) dv.hidden=!(tem||$("#dtVist").value); } $("#pedWrap").hidden=!(tem||$("#ped").value.trim()); $("#sistWrap").hidden=!tem;
+  $("#procLbl").textContent = form.tipo==="O.S" ? "Nº do processo Intranet / O.S (obrigatório)" : form.tipo==="PROCESSO" ? "Nº do processo (obrigatório)" : "Nº do processo / O.S (registrado antes)"; }
 // SEI ou INTRANET: INTRANET vira o tipo "O.S" (processo Intranet), SEI/GED o tipo "PROCESSO"
 document.addEventListener("change",e=>{ if(e.target.id!=="procSist"||!temProc(form.tipo)) return; form.tipo=e.target.value==="INTRANET"?"O.S":"PROCESSO"; procUI(); try{ servUI(); checaDup(); modeUI(); }catch(x){} });
 function sProcUI(){ const w=$("#s_procWrap"); if(!w) return; const t=$("#s_tipo").value; if(!temProc(t)&&document.activeElement===$("#s_tipo")) $("#s_processo").value="";
@@ -4105,7 +4115,7 @@ function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","av
   $("#pctBox").hidden = !parc; if(parc) pctUI();
   mdUI(); if(m==="baixa") remUI();
   // registro emergencial não usa Processo SEI
-  try{ const bs=[...$("#tipoChips").querySelectorAll("button")].find(b=>(b.dataset.v||b.value)==="PROCESSO"); if(bs){ bs.hidden=m==="ocorr"; if(m==="ocorr"&&form.tipo==="PROCESSO"){ form.tipo=""; setPressed($("#tipoChips"),""); } } }catch(e){}
+  try{ [...$("#tipoChips").querySelectorAll("button")].filter(b=>/^PROCESSO/.test(b.dataset.v||b.value||"")).forEach(bs=>bs.hidden=m==="ocorr"); if(m==="ocorr"&&temProc(form.tipo)){ form.tipo=""; form.local=""; setPressed($("#tipoChips"),""); } }catch(e){}
   const T=((m==="prog"||m==="avulso")&&form.extraModo)?[form.base?"Corrigir serviço fora de programação":"Serviço fora de programação","Serviço enviado pela gerência ou outro órgão para executar agora. Registre aqui (quem enviou, justificativa e os dados do serviço). Depois de executar, dê a baixa em Dar baixa no serviço: em Processo SEI ou Processo Intranet a baixa pede as 3 fotos (antes, durante e depois) e a assinatura, e gera o relatório de serviço completo.",form.base?"Salvar alterações":"Salvar serviço"]:{prog:[form.base?"Corrigir programação":"Programar serviço", form.base?"Altere o que for preciso e salve.":"Lance aqui cada serviço da programação da turma. Depois de salvar, a turma e a data continuam preenchidas para você lançar o próximo.", form.base?"Salvar alterações":"Salvar programação"],
     baixa:[form.base&&!isProg(form.base)?"Corrigir baixa":"Dar baixa","Informe o que aconteceu com este serviço programado.","Salvar baixa"],
     avulso:[form.base?"Corrigir serviço sem programação":"Serviço sem programação","Para emergências e pedidos feitos na hora.","Salvar serviço"],
@@ -4120,7 +4130,7 @@ function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","av
 function lembrar(){ const t=ls.get("gpe_turma",{}); ls.set("gpe_turma",{...t,sup:form.sup||t.sup,equipe:$("#equipe").value,viatura:$("#viatura").value,fiscal:($("#fiscal").value||$("#fiscalN").value||t.fiscal||"")}) }
 function limpar(mode="prog", keep={}){
   try{ bxSupLimpa(); }catch(e){}
-  form.mode=mode; form.tipo=""; servCarregar(""); form.st=""; form.pctModo="qtd"; form.pcts={}; if($("#pctItens")) $("#pctItens").innerHTML=""; if($("#mdDias")) $("#mdDias").value=1; if($("#pctVal")) $("#pctVal").value=""; form.base=null; form.geo=null; form.geoAuto=false; if($("#geoTxt")) $("#geoTxt").value="";
+  form.mode=mode; form.tipo=""; form.local=""; servCarregar(""); form.st=""; form.pctModo="qtd"; form.pcts={}; if($("#pctItens")) $("#pctItens").innerHTML=""; if($("#mdDias")) $("#mdDias").value=1; if($("#pctVal")) $("#pctVal").value=""; form.base=null; form.geo=null; form.geoAuto=false; if($("#geoTxt")) $("#geoTxt").value="";
   ["bairro","logradouro","processo","solic","parecer","ped","procSist","areaId","proxData","motivo","motivoTxt","obs","s_bairro","s_logradouro","s_processo","s_tipo","s_data","dataExec"].forEach(id=>$("#"+id).value=""); bairroCarregar("bairro",""); bairroCarregar("s_bairro",""); try{servUI()}catch(e){}
   $("#semSub").checked=false; form.extraModo=false; try{ $("#extraChk").checked=false; ["extraOrigem","extraOutro","extraJust","extraJustSel"].forEach(id=>$("#"+id).value=""); $("#extraValid").dataset.k=""; $("#extraValid").innerHTML=""; }catch(e){}
   form.okSemItens=false; form.oc=""; ["ocHora","ocOrigem","ocProt","ocQtd"].forEach(id=>$("#"+id).value=""); ["ocVia","ocRede","ocDano"].forEach(id=>$("#"+id).checked=false); setPressed($("#ocChips"),""); $("#ocQLbl").textContent="Quantidade";
@@ -4141,7 +4151,7 @@ function fillCommon(r){ try{ const x=r?.extra; $("#extraChk").checked=!!x; form.
   $("#data").value=r.data||""; dataUI(); if(r.semana)$("#semana").value=r.semana+"ª";
   bairroCarregar("bairro",r.bairro||""); endCarregar("e_", r.logradouro||""); form.tipo=r.tipo||""; $("#processo").value=r.processo||""; $("#solic").value=r.solicitante||""; $("#parecer").value=r.parecer||""; $("#ped").value=r.ped||""; if($("#dtVist")) $("#dtVist").value=r.dataVistoria||""; $("#procSist").value=r.procSist||""; $("#areaId").value=r.areaId||""; servCarregar(r.servico);
   $("#obs").value=r.obs||"";
-  setPressed($("#supChips"),form.sup); setPressed($("#tipoChips"),form.tipo); procUI();
+  form.local=temProc(form.tipo)?(r.localProc||""):""; setPressed($("#supChips"),form.sup); setPressed($("#tipoChips"),tipoChipKey()); procUI();
 }
 function abrirProg(r){ limpar("prog"); form.base=r; fillCommon(r); writeQ("q_",prevQ(r),$("#qtdMain")); modeUI(); show("form",true); scrollTo(0,0); }
 function abrirAvulso(r){
@@ -4445,7 +4455,7 @@ $("#form").addEventListener("submit", async ev=>{
     supervisao:form.sup, encarregado:sup.enc||"", grupo:sup.grupo||"", turno:sup.turno||"",
     equipe:$("#equipe").value, viatura:$("#viatura").value,
     data:$("#data").value, dia:$("#dia").value, semana:parseInt($("#semana").value)||semanaDe($("#data").value),
-    bairro:$("#bairro").value.trim().toUpperCase(), logradouro:abrevEnd($("#logradouro").value), tipo:form.tipo, servico:servLer(), processo:$("#processo").value.trim(), solicitante:temProc(form.tipo)?$("#solic").value.trim().toUpperCase():"", parecer:temProc(form.tipo)?$("#parecer").value.trim().toUpperCase():"", dataVistoria:temProc(form.tipo)?($("#dtVist")?.value||""):"", ped:temProc(form.tipo)?$("#ped").value.trim().toUpperCase():"", procSist:form.tipo==="PROCESSO"?$("#procSist").value:"", areaId:TIPOS_180.has(form.tipo)?(areaLer(),areaLista($("#areaId").value).slice(0,form.tipo==="ENTRE-PISTA"?99:1).join(", ")):"" };
+    bairro:$("#bairro").value.trim().toUpperCase(), logradouro:abrevEnd($("#logradouro").value), tipo:form.tipo, localProc:temProc(form.tipo)?(form.local||""):"", servico:servLer(), processo:$("#processo").value.trim(), solicitante:temProc(form.tipo)?$("#solic").value.trim().toUpperCase():"", parecer:temProc(form.tipo)?$("#parecer").value.trim().toUpperCase():"", dataVistoria:temProc(form.tipo)?($("#dtVist")?.value||""):"", ped:temProc(form.tipo)?$("#ped").value.trim().toUpperCase():"", procSist:form.tipo==="PROCESSO"?$("#procSist").value:"", areaId:TIPOS_180.has(form.tipo)?(areaLer(),areaLista($("#areaId").value).slice(0,form.tipo==="ENTRE-PISTA"?99:1).join(", ")):"" };
   if(m!=="baixa"){
     if(!common.supervisao) e.push("escolha a supervisão");
     if(m==="prog"&&common.supervisao&&(!base||base.equipe!==common.equipe||base.viatura!==common.viatura)){ const ev=eqVtErro(common.supervisao,common.equipe,common.viatura); if(ev) e.push(ev); }
@@ -4465,8 +4475,6 @@ $("#form").addEventListener("submit", async ev=>{
     if(!endLivre){ if(!$("#e_via").value) e.push("escolha o tipo de via (R., AV., AL.…)"); if(!$("#e_nome").value.trim()) e.push("informe o nome ou número da via"); }
     { const ee=erroEnd(common.logradouro,"logradouro"); if(ee&&!(endLivre&&/comece pelo tipo de via/.test(ee))) e.push(ee); }
     if(!common.tipo) e.push("escolha o tipo de local"); if(common.tipo==="O.S"&&!common.processo) e.push("informe o nº da O.S"); if(common.tipo==="PROCESSO"&&!common.procSist) e.push("informe se o processo é SEI ou INTRANET"); if(temProc(common.tipo)&&form.mode!=="baixa"&&!common.solicitante) e.push("informe o nome do solicitante (sai no relatório)"); if(common.tipo==="PROCESSO"&&!common.processo) e.push("informe o nº do processo");
-    // 07/12/2026: CALÇADA (árvore na calçada do morador) é sempre atendida por processo: o nº do processo é obrigatório
-    if(common.tipo==="CALÇADA"&&form.mode!=="ocorr"&&!(base&&base.ocorrencia)&&String(common.processo||"").replace(/\D/g,"").length<5) e.push("informe o nº do processo (CALÇADA sempre tem processo)");
     if(TIPOS_SERV.has(common.tipo)&&servSel.has("OUTRO")&&!$("#servOutro").value.trim()) e.push("escreva qual é o outro serviço");
     else if(TIPOS_SERV.has(common.tipo)&&!common.servico) e.push("marque o serviço a executar (ex.: poda de manutenção) – pode marcar mais de um");
   }
@@ -14668,7 +14676,7 @@ const cppPodeAgir=r=>!!db&&!soLeitura()&&(ctpEdita()||isGerente()||(["supervisor
 function cppProgramar(r){ limpar("prog"); form.base=null;
   const sis=String(r.sistema||"").toUpperCase(), num=String(r.solicitacao||r.procSec||"").trim();
   try{ if(sessao?.sup&&!isGerente()){ form.sup=sessao.sup; setPressed($("#supChips"),form.sup); } }catch(x){}
-  form.tipo="PROCESSO"; setPressed($("#tipoChips"),form.tipo);
+  form.tipo="PROCESSO"; form.local=""; setPressed($("#tipoChips"),"PROCESSO");
   bairroCarregar("bairro",String(r.setor||"").toUpperCase()); endCarregar("e_",abrevEnd([r.logradouro,r.quadra?"QD. "+r.quadra:"",r.lote?"LT. "+r.lote:"",r.numero&&r.numero!=="S/N"?"Nº "+r.numero:""].filter(Boolean).join(", ").toUpperCase()));
   $("#processo").value=num; $("#ped").value=r.ped||""; $("#parecer").value=r.oficio||""; $("#solic").value=r.requerente||""; $("#procSist").value=["SEI","INTRANET","GED"].includes(sis)?sis:"";
   const ts=String(r.tipoServico||"").toUpperCase(); servCarregar(ts==="EXTIRPAÇÃO"?"EXTIRPAÇÃO":ts==="PODA/EXTIRPAÇÃO"?"PODA/EXTIRPAÇÃO":ts?"PODA DE MANUTENÇÃO":"");
