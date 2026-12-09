@@ -1476,6 +1476,19 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
     <label class="f" id="parWrap" hidden>Nº do parecer técnico (se houver)<input id="parecer" placeholder="Ex.: 123/2026"></label>
     <label class="f" id="dvWrap" hidden>Data da vistoria (se houver – sai no relatório)<input id="dtVist" type="date"></label>
   </section>
+  <section class="card" id="etapaCard" hidden>
+    <div class="step">🧩 Serviço em etapas <b>várias podas / vários dias</b></div>
+    <div id="etpInfo"></div>
+    <div id="etpNovo">
+      <label class="ck"><input type="checkbox" id="etpOn"><span><b>Serviço grande – várias etapas</b> (o mesmo processo executado em vários dias e por várias podas, com um relatório só no final)</span></label>
+      <div id="etpCfg" hidden style="display:grid;gap:8px;margin-top:6px">
+        <label class="f" style="margin:0">Total de árvores previsto no processo (opcional)<input id="etpTot" inputmode="numeric" placeholder="Ex.: 120"></label>
+        <p class="note" style="margin:0">A supervisão e a data escolhidas acima fazem a <b>etapa 1</b>. Se já souber, acrescente as outras podas e os dias delas (cada uma recebe a O.S na sua data). Dá para acrescentar mais etapas depois: é só programar o mesmo processo de novo.</p>
+        <div id="etpLinhas" style="display:grid;gap:6px"></div>
+        <button type="button" class="btn sec" id="etpAdd" style="min-height:44px">＋ Acrescentar outra poda</button>
+      </div>
+    </div>
+  </section>
   <section class="card" id="secImp" hidden>
     <div class="step">Impacto na <b>programação do dia</b></div>
     <p class="note" id="impInfo" style="margin:4px 0 8px"></p>
@@ -1571,19 +1584,7 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
     <label class="f">Dias para concluir<div class="step-in mdstep"><button type="button" data-md="-1" aria-label="Menos um dia">−</button><input id="mdDias" inputmode="numeric" value="1" aria-label="Dias para concluir"><button type="button" data-md="1" aria-label="Mais um dia">+</button></div></label>
     <div id="mdPrev" class="mdprev"></div>
   </section>
-  <section class="card" id="etapaCard" hidden>
-    <div class="step">🧩 Serviço em etapas <b>várias podas / vários dias</b></div>
-    <div id="etpInfo"></div>
-    <div id="etpNovo">
-      <label class="ck"><input type="checkbox" id="etpOn"><span><b>Serviço grande – várias etapas</b> (o mesmo processo executado em vários dias e por várias podas, com um relatório só no final)</span></label>
-      <div id="etpCfg" hidden style="display:grid;gap:8px;margin-top:6px">
-        <label class="f" style="margin:0">Total de árvores previsto no processo (opcional)<input id="etpTot" inputmode="numeric" placeholder="Ex.: 120"></label>
-        <p class="note" style="margin:0">A supervisão e a data escolhidas acima fazem a <b>etapa 1</b>. Se já souber, acrescente as outras podas e os dias delas (cada uma recebe a O.S na sua data). Dá para acrescentar mais etapas depois: é só programar o mesmo processo de novo.</p>
-        <div id="etpLinhas" style="display:grid;gap:6px"></div>
-        <button type="button" class="btn sec" id="etpAdd" style="min-height:44px">＋ Acrescentar outra poda</button>
-      </div>
-    </div>
-  </section>
+
   <section class="card" id="qtdCard">
     <div class="step" id="qtdTitle">Quantidades previstas <b>itens do contrato</b></div>
     <p class="note qregra" id="qRegraNota" hidden></p>
@@ -3168,9 +3169,13 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.09b";
+const APP_VERSAO="2026.12.09f";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.09f", d:"08/12/2026", itens:["Lançar serviço em etapas: volta o card próprio, com as quantidades previstas iguais às da programação normal (itens do contrato com − e +, preço por árvore e receita prevista)"]},
+  {v:"2026.12.09e", d:"08/12/2026", itens:["Serviço em etapas: o “＋ Lançar serviço em etapas” abre a programação normal (mesma tela de lançamento), já com PROCESSO e “várias etapas” marcados; o gerente lança uma vez; todo dia o coordenador toca em “📋 Escalar as podas do dia” no quadro 🧩 do Início, marca as podas e o dia, e cada uma recebe a O.S como uma etapa. A baixa da etapa não remarca (o coordenador escala de novo). O fiscal pode registrar as fotos do dia em campo quando der (opcional); o supervisor completa pela galeria na baixa"]},
+  {v:"2026.12.09d", d:"08/12/2026", itens:["Serviço em etapas: card próprio para lançar – no Início, quadro 🧩 Serviços em etapas, botão “＋ Lançar serviço em etapas” (gerente e administrador): processo, local, quantidade prevista e a lista de podas e dias (pode repetir o dia para duas podas)"]},
+  {v:"2026.12.09c", d:"08/12/2026", itens:["Programar: o quadro 🧩 Serviço em etapas fica logo abaixo do tipo de local / nº do processo (aparece para o gerente e o administrador ao escolher PROCESSO)"]},
   {v:"2026.12.09b", d:"08/12/2026", itens:["Serviço em etapas: o quadro 🧩 do Início avisa em vermelho as equipes do dia que ainda não lançaram a foto (“Hoje falta a foto da PODA …”) e as etapas de dias anteriores ainda sem foto/baixa"]},
   {v:"2026.12.09a", d:"08/12/2026", itens:["Serviço em etapas: cada equipe pode lançar até 2 fotos por dia de trabalho no local (1 obrigatória e 1 opcional), da galeria, na baixa da etapa; todas aparecem no relatório final"]},
   {v:"2026.12.08z", d:"08/12/2026", itens:["Serviço em etapas: uma foto por dia de cada equipe, lançada pelo supervisor da galeria na baixa da etapa. No relatório final: ANTES = foto do 1º dia, DURANTE = do meio, DEPOIS = do último dia, e o quadro “Foto do dia de cada equipe” com todas"]},
@@ -3442,7 +3447,7 @@ const relLiberado=r=>relTem(r)&&!r.arquivado&&(r.status==="SIM"||morParc(r)||(r.
 // processo / O.S que o fiscal achou já executado: o relatório sai com 1 foto e o texto de quem executou (para a baixa no processo)
 let relJa=false;
 const relJaB=b=>{ if(!(!!b&&relTem(b)&&form?.mode==="baixa"&&form.st==="NÃO")) return false; if(!!b.jaExecutado||(typeof MOT_JA!=="undefined"&&MOT_JA.includes($("#motivo")?.value))) return true; return (typeof MOT_MOR!=="undefined"&&$("#motivo")?.value===MOT_MOR&&!(typeof outraEq==="function"&&outraEq()))?"mor":false; };
-const relSlots=()=>relJa==="mor"?[]:relJa?JA_SLOTS:REL_SLOTS; // executado na totalidade e assinado pelo supervisor
+const relSlots=()=>relJa==="mor"?[]:relJa?JA_SLOTS:[...REL_SLOTS,...ETP_SLOTS.filter(x=>x.k!=="durante")]; // executado na totalidade e assinado pelo supervisor
 const ehFiscal=()=>sessao?.perfil==="fiscal";
 // fotos (antes, durante, depois) só são exigidas na O.S (Intranet) e no processo SEI; processo GED segue o mesmo fluxo, sem fotos
 const fotosPede=r=>!!r&&relTem(r)&&(r.tipo==="O.S"||(r.tipo==="PROCESSO"&&["SEI","INTRANET"].includes(r.procSist||"SEI"))); // SEI e Intranet: 3 fotos obrigatórias
@@ -3804,7 +3809,7 @@ function etpStNota(){ let n=$("#etpStNote"); const b=form.base; if(!(form.mode==
   if(!n){ n=document.createElement("div"); n.id="etpStNote"; n.style.cssText="margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#eef2ff;border:1px solid #b9c3f0;font-size:14px;line-height:1.4"; $("#stChips").after(n); }
   const G=etapaGrupo(b.etapa.g), outras=G.filter(x=>x.id!==b.id&&x.status==="PROGRAMADO"), hojeJ=outras.filter(x=>x.data===b.data);
   const feitoAnt=etapaPctSoma(G.filter(x=>x.id!==b.id)), vAnt=$("#etpPct")?.value??(b.etapa.pct!=null?String(b.etapa.pct):"");
-  n.hidden=false; n.innerHTML=`🧩 <b>Serviço em etapas – etapa ${b.etapa.n}.</b> Marque <b>Parcial</b> quando a sua poda terminou a parte dela e o serviço continua; <b>Executado</b> só quando o serviço <b>todo</b> terminou.${outras.length?`<br><b style="color:#9a5b00">${hojeJ.length?`${hojeJ.length===1?"Outra poda está":"Outras podas estão"} trabalhando neste serviço hoje (${esc(hojeJ.map(x=>x.supervisao).join(", "))}).`:`Ainda há ${outras.length} etapa(s) programada(s) (${esc(outras.map(x=>x.supervisao+" "+fmtD(x.data)).join(", "))}).`} O serviço só fecha quando todas terminarem.</b>`:""}${form.st==="SIM"&&outras.length?`<br><b style="color:#b42318">⚠ Ainda tem poda trabalhando: use Parcial, a não ser que o serviço todo já tenha terminado.</b>`:""}
+  n.hidden=false; n.innerHTML=`🧩 <b>Serviço em etapas – etapa ${b.etapa.n}.</b> Marque <b>Parcial</b> quando a sua poda terminou a parte dela e o serviço continua; <b>Executado</b> só quando o serviço <b>todo</b> terminou. Não precisa remarcar: o coordenador escala as podas de cada dia.${outras.length?`<br><b style="color:#9a5b00">${hojeJ.length?`${hojeJ.length===1?"Outra poda está":"Outras podas estão"} trabalhando neste serviço hoje (${esc(hojeJ.map(x=>x.supervisao).join(", "))}).`:`Ainda há ${outras.length} etapa(s) programada(s) (${esc(outras.map(x=>x.supervisao+" "+fmtD(x.data)).join(", "))}).`} O serviço só fecha quando todas terminarem.</b>`:""}${form.st==="SIM"&&outras.length?`<br><b style="color:#b42318">⚠ Ainda tem poda trabalhando: use Parcial, a não ser que o serviço todo já tenha terminado.</b>`:""}
     ${form.st==="SIM"||form.st==="PARCIAL"?`<label class="f" style="margin:8px 0 0">Quanto do serviço TODO esta etapa executou? (%)<input id="etpPct" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(vAnt)}" placeholder="Ex.: 30"></label><small>Já executado nas outras etapas: <b>${Math.round(feitoAnt)}%</b>${feitoAnt?` · com esta etapa fica <b id="etpPctTot">${Math.min(100,Math.round(feitoAnt+(+vAnt||0)))}%</b>`:""}${form.st==="SIM"?" · como Executado (serviço todo), fica 100%":""}</small>`:""}`;
   const ip=n.querySelector("#etpPct"); if(ip) ip.oninput=()=>{ const t=n.querySelector("#etpPctTot"); if(t) t.textContent=Math.min(100,Math.round(feitoAnt+(+ip.value||0)))+"%"; }; }
 const OC={GALHO:"Galho caído",ARVORE:"Árvore caída"};
@@ -4155,8 +4160,11 @@ const mdTxt=q=>ITENS.filter(i=>+q[i.c]).map(i=>`<b>${q[i.c]}</b> ${i.g==="P"?"po
 // fracionar também quando o gerente edita uma programação ainda sem baixa (e que ainda não foi dividida)
 const mdPode=()=>form.mode==="prog"&&(!form.base||((!form.base.status||form.base.status==="PROGRAMADO")&&!form.base.multiDia));
 // 08/12/2026: SERVIÇO EM ETAPAS – processo grande executado em vários dias e por várias podas; cada poda assina a sua etapa e o relatório final junta todas
+const etapaCab=g=>(typeof assins!=="undefined"&&assins&&assins["etpg_"+g])||null;
+const etapaCabs=()=>{ try{ return Object.entries(assins||{}).filter(([k,v])=>k.startsWith("etpg_")&&v&&!v.del).map(([k,v])=>v); }catch(e){ return []; } };
 function etapaGrupo(g){ return g?todosGlobal().filter(r=>r.etapa&&r.etapa.g===g&&!r.arquivado).sort((a,b)=>(a.etapa.n-b.etapa.n)||String(a.data||"").localeCompare(String(b.data||""))):[]; }
-function etapaAberta(proc,exceto){ const k=procKey(proc||""); if(String(k).length<5) return null; const L=todosGlobal().filter(r=>r.etapa&&!r.arquivado&&r.id!==exceto&&procKey(r.processo||"")===k); if(!L.length) return null;
+function etapaAberta(proc,exceto){ const k=procKey(proc||""); if(String(k).length<5) return null; const L=todosGlobal().filter(r=>r.etapa&&!r.arquivado&&r.id!==exceto&&procKey(r.processo||"")===k);
+  if(!L.length){ const c=etapaCabs().filter(c=>!c.encerrado&&procKey(c.processo||"")===k).sort((a,b)=>String(b.em||"").localeCompare(String(a.em||"")))[0]; return c?{g:c.g,G:[],prox:1,total:c.total||null,cab:c}:null; }
   const g=L.sort((a,b)=>String(b.criadoEm||b.data||"").localeCompare(String(a.criadoEm||a.data||"")))[0].etapa.g, G=etapaGrupo(g); if(etapaConcluida(G)) return null; return {g,G,prox:Math.max(0,...G.map(x=>+x.etapa.n||0))+1,total:G.find(x=>x.etapa.total)?.etapa.total||null}; }
 const etapaConcluida=G=>G.some(x=>x.status==="SIM")&&!G.some(x=>x.status==="PROGRAMADO");
 const etapaFeitas=G=>G.filter(x=>x.status==="SIM"||x.status==="PARCIAL");
@@ -4170,19 +4178,23 @@ const etapaSups=G=>[...new Set(G.map(x=>x.supervisao).filter(Boolean))];
 const etapaPode=G=>!!sessao&&(isGerente()||sessao.perfil==="coordenador"||(!!sessao.sup&&etapaSups(G).includes(sessao.sup)));
 const etpVe=r=>!!(r&&r.etapa)&&etapaPode(etapaGrupo(r.etapa.g));
 function etapaGrupos(){ const m=new Map(); todosGlobal().forEach(r=>{ if(r&&r.etapa&&!r.arquivado&&!m.has(r.etapa.g)) m.set(r.etapa.g,etapaGrupo(r.etapa.g)); });
-  return [...m.values()].filter(G=>G.length&&etapaPode(G)); }
+  const L=[...m.values()].filter(G=>G.length&&etapaPode(G)); L.forEach(G=>{ G.cab=etapaCab(G[0].etapa.g); });
+  if(isGerente()||sessao?.perfil==="coordenador") etapaCabs().forEach(c=>{ if(!c.encerrado&&!m.has(c.g)){ const G=[]; G.cab=c; L.push(G); } });
+  return L; }
 function etpBox(){ const h=$("#inicioBox"); if(!h||!sessao) return; const old=$("#etpBox"); if(old) old.remove();
-  const lim=new Date(Date.now()-20*864e5).toISOString().slice(0,10), L=etapaGrupos().filter(G=>!etapaConcluida(G)||G.some(x=>String(x.dataExec||x.data||"")>=lim)); if(!L.length) return;
-  const d=document.createElement("details"); d.id="etpBox"; const semFoto=G=>G.filter(x=>x.status==="PROGRAMADO"&&String(x.data||"")<=hoje()&&!relMid(x).durante); d.open=L.some(G=>!etapaConcluida(G)||semFoto(G).length); d.style.cssText="margin:0 0 12px;border-radius:14px;border:2px solid #3e4095;background:#f1f2ff;color:#1d2340;padding:10px 12px";
-  d.innerHTML=`<summary style="cursor:pointer;font-weight:800;font-size:16px">🧩 Serviços em etapas (${L.length})</summary>${L.map(G=>{ const r0=G[0], F=etapaFeitas(G), conc=etapaConcluida(G), falta=F.filter(x=>!x.relat?.ass?.em), tot=r0.etapa.total, arv=etapaArv(G), pct=etapaPct(G), ult=F[F.length-1]||r0;
+  const lim=new Date(Date.now()-20*864e5).toISOString().slice(0,10), L=etapaGrupos().filter(G=>!G.length||!etapaConcluida(G)||G.some(x=>String(x.dataExec||x.data||"")>=lim)); if(!L.length&&!isGerente()) return;
+  const d=document.createElement("details"); d.id="etpBox"; const semFoto=G=>G.filter(x=>x.status==="PROGRAMADO"&&String(x.data||"")<=hoje()&&!relMid(x).durante); d.open=L.some(G=>!G.length||!etapaConcluida(G)||semFoto(G).length); d.style.cssText="margin:0 0 12px;border-radius:14px;border:2px solid #3e4095;background:#f1f2ff;color:#1d2340;padding:10px 12px";
+  d.innerHTML=`<summary style="cursor:pointer;font-weight:800;font-size:16px">🧩 Serviços em etapas (${L.length})</summary>${isGerente()?`<button type="button" class="btn pri" data-etpnovo style="min-height:48px;width:100%;margin-top:8px">＋ Lançar serviço em etapas (processo grande, várias podas)</button>`:""}${L.length?"":`<p class="note" style="margin:8px 0 0">Nenhum serviço em etapas em andamento.</p>`}${L.map(G=>{ const r0=G[0]||{...G.cab,etapa:{g:G.cab.g,total:G.cab.total}}, F=etapaFeitas(G), conc=G.length?etapaConcluida(G):false, falta=F.filter(x=>!x.relat?.ass?.em), tot=r0.etapa.total, arv=etapaArv(G), pct=etapaPct(G), ult=F[F.length-1]||r0;
     return `<div style="border-top:1px dashed #a9aee6;margin-top:8px;padding-top:8px;display:grid;gap:5px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc((r0.procSist?r0.procSist+" ":"")+(r0.processo||""))} · ${esc(r0.logradouro||"")} – ${esc(r0.bairro||"")}</b><span style="font-weight:800;color:${conc?"#1f6b3a":"#2b3f9a"}">${conc?"✔ CONCLUÍDO":"▶ EM ANDAMENTO"}</span></div>
       ${pct!=null?`<div style="height:8px;border-radius:99px;background:#dfe2fb;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:#3e4095"></i></div>`:""}
       <small>${pct!=null?`<b>${pct}% executado</b> · `:""}${arv}${tot?" de "+tot:""} árvores · ${G.length} etapa${G.length>1?"s":""} · podas: <b>${esc(etapaSups(G).join(", "))}</b>${falta.length?` · <b style="color:#b42318">falta assinar: ${esc(falta.map(x=>x.supervisao).join(", "))}</b>`:""}</small>
       <small>${G.map(x=>`${x.etapa.n}) ${esc(fmtD(x.dataExec||x.data))} ${esc(x.supervisao||"")} – ${x.status==="PROGRAMADO"?"programada":x.status==="PARCIAL"?"feita":x.status==="SIM"?"concluída":esc(x.status||"")}${x.etapa.pct!=null&&x.status!=="PROGRAMADO"?" ("+x.etapa.pct+"%)":""}${x.status!=="PROGRAMADO"?(x.relat?.ass?.em?" ✍":" ⏳"):""}`).join(" · ")}</small>
       ${(()=>{ const sf=semFoto(G); if(!sf.length) return ""; const hj=sf.filter(x=>x.data===hoje()), ant=sf.filter(x=>x.data<hoje());
         return `<div style="padding:8px 10px;border-radius:10px;background:#fdecea;border:1px solid #f1b7b1;color:#9b1f18;font-size:13.5px;line-height:1.4">📷 ${hj.length?`<b>Hoje falta a foto ${hj.length>1?"das equipes":"da"} ${esc(hj.map(x=>x.supervisao).join(", "))}</b>`:""}${hj.length&&ant.length?"<br>":""}${ant.length?`<b>Sem foto/baixa:</b> ${esc(ant.map(x=>x.supervisao+" ("+fmtD(x.data)+")").join(", "))}`:""}<br><small style="color:#7a2a24">A foto do dia é lançada pelo supervisor, da galeria, na baixa da etapa.</small></div>`; })()}
+      ${!conc&&(isGerente()||sessao.perfil==="coordenador")?`<button type="button" class="btn pri" data-etpesc="${esc(r0.etapa.g)}" style="min-height:48px">📋 Escalar as podas ${G.length?"do dia":"– 1º dia"}</button>`:""}
+      ${!G.length?`<small style="color:#5a5f8a">Lançado por ${esc(G.cab.por||"")} · aguardando o coordenador escalar as podas.</small>`:""}
       ${conc&&falta.length?`<div style="display:flex;gap:6px;flex-wrap:wrap">${[...new Set(falta.map(x=>x.supervisao))].filter(sp=>sessao.sup===sp||isGerente()).map(sp=>`<button type="button" class="btn pri" data-etpass="${esc(r0.etapa.g)}" data-etpsup="${esc(sp)}" style="min-height:44px">✍ Assinar o relatório final${sessao.sup===sp?"":" – "+esc(sp)}</button>`).join("")}</div>`:!conc?`<small style="color:#5a5f8a">✍ As assinaturas dos supervisores são liberadas quando o serviço todo terminar.</small>`:""}
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sec" data-relver="${esc(ult.id)}" style="min-height:40px">👁 Ver relatório</button><button type="button" class="btn sec" data-etppdf="${esc(ult.id)}" style="min-height:40px">📄 Baixar PDF</button></div></div>`; }).join("")}`;
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${G.length?`<button type="button" class="btn sec" data-relver="${esc(ult.id)}" style="min-height:40px">👁 Ver relatório</button><button type="button" class="btn sec" data-etppdf="${esc(ult.id)}" style="min-height:40px">📄 Baixar PDF</button>`:""}</div></div>`; }).join("")}`;
   h.prepend(d); }
 // assinatura do relatório final do serviço em etapas: cada supervisor assina uma vez (vale para todas as etapas da poda dele)
 function etpAssinar(g,sup){ const G=etapaGrupo(g); if(!etapaConcluida(G)) return toast("O serviço ainda não terminou: as assinaturas vêm no fim.");
@@ -4198,6 +4210,87 @@ function etpAssinar(g,sup){ const G=etapaGrupo(g); if(!etapaConcluida(G)) return
     try{ const qa=await assinante("eA",sup); if(qa.erro){ er.textContent="Assinatura: "+qa.erro; er.hidden=false; ok.disabled=false; ok.textContent="✍ Assinar o relatório final"; return; }
       const em=new Date().toISOString(); for(const x of meus){ const ass={...qa,em}; ass.cod=await codVerif({id:x.id,processo:x.processo||"",uid:qa.uid,em,st:x.status,q:x.qtd||{}}); const up={...x,relat:{...(x.relat||{}),ass},_acao:"Assinou o relatório final do serviço em etapas (etapa "+x.etapa.n+")"}; delete up.id; delete up._fila; await saveDoc(x.id,up); }
       box.remove(); toast("Relatório final assinado pela "+sup+"."); try{ renderAll(); }catch(x){} }catch(x){ er.textContent="Não foi possível assinar agora. Tente de novo."; er.hidden=false; ok.disabled=false; ok.textContent="✍ Assinar o relatório final"; } }; }
+// 08/12/2026: card próprio para lançar o serviço em etapas (gerente / administrador)
+function etpNovoSheet(){ if(!isGerente()) return toast("Só gerente e administrador lançam serviço em etapas.");
+  const box=document.createElement("div"); box.className="sheet"; box.style.zIndex=70; let lin=[{sup:"",data:hoje()}];
+  const supOps=v=>`<option value="">Escolha a poda…</option>`+SUPS_ALL.map(x=>`<option ${x.id===v?"selected":""}>${esc(x.id)}</option>`).join("");
+  const tipos=[["PROCESSO",""],...LOC_PROC.map(l=>["PROCESSO",l])];
+  box.innerHTML=`<div class="panel" role="dialog" aria-label="Lançar serviço em etapas" style="max-width:760px;width:min(760px,100%);display:grid;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:21px">🧩 Lançar serviço em etapas</b><button type="button" class="btn sec" data-ex style="min-height:40px">Fechar</button></div>
+    <p class="note" style="margin:0">Processo grande, executado em vários dias e por várias podas. Cada poda recebe a sua O.S no dia escolhido; o supervisor lança 1 ou 2 fotos do dia (galeria) e o % na baixa; as assinaturas vêm no fim e o relatório final junta tudo.</p>
+    <div class="ckgrp" style="margin:0">1 · Processo</div>
+    <div class="row2"><label class="f">Tipo de local<select id="enTipo">${tipos.map(([t,l],i)=>`<option value="${i}">${l?"PROCESSO/"+l:"PROCESSO"}</option>`).join("")}</select></label><label class="f">Sistema<select id="enSis"><option value="">Selecione…</option><option>SEI</option><option>INTRANET</option><option>GED</option></select></label></div>
+    <div class="row2"><label class="f">Nº do processo (obrigatório)<input id="enProc" placeholder="Ex.: 26.30.000010607-1"></label><label class="f">Solicitante (sai no relatório)<input id="enSol"></label></div>
+    <div class="row2"><label class="f">Setor / bairro<input id="enBai" list="enBaiL"><datalist id="enBaiL">${BAIRROS.map(b=>`<option value="${esc(b)}">`).join("")}</datalist></label><label class="f">Endereço / local<input id="enLog" placeholder="Ex.: PRAÇA X – R. 10 C/ AV. 136"></label></div>
+    <div class="row2"><label class="f">Serviço<select id="enServ">${SERVICOS.filter(x=>x!=="OUTRO").map(x=>`<option>${esc(x)}</option>`).join("")}</select></label><label class="f">Total de árvores previsto (opcional)<input id="enTot" inputmode="numeric" placeholder="Ex.: 120"></label></div>
+    <div class="ckgrp" style="margin:0">2 · Quantidade prevista (o total do serviço)</div>
+    <div id="enQtd"></div><div class="total"><span>Receita prevista</span><b id="enTotR">R$ 0,00</b></div>
+    <div class="ckgrp" style="margin:0">3 · Podas e dias (opcional) – pode deixar em branco: todo dia o coordenador escala as podas no quadro 🧩</div>
+    <div id="enLin" style="display:grid;gap:6px"></div>
+    <button type="button" class="btn sec" data-enadd style="min-height:44px">＋ Acrescentar poda / dia</button>
+    <label class="f">Observação (opcional)<input id="enObs"></label>
+    <div class="err" id="enErr" hidden></div>
+    <button type="button" class="btn pri" data-enok style="min-height:52px">🧩 Lançar o serviço em etapas</button></div>`;
+  document.body.appendChild(box); try{ qtyBlock(box.querySelector("#enQtd"),"en_",box.querySelector("#enTotR")); }catch(x){ console.error(x); }
+  lin=[]; const desenha=()=>{ box.querySelector("#enLin").innerHTML=lin.map((l,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px;align-items:end"><label class="f" style="margin:0">Etapa ${i+1} – poda<select data-ens="${i}">${supOps(l.sup)}</select></label><label class="f" style="margin:0">Dia<input type="date" data-end="${i}" value="${esc(l.data||"")}"></label>${lin.length>0?`<button type="button" class="btn sec" data-enx="${i}" style="min-height:44px;padding:0 12px" aria-label="Tirar">✕</button>`:"<span></span>"}</div>`).join(""); };
+  desenha();
+  box.addEventListener("change",e=>{ const a=e.target.closest("[data-ens]"), b=e.target.closest("[data-end]"); if(a) lin[+a.dataset.ens].sup=a.value; if(b) lin[+b.dataset.end].data=b.value; });
+  box.onclick=async e=>{ if(e.target===box||e.target.closest("[data-ex]")) return box.remove();
+    if(e.target.closest("[data-enadd]")){ const u=lin[lin.length-1]||{}; lin.push({sup:"",data:u.data||hoje()}); desenha(); return; }
+    const x=e.target.closest("[data-enx]"); if(x){ lin.splice(+x.dataset.enx,1); desenha(); return; }
+    const ok=e.target.closest("[data-enok]"); if(!ok) return; const er=box.querySelector("#enErr"), g=id=>box.querySelector(id).value.trim(), E=[];
+    const [tp,loc]=tipos[+box.querySelector("#enTipo").value], sis=g("#enSis"), proc=g("#enProc"), bai=g("#enBai").toUpperCase(), lg=abrevEnd(g("#enLog")), q={};
+    Object.assign(q,readQ("en_"));
+    if(!sis) E.push("escolha o sistema (SEI, INTRANET ou GED)"); if(String(procKey(proc)).length<5) E.push("informe o nº do processo"); if(!bai) E.push("informe o setor / bairro"); if(!lg) E.push("informe o endereço / local");
+    if(!Object.keys(q).length) E.push("lance ao menos uma quantidade prevista"); const ls=lin.filter(l=>l.sup||l.data);
+    if(ls.some(l=>!l.sup||!l.data)) E.push("escolha a poda e o dia de cada etapa"); if(ls.some(l=>l.data&&errDataProg(l.data))) E.push("confira o dia das etapas");
+    if(etapaAberta(proc)) E.push("este processo já é um serviço em etapas em andamento – para acrescentar etapa, programe o mesmo processo de novo em Programar");
+    if(E.length){ er.textContent="Falta: "+E.join(" · "); er.hidden=false; return; }
+    ok.disabled=true; ok.textContent="Lançando…"; const now=new Date().toISOString(), gid="et"+Date.now().toString(36), tot=parseInt(g("#enTot"))||null, ini=ls.map(l=>l.data).sort()[0]||"", tipo=sis==="INTRANET"?"O.S":"PROCESSO";
+    let falhou=0;
+    try{ const cab={g:gid,processo:proc,procSist:sis,tipo,localProc:loc,bairro:bai,logradouro:lg,servico:g("#enServ"),solicitante:g("#enSol").toUpperCase(),qtdPrevista:q,...(tot?{total:tot}:{}),obs:g("#enObs"),por:sessao?.nome||"",uid:sessao?.id||"",em:now,encerrado:false};
+      await db.collection(ASS_COL).doc("etpg_"+gid).set(cab); assins["etpg_"+gid]=cab; }catch(x){ falhou++; }
+    for(let k=0;k<ls.length;k++){ const l=ls[k], sp=supOf(l.sup)||{}; const body={supervisao:l.sup,encarregado:sp.enc||"",grupo:sp.grupo||"",turno:sp.turno||"",equipe:"",viatura:"",data:l.data,dia:diaDe(l.data),semana:semanaDe(l.data),
+        bairro:bai,logradouro:lg,tipo,localProc:loc,servico:g("#enServ"),processo:proc,procSist:sis,solicitante:g("#enSol").toUpperCase(),parecer:"",ped:"",dataVistoria:"",
+        status:"PROGRAMADO",qtdPrevista:q,receitaPrevista:k===0?receitaDe(q):0,qtd:{},receita:0,obs:[`Etapa ${k+1} do serviço em etapas`,g("#enObs")].filter(Boolean).join(" · "),origem:"app",historico:[],remarcadaDe:null,
+        autor:myId||null,criadoEm:now,atualizadoEm:now,atualizadoPor:myId||null,etapa:{g:gid,n:k+1,ini,...(tot?{total:tot}:{}),por:sessao?.nome||"",em:now},_acao:`Lançou o serviço em etapas – etapa ${k+1} (${l.sup}, ${fmtD(l.data)})`};
+      const r=await saveDoc(newId(),body); if(r!=="ok"&&r!=="fila") falhou++; }
+    box.remove(); toast(falhou?`Lançado com ${falhou} erro(s) – confira no quadro 🧩.`:ls.length?`🧩 Serviço em etapas lançado: ${ls.length} etapa${ls.length>1?"s":""}.`:`🧩 Serviço lançado. Agora o coordenador escala as podas de cada dia no quadro 🧩 do Início.`,7000); try{ renderAll(); }catch(x){} }; }
+// o "＋ Lançar serviço em etapas" abre o Programar normal, já com PROCESSO e "Serviço grande – várias etapas" marcados
+function etpReaplica(){ if(!window.__etpNova||form.mode!=="prog"||form.base) return; if(!temProc(form.tipo)){ form.tipo="PROCESSO"; form.local=""; } try{ procUI(); }catch(x){} setPressed($("#tipoChips"),tipoChipKey()); const ck=$("#etpOn"); if(ck) ck.checked=true; if($("#etpCfg")) $("#etpCfg").hidden=false; try{ mdUI(); servUI(); }catch(x){} etpBanner(); }
+function abrirEtapaNova(){ if(!isGerente()) return toast("Só gerente e administrador lançam serviço em etapas.");
+  window.__etpNova=true; limpar("prog"); form.tipo="PROCESSO"; form.local=""; try{ procUI(); }catch(x){} setPressed($("#tipoChips"),"PROCESSO"); const ck=$("#etpOn"); if(ck) ck.checked=true;
+  show("form"); try{ modeUI(); mdUI(); servUI(); }catch(x){} if($("#etpCfg")) $("#etpCfg").hidden=false; etpBanner(); scrollTo(0,0);
+ }
+function etpBanner(){ let b=$("#etpBanner"); const on=form.mode==="prog"&&!!$("#etpOn")?.checked&&!form.base; if(!on){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement("div"); b.id="etpBanner"; b.style.cssText="margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#eef2ff;border:2px solid #3e4095;color:#1d2340;font-weight:700"; $("#supBar").before(b); }
+  b.innerHTML="🧩 Lançando um <b>SERVIÇO EM ETAPAS</b> – igual à programação normal. A supervisão escolhida faz o 1º dia; depois o coordenador escala as podas de cada dia no quadro 🧩 do Início."; }
+document.addEventListener("change",e=>{ if(e.target.id==="etpOn"){ if(!e.target.checked) window.__etpNova=false; try{ etpBanner(); }catch(x){} } });
+document.addEventListener("click",e=>{ if(e.target.closest("[data-etpnovo]")){ e.preventDefault(); etpNovoSheet(); } });
+// todo dia o coordenador informa quais podas vão estar no serviço → cria a etapa de cada poda (a O.S chega para cada uma)
+function etpEscalar(g){ const G=etapaGrupo(g), c=etapaCab(g)||{}, b0=G[0]||c; if(!b0||!b0.processo) return toast("Serviço não encontrado.");
+  if(G.length&&etapaConcluida(G)) return toast("Este serviço já foi concluído.");
+  const box=document.createElement("div"); box.className="sheet"; box.style.zIndex=70; const grupos=[...new Set(SUPS_ALL.map(x=>x.grupo))];
+  box.innerHTML=`<div class="panel" role="dialog" aria-label="Escalar podas" style="max-width:640px;width:min(640px,100%);display:grid;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:20px">📋 Escalar as podas no serviço</b><button type="button" class="btn sec" data-ex style="min-height:40px">Fechar</button></div>
+    <p class="note" style="margin:0"><b>${esc((b0.procSist?b0.procSist+" ":"")+(b0.processo||""))}</b> · ${esc(b0.logradouro||"")} – ${esc(b0.bairro||"")}<br>Marque as podas que vão estar no serviço no dia. Cada uma recebe a O.S e vira uma etapa.</p>
+    <label class="f" style="margin:0">Dia<input type="date" id="esDia" value="${hoje()}"></label>
+    <div style="display:grid;gap:8px">${grupos.map(gr=>`<div><div class="ckgrp" style="margin:0 0 4px">${esc(gr||"")}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px">${SUPS_ALL.filter(x=>x.grupo===gr).map(x=>`<label class="ck" style="margin:0"><input type="checkbox" data-essup="${esc(x.id)}"><span>${esc(x.id)}</span></label>`).join("")}</div></div>`).join("")}</div>
+    <div class="err" id="esErr" hidden></div><button type="button" class="btn pri" data-esok style="min-height:52px">📋 Escalar e enviar as O.S</button></div>`;
+  document.body.appendChild(box);
+  box.onclick=async e=>{ if(e.target===box||e.target.closest("[data-ex]")) return box.remove(); const ok=e.target.closest("[data-esok]"); if(!ok) return;
+    const er=box.querySelector("#esErr"), dia=box.querySelector("#esDia").value, sups=[...box.querySelectorAll("[data-essup]:checked")].map(i=>i.dataset.essup), G2=etapaGrupo(g);
+    const E=[]; if(!dia||errDataProg(dia)) E.push("confira o dia"); if(!sups.length) E.push("marque ao menos uma poda"); const ja=sups.filter(sp=>G2.some(x=>x.supervisao===sp&&x.data===dia)); if(ja.length) E.push("já escalada(s) nesse dia: "+ja.join(", "));
+    if(E.length){ er.textContent=E.join(" · "); er.hidden=false; return; } ok.disabled=true; ok.textContent="Escalando…";
+    const now=new Date().toISOString(), base=G2[0]||c, q=c.qtdPrevista||base.qtdPrevista||{}, ini=[...G2.map(x=>x.etapa.ini||x.data),dia].filter(Boolean).sort()[0]; let n=Math.max(0,...G2.map(x=>+x.etapa.n||0)), falhou=0;
+    for(const sp of sups){ n++; const so=supOf(sp)||{}; const tot=c.total||base.etapa?.total; const body={supervisao:sp,encarregado:so.enc||"",grupo:so.grupo||"",turno:so.turno||"",equipe:"",viatura:"",data:dia,dia:diaDe(dia),semana:semanaDe(dia),
+        bairro:base.bairro||"",logradouro:base.logradouro||"",tipo:base.tipo||"PROCESSO",localProc:base.localProc||"",servico:base.servico||"",processo:base.processo||"",procSist:base.procSist||"",solicitante:base.solicitante||"",parecer:base.parecer||"",ped:base.ped||"",dataVistoria:base.dataVistoria||"",
+        status:"PROGRAMADO",qtdPrevista:q,receitaPrevista:n===1?receitaDe(q):0,qtd:{},receita:0,obs:[`Etapa ${n} do serviço em etapas`,c.obs].filter(Boolean).join(" · "),origem:"app",historico:[],remarcadaDe:null,
+        autor:myId||null,criadoEm:now,atualizadoEm:now,atualizadoPor:myId||null,etapa:{g,n,ini,...(tot?{total:tot}:{}),por:sessao?.nome||"",em:now},_acao:`Escalou a ${sp} no serviço em etapas (etapa ${n}, ${fmtD(dia)})`};
+      const r=await saveDoc(newId(),body); if(r!=="ok"&&r!=="fila") falhou++; }
+    box.remove(); toast(falhou?`${falhou} poda(s) não foram escaladas – tente de novo.`:`📋 ${sups.length} poda${sups.length>1?"s":""} escalada${sups.length>1?"s":""} para ${fmtD(dia)}. A O.S já aparece para cada uma.`,7000); try{ renderAll(); }catch(x){} }; }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-etpesc]"); if(b){ e.preventDefault(); etpEscalar(b.dataset.etpesc); } });
+
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-etpass]"); if(a){ e.preventDefault(); etpAssinar(a.dataset.etpass,a.dataset.etpsup); } });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-etppdf]"); if(!b) return; e.preventDefault(); const r=relAcha(b.dataset.etppdf); if(r) relPdf(r,b); });
 let etpLinhas=[];
@@ -4208,7 +4301,7 @@ function etapaUI(){ const c=$("#etapaCard"); if(!c) return; const on=form.mode==
   $("#etpInfo").innerHTML=""; $("#etpNovo").hidden=false; c.hidden=!isGerente(); $("#etpCfg").hidden=!$("#etpOn").checked; etpDesenha(); }
 function etpDesenha(){ const h=$("#etpLinhas"); if(!h) return; const ops=SUPS_ALL.filter(x=>typeof noEscopo!=="function"||true).map(x=>x.id);
   h.innerHTML=etpLinhas.map((l,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px;align-items:end"><label class="f" style="margin:0">Etapa ${i+2} – poda<select data-etps="${i}"><option value="">Escolha…</option>${ops.map(o=>`<option ${o===l.sup?"selected":""}>${esc(o)}</option>`).join("")}</select></label><label class="f" style="margin:0">Dia<input type="date" data-etpd="${i}" value="${esc(l.data||"")}"></label><button type="button" class="btn sec" data-etpx="${i}" aria-label="Tirar" style="min-height:44px;padding:0 12px">✕</button></div>`).join(""); }
-document.addEventListener("change",e=>{ if(e.target.id==="etpOn"){ $("#etpCfg").hidden=!e.target.checked; try{ checaDup(); }catch(x){} } const a=e.target.closest("[data-etps]"), b=e.target.closest("[data-etpd]"); if(a) etpLinhas[+a.dataset.etps].sup=a.value; if(b) etpLinhas[+b.dataset.etpd].data=b.value; });
+document.addEventListener("change",e=>{ if(e.target.id==="etpOn"){ $("#etpCfg").hidden=!e.target.checked; try{ checaDup(); mdUI(); }catch(x){} } const a=e.target.closest("[data-etps]"), b=e.target.closest("[data-etpd]"); if(a) etpLinhas[+a.dataset.etps].sup=a.value; if(b) etpLinhas[+b.dataset.etpd].data=b.value; });
 document.addEventListener("click",e=>{ if(e.target.closest("#etpAdd")){ e.preventDefault(); etpLinhas.push({sup:"",data:$("#data").value||""}); etpDesenha(); return; } const x=e.target.closest("[data-etpx]"); if(x){ e.preventDefault(); etpLinhas.splice(+x.dataset.etpx,1); etpDesenha(); } });
 document.addEventListener("input",e=>{ if(e.target.id==="processo"){ clearTimeout(window.__etpT); window.__etpT=setTimeout(()=>{ try{ etapaUI(); }catch(x){} },400); } });
 const etapaAtiva=()=>form.mode==="prog"&&temProc(form.tipo)&&(!!(form.base&&form.base.etapa)||!!etapaAberta($("#processo").value,form.base?.id)||!!$("#etpOn")?.checked);
@@ -4275,7 +4368,7 @@ function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","av
 function lembrar(){ const t=ls.get("gpe_turma",{}); ls.set("gpe_turma",{...t,sup:form.sup||t.sup,equipe:$("#equipe").value,viatura:$("#viatura").value,fiscal:($("#fiscal").value||$("#fiscalN").value||t.fiscal||"")}) }
 function limpar(mode="prog", keep={}){
   try{ bxSupLimpa(); }catch(e){}
-  form.mode=mode; form.tipo=""; form.local=""; servCarregar(""); form.st=""; form.pctModo="qtd"; form.pcts={}; if($("#pctItens")) $("#pctItens").innerHTML=""; if($("#mdDias")) $("#mdDias").value=1; etpLinhas=[]; if($("#etpOn")) $("#etpOn").checked=false; if($("#etpTot")) $("#etpTot").value=""; if($("#pctVal")) $("#pctVal").value=""; form.base=null; form.geo=null; form.geoAuto=false; if($("#geoTxt")) $("#geoTxt").value="";
+  form.mode=mode; form.tipo=""; form.local=""; servCarregar(""); form.st=""; form.pctModo="qtd"; form.pcts={}; if($("#pctItens")) $("#pctItens").innerHTML=""; if($("#mdDias")) $("#mdDias").value=1; etpLinhas=[]; if($("#etpOn")) $("#etpOn").checked=false; if($("#etpTot")) $("#etpTot").value=""; if(window.__etpNova&&mode==="prog") setTimeout(()=>{ try{ etpReaplica(); }catch(x){} },0); else $("#etpBanner")?.remove(); if($("#pctVal")) $("#pctVal").value=""; form.base=null; form.geo=null; form.geoAuto=false; if($("#geoTxt")) $("#geoTxt").value="";
   ["bairro","logradouro","processo","solic","parecer","ped","procSist","areaId","proxData","motivo","motivoTxt","obs","s_bairro","s_logradouro","s_processo","s_tipo","s_data","dataExec"].forEach(id=>$("#"+id).value=""); bairroCarregar("bairro",""); bairroCarregar("s_bairro",""); try{servUI()}catch(e){}
   $("#semSub").checked=false; form.extraModo=false; try{ $("#extraChk").checked=false; ["extraOrigem","extraOutro","extraJust","extraJustSel"].forEach(id=>$("#"+id).value=""); $("#extraValid").dataset.k=""; $("#extraValid").innerHTML=""; }catch(e){}
   form.okSemItens=false; form.oc=""; ["ocHora","ocOrigem","ocProt","ocQtd"].forEach(id=>$("#"+id).value=""); ["ocVia","ocRede","ocDano"].forEach(id=>$("#"+id).checked=false); setPressed($("#ocChips"),""); $("#ocQLbl").textContent="Quantidade";
@@ -4642,7 +4735,7 @@ $("#form").addEventListener("submit", async ev=>{
     // serviço em etapas
     if(!manterBaixa&&temProc(common.tipo)&&!(base&&base.etapa)){ const ab=etapaAberta(common.processo,base?.id);
       if(ab){ const ini=[...ab.G.map(x=>x.etapa.ini||x.data),common.data].filter(Boolean).sort()[0]; body.etapa={g:ab.g,n:ab.prox,ini,...(ab.total?{total:ab.total}:{}),por:sessao?.nome||"",em:now}; }
-      else if($("#etpOn")?.checked&&isGerente()){ const g="et"+Date.now().toString(36), tot=parseInt($("#etpTot").value)||null; const ls0=etpLinhas.filter(l=>l.sup&&l.data), ini=[common.data,...ls0.map(l=>l.data)].filter(Boolean).sort()[0]; body.etapa={g,n:1,ini,...(tot?{total:tot}:{}),por:sessao?.nome||"",em:now};
+      else if($("#etpOn")?.checked&&isGerente()){ window.__etpNova=false; const g="et"+Date.now().toString(36), tot=parseInt($("#etpTot").value)||null; const ls0=etpLinhas.filter(l=>l.sup&&l.data), ini=[common.data,...ls0.map(l=>l.data)].filter(Boolean).sort()[0]; body.etapa={g,n:1,ini,...(tot?{total:tot}:{}),por:sessao?.nome||"",em:now};
         const ls=etpLinhas.filter(l=>l.sup||l.data); if(ls.some(l=>!l.sup||!l.data)) e.push("serviço em etapas: escolha a poda e o dia de cada etapa (ou tire a linha)");
         if(ls.some(l=>l.data&&errDataProg(l.data))) e.push("serviço em etapas: confira o dia das etapas");
         if(!e.length&&ls.length) extraMulti=ls.map((l,k)=>{ const sp=supOf(l.sup)||{}; return {id:newId(),body:{...body,supervisao:l.sup,encarregado:sp.enc||"",grupo:sp.grupo||"",turno:sp.turno||"",equipe:"",viatura:"",data:l.data,dia:diaDe(l.data),semana:semanaDe(l.data),receitaPrevista:0,
@@ -4721,6 +4814,7 @@ $("#form").addEventListener("submit", async ev=>{
       if(od&&errDataExec(od)) e.push("a data em que a outra equipe executou não pode ser futura");
       body.motivo=MOT_OUTRA; body.outraEquipe={sup:os, outro:os==="OUTRA"?oo:"", equipe:$("#oeEq").value, data:od}; }
     if(m==="baixa" && form.st==="PARCIAL"){ const pv=prevQ(base); remQ={}; ITENS.forEach(i=>{const d=Math.round(((+pv[i.c]||0)-(+q[i.c]||0))*100)/100; if(d>0) remQ[i.c]=d}); if(!Object.keys(remQ).length) remQ=null; }
+    if(m==="baixa"&&base&&base.etapa) remQ=null; // serviço em etapas: não remarca – o coordenador escala as podas de cada dia
     body.proxData=""; if(!body.outraEquipe) body.motivo=""; body.substituto=null; body.semSubstituto=false; body.semRemarcar=false;
     if(semRemarcar()){ body.motivo=$("#motivo").value; if(body.motivo===MOT_MOR&&base?.termoResp) body.motivo="Morador não autorizou (termo de responsabilidade assinado)"; body.semRemarcar=true; if(MOT_JA.includes(body.motivo)&&!body.jaExecutado) body.jaExecutado=body.motivo===MOT_JA[0]?"comurg":"outro"; if(!MOT_JA.includes(body.motivo)){ delete body.jaExecutado; } body.qtdRemarcada=form.st==="PARCIAL"?remQ:null; remQ=null; }
     if(m==="baixa" && form.st==="NÃO"){
@@ -13891,7 +13985,7 @@ function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=es
       else { const lim=new Date(new Date(o.em).getTime()+OS_REC_MIN*6e4), pas=Date.now()>lim; topo=BIG(`data-fisrec="${K}"`,modoSup?`▶ COMEÇAR ${nJ>1?"AS "+nJ+" O.S":"A O.S"}`:`📥 RECEBI ${nJ>1?"AS "+nJ+" O.S":"A O.S"}`,VERDE,modoSup?"sem fiscal: você faz o papel de fiscal":pas?`⏰ prazo vencido às ${hm(lim.toISOString())}`:`confirme até as ${hm(lim.toISOString())}`); } }
     else if(fisPode("equipe")&&!o.membros?.length) topo=BIG(`data-fiseq="${K}"`,"👷 FORMAR A EQUIPE",LAR,"nome e função de quem veio");
   }
-  const ends=g.rs.map(r=>{ const S=fotoSlots(r), SO=S.filter(x=>!x.opc), tem=x=>!!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]), nf=SO.filter(tem).length, sv=svDe(o,r), ini=svIniciado(o,r), x=sv.fim?.exec;
+  const ends=g.rs.map(r=>{ const S=fotoSlots(r), SO=r.etapa?[]:S.filter(x=>!x.opc), tem=x=>!!(r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]), nf=SO.filter(tem).length, sv=svDe(o,r), ini=svIniciado(o,r), x=sv.fim?.exec;
     const cab=`<div><div style="font-size:21px;font-weight:800;line-height:1.15;overflow-wrap:anywhere">${esc(r.logradouro||"")}</div><div style="font-size:14.5px;color:var(--muted)">${esc(r.bairro||"")}${qtdTxtPlano(prevQ(r))?" · "+esc(qtdTxtPlano(prevQ(r))):""}</div>${osReenvTxt(r)}</div>`;
     let fx="", bt="", lk=[], mais=[];
     if(eqtAguarda(r)) fx=FAIXA("#fef3c7","#92400e","⚡ AGUARDANDO A EQUATORIAL","serviço em stand by");
@@ -13909,7 +14003,8 @@ function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=es
       if(nx) bt=BIG(`data-fotfis="${esc(r.id)}"`,`📷 TIRAR FOTO ${S.indexOf(nx)+1} – ${esc(nx.curto)}`,LAR,esc(nx.dica||""));
       else bt=BIG(`data-svfim="${esc(r.id)}"`,"✅ FINALIZAR ESTE SERVIÇO",VERDE,"");
       lk.push(LINK(`data-svfim="${esc(r.id)}"`,nx?"✖ Não deu para terminar":"◐ Parcial / não executado"));
-      if(nf&&fp) mais.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver / refazer fotos"));
+      if(r.etapa&&fp) mais.push(LINK(`data-fotfis="${esc(r.id)}"`,S.some(tem)?"📷 Ver / refazer as fotos do dia":"📷 Registrar foto do dia (opcional)"));
+      else if(nf&&fp) mais.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver / refazer fotos"));
       if(!sv.cont) mais.push(LINK(`data-svcont="${esc(r.id)}"`,"⏭ Não vai terminar hoje"));
       mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); mais.push(LINK(`data-svfim="${esc(r.id)}" data-svja="1"`,"🔁 Já estava feito"));
       if(sv.start&&!nf&&!r.relat?.ass) mais.push(LINK(`data-svdesf="${esc(r.id)}"`,"↩ Cancelar START (dei por engano)")); }
