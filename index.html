@@ -3183,9 +3183,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.09n";
+const APP_VERSAO="2026.12.09o";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.09o", d:"09/12/2026", itens:["O.S do dia: ao cancelar o envio de um endereço (ex.: serviço vindo da vistoria), ele volta para a caixa da equipe como “ainda não enviado” também para gerente, coordenador e supervisor – para enviar de novo ao fiscal que quiser (antes sumia da tela de quem cancelou)"]},
   {v:"2026.12.09n", d:"09/12/2026", itens:["O.S do dia: ao enviar, abre sempre a tela “Quais serviços enviar e para qual fiscal?” – o supervisor marca os serviços e escolhe o fiscal (ou sem fiscal) na mesma tela; vale para a primeira O.S e para os serviços novos (os que já estão com outro fiscal continuam com ele)"]},
   {v:"2026.12.09m", d:"09/12/2026", itens:["R.M: embaixo do nome e do cargo de cada pessoa que assina (Autorizado por / Recebido por) sai a matrícula completa, do cadastro em Acessos; se a pessoa não tiver matrícula cadastrada, sai a linha em branco para preencher"]},
   {v:"2026.12.09l", d:"09/12/2026", itens:["O.S do dia (supervisor): tela redesenhada para o celular – uma caixa por equipe com a situação em destaque (A ENVIAR / ENVIADA / EM EXECUÇÃO / FINALIZADA), fiscal numa linha, equipe recolhida, cada endereço com barrinha de andamento e a etapa atual em uma frase, e botões grandes"]},
@@ -12864,7 +12865,7 @@ async function osAutoAnexar(pode){ const G=osDiaGrupos(); let n=0;
 const osNoturnaAberta=r=>{ if(supOf(r.supervisao)?.turno!=="NOTURNO"||!r.osDia||r.osDia.fim) return false; const x=new Date(hoje()+"T12:00"); x.setDate(x.getDate()-1); return r.data===iso(x); };
 function osDiaGrupos(){ if(!sessao) return []; const G=[]; try{ vistProgRolar(); }catch(e){}
   // todo serviço programado para o dia gera a O.S, inclusive o serviço extra (para o fiscal registrar a execução e as fotos)
-  todos().filter(r=>r.supervisao&&r.data===diaOS(r.supervisao)&&!turnoAcabou(r.supervisao,r.data)&&!eqtAguarda(r)&&!r.avulso&&!r.ocorrencia&&!r.arquivado&&r.osCanc?.data!==r.data&&r.supervisao&&noEscopo(r.supervisao)&&(!travado()||r.supervisao===sessao.sup)&&(!r.vistId||!!r.osDia||vistSupPode(r.supervisao))).forEach(r=>{
+  todos().filter(r=>r.supervisao&&r.data===diaOS(r.supervisao)&&!turnoAcabou(r.supervisao,r.data)&&!eqtAguarda(r)&&!r.avulso&&!r.ocorrencia&&!r.arquivado&&r.osCanc?.data!==r.data&&r.supervisao&&noEscopo(r.supervisao)&&(!travado()||r.supervisao===sessao.sup)&&(!r.vistId||!!r.osDia||vistSupPode(r.supervisao)||((r.osAnt||[]).some(a=>a&&a.cancelado)&&osPodeIniciar(r.supervisao)))).forEach(r=>{ // 09/12/2026: endereço com envio cancelado volta para a O.S do dia (para enviar de novo a quem quiser)
     const k=r.supervisao+"|"+(r.equipe||"")+(r.osFis?"|f:"+r.osFis:"")+(r.data!==diaOS(r.supervisao)?"|"+r.data:""); let g=G.find(x=>x.k===k); if(!g){ g={k,sup:r.supervisao,eq:r.equipe||"",dia:r.data,rs:[]}; G.push(g); } g.rs.push(r); });
   let L=G.sort((a,b)=>(SUPS.findIndex(s=>s.id===a.sup)-SUPS.findIndex(s=>s.id===b.sup))||a.eq.localeCompare(b.eq));
   L=L.map(g=>({...g,os:g.rs.find(r=>r.osDia)?.osDia||null,novos:g.rs.filter(r=>!r.osDia),fis:OS_FIS_ESC[g.k]||(()=>{ const x=g.rs.find(r=>!r.osDia&&r.fiscalEsc); return x?{id:x.fiscalEsc.id,nome:x.fiscalEsc.nome,zap:((acesso||{})[x.fiscalEsc.id]||{}).zap||""}:null; })()||fiscalDe(g.sup,g.eq)})); // a O.S sempre vem com o fiscal titular; o supervisor pode indicar outro ou acompanhar ele mesmo (sem fiscal)
@@ -12921,7 +12922,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-osc
   b.disabled=true; const u={...r}; delete u.id; delete u._fila; u.osAnt=[...(r.osAnt||[]),{num:r.osDia.num||"",em:r.osDia.em||"",fiscal:r.osDia.fiscal?.nome||"",data:r.data,cancelado:{em:new Date().toISOString(),por:sessao.nome||""}}].slice(-10); delete u.osDia;
   u._acao=`Supervisor cancelou o envio deste endereço ao fiscal (O.S nº ${r.osDia.num||""}): voltou para enviar depois`;
   const rs=await saveDoc(r.id,u); if(rs!=="ok"&&rs!=="fila"){ b.disabled=false; return toast("Não foi possível cancelar agora. Tente de novo."); }
-  toast("Endereço tirado da O.S do fiscal: ele volta na lista para enviar depois."); const ab=!!document.querySelector("#sheetHost [data-osdx]"); try{ renderAll(); }catch(x){} if(ab) setTimeout(abrirOsDia,50); },true);
+  toast("Envio cancelado: o endereço voltou para a O.S do dia da equipe, como “ainda não enviado”. Envie de novo para o fiscal que quiser.",7000); const ab=!!document.querySelector("#sheetHost [data-osdx]"); try{ renderAll(); }catch(x){} if(ab) setTimeout(abrirOsDia,50); },true);
 // O.S no detalhe do serviço: iniciar (só no dia da execução) ou reenviar ao fiscal
 // etapas da O.S do dia: 1 enviada pelo supervisor → 2 recebida pelo fiscal → 3 equipe cadastrada → 4 start (em execução)
 const hm=t=>t?new Date(t).toTimeString().slice(0,5):"";
