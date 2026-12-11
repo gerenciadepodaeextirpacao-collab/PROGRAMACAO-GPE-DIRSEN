@@ -3230,9 +3230,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.11a";
+const APP_VERSAO="2026.12.11b";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.11b", d:"11/12/2026", itens:["Corrigido o motivo do app pesado e fechando janelas no meio do lançamento: no Controle de processos, quando um processo de uma gerência foi executado pela outra, aparelhos de usuários diferentes ficavam regravando o mesmo registro sem parar (a cada 2–3 segundos), e cada gravação refazia todas as telas de todo mundo. Agora o app só grava essa informação uma vez (ou se aparecer uma execução de dia mais novo)"]},
   {v:"2026.12.11a", d:"11/12/2026", itens:["Corrigido: o app reiniciava sozinho e voltava para a tela Início no meio do lançamento quando saía versão nova. Agora ele só se atualiza sozinho quando está na tela Início, sem nada aberto; nas outras telas aparece a faixa vermelha com o botão Atualizar agora.","Corrigido o erro ao abrir o app (ctpPode is not defined), que atrapalhava a montagem da tela Início.","Corrigido: no computador e no celular, o usuário era mandado de volta para a tela Início no meio do lançamento (Processos, baixa, registro emergencial) toda vez que alguém salvava algo no sistema. Agora o app não troca de tela sozinho enquanto há uma janela aberta ou um campo sendo preenchido."]},
   {v:"2026.12.10n", d:"10/12/2026", itens:["Login automático: m + matrícula sem o dígito (ex.: 853852-02 → m853852). Ao digitar a matrícula no cadastro o login já aparece; quem já está cadastrado com matrícula também entra assim, sem precisar gravar nada"]},
   {v:"2026.12.10m", d:"10/12/2026", itens:["Acessos: campo LOGIN separado da MATRÍCULA (no cadastro e no Editar). A matrícula é a do servidor e sai nas assinaturas; o login é o usuário para entrar no app (já vem sugerido pelo nome, ex.: ailton.goncalves). A pessoa entra com o login ou com a matrícula; o app não deixa repetir login nem matrícula"]},
@@ -14801,8 +14802,13 @@ function cppRecalc(){ if(!cppBase) return; const m=new Map(), ant=cppRaw; if(!cp
     if(c&&c.raw===r&&c.key===key) out.set(id,c.obj); else { cppEnrCache.set(id,{raw:r,key,obj:e}); out.set(id,e); } });
   cppMap=out; cppLis.forEach(f=>{ try{ f(); }catch(e){} }); try{ cppMoverAgendar(); }catch(e){} }
 // executado pela equipe da outra gerência → apaga deste controle e registra no controle da gerência que executou (com histórico)
-let _cppMv=0, _cppMvRun=false; function cppMoverAgendar(){ if(_cppMv||_cppMvRun) return; _cppMv=setTimeout(()=>{ _cppMv=0; cppMoverGer().catch(e=>console.error("[controle] mover",e)); },4000); }
-async function cppMoverGer(){ if(!db||!sessao||!ctpEdita()||(typeof soLeitura==="function"&&soLeitura())) return; const L=[...cppMap.values()].filter(r=>r._outraG&&r._outraG.ex&&!(r.executadoPor&&r.executadoPor.progId===r._outraG.progId)&&!r.movidoDe&&String(r._outraG.data||"").slice(0,10)>=CPP_MV_DESDE); if(!L.length) return;
+let _cppMv=0, _cppMvRun=false; const _cppMvFeito=new Map(); function cppMoverAgendar(){ if(_cppMv||_cppMvRun) return; _cppMv=setTimeout(()=>{ _cppMv=0; cppMoverGer().catch(e=>console.error("[controle] mover",e)); },4000); }
+async function cppMoverGer(){ if(!db||!sessao||!ctpEdita()||(typeof soLeitura==="function"&&soLeitura())) return; // 11/12/2026: CORRIGIDO o "vai e volta": cada usuário vê só as turmas dele, então dois aparelhos achavam execuções diferentes do mesmo processo
+  // e regravavam o registro sem parar (a cada 2 s), deixando o app pesado e fechando janelas no meio do lançamento.
+  // Agora só grava se ainda NÃO tem a informação, ou se a execução encontrada é de um DIA MAIS NOVO; e o mesmo aparelho não regrava o mesmo processo em menos de 30 min.
+  const L=[...cppMap.values()].filter(r=>{ if(!(r._outraG&&r._outraG.ex)||r.movidoDe||String(r._outraG.data||"").slice(0,10)<CPP_MV_DESDE) return false; const ep=r.executadoPor;
+    if(ep&&(ep.progId===r._outraG.progId||String(r._outraG.data||"").slice(0,10)<=String(ep.data||"").slice(0,10))) return false;
+    const t=_cppMvFeito.get(r.id); if(t&&Date.now()-t<30*60000) return false; return true; }); if(!L.length) return;
   _cppMvRun=true; const gOrig=cppG, pOrig=cppPref(), gDest=gOrig==="DIROP"?"DIRSEN":"DIROP", pDest=gDest==="DIROP"?"ctpo_":"ctp_", docsDest=cppDocsDe(gDest);
   let baseDest=[]; try{ baseDest=JSON.parse(await cppUnz(gDest==="DIROP"?CPP_DADOS_OP:CPP_DADOS)); }catch(e){}
   const temNoDest=r=>{ const K=[r.solicitacao,r.procSec].map(cppDig).filter(x=>x.length>=5); if(!K.length) return null; const del=new Set(Object.entries(docsDest).filter(([k,d])=>d&&d.del).map(([k])=>k.slice(pDest.length)));
@@ -14816,7 +14822,7 @@ async function cppMoverGer(){ if(!db||!sessao||!ctpEdita()||(typeof soLeitura===
       await db.collection(ASS_COL).doc(kDest).set(doc); docsDest[kDest]=doc; }
     // o processo FICA no controle de origem, com a informação de que foi executado pela outra gerência
     const antO=ctpDocs[kOrig]||{}, docO={d:{...limpo,executadoPor:{ger:gDest,para:gDest,sup:og.sup,data:og.data,progId:og.progId,idPara:idDest,em:agora,auto:true}},del:false,em:agora,por:quem,uid:sessao.id,log:[...(antO.log||[]),{em:agora,por:quem,acao:`Executado pela ${gDest} (${og.sup}) em ${fmtD(og.data)} – registrado também no controle da ${gDest}${ja?" (já estava cadastrado lá)":""}`}].slice(-30)};
-    await db.collection(ASS_COL).doc(kOrig).set(docO); ctpDocs[kOrig]=docO; n++; } }
+    await db.collection(ASS_COL).doc(kOrig).set(docO); ctpDocs[kOrig]=docO; _cppMvFeito.set(r.id,Date.now()); n++; } }
   finally{ _cppMvRun=false; }
   if(n){ try{ cppRecalc(); }catch(e){} } } // sem aviso na tela: a informação fica na própria planilha
 let _cppAg=0; function cppAgendar(){ if(!cppBase||_cppAg) return; _cppAg=setTimeout(()=>{ _cppAg=0; try{ cppRecalc(); }catch(e){} },1500); }
