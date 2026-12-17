@@ -3231,9 +3231,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.17c";
+const APP_VERSAO="2026.12.17d";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.17d", d:"17/12/2026", itens:["Gerente e administrador editando uma programação (ex.: só trocar a data): não aparece mais o aviso vermelho de \"Endereço já programado\" – é edição, não programação nova"]},
   {v:"2026.12.17c", d:"17/12/2026", itens:["Gerente e administrador EDITANDO uma programação: altera só o que precisar e salva – o app não pede mais justificativa do serviço extra, solicitante, ID da área, endereço completo, quantidades nem a confirmação de duplicidade (só confere a supervisão e a data). O que ficar em branco continua como estava"]},
   {v:"2026.12.17b", d:"17/12/2026", itens:["Processo com MAIS DE UM ENDEREÇO: no Programar, em processo, campo 📍 Outros endereços deste processo (um por linha). Cada endereço tem as suas 3 fotos – antes, durante e depois – para o fiscal (no campo) e para o supervisor (na baixa), todas obrigatórias; o relatório sai com um bloco de fotos para cada endereço"]},
   {v:"2026.12.17a", d:"17/12/2026", itens:["Cheguei e o serviço já estava feito: em \"Qual equipe da COMURG fez?\" aparecem todas as podas (I, II, III e IV, separadas por poda, com o nome do supervisor), além de \"Não sei qual equipe\""]},
@@ -4768,6 +4769,8 @@ function msgDup0(r){
 let dupAceito="";
 function checaDup(){
   const box=$("#dupMsg"); if(form.mode!=="prog"){box.hidden=true;return null}
+  // 17/12/2026: gerente / administrador editando uma programação já lançada (ex.: só mudar a data) – não é programação nova, não mostra o aviso de duplicidade
+  if(form.base&&form.base.id&&(isGerente()||isAdm())){ box.hidden=true; dupAceito=""; return null; }
   let r=progNoEndereco($("#bairro").value,$("#logradouro").value,form.base?.id);
   if(r&&etapaAtiva()&&(r.etapa||dupProcIgual(r))) r=null; // serviço em etapas: o mesmo processo pode ser programado para várias podas
   box.hidden=!r; if(!r){ dupAceito=""; return r; }
