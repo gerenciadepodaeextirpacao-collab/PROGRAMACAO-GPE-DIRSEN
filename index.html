@@ -3231,9 +3231,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.17b";
+const APP_VERSAO="2026.12.17c";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.17c", d:"17/12/2026", itens:["Gerente e administrador EDITANDO uma programação: altera só o que precisar e salva – o app não pede mais justificativa do serviço extra, solicitante, ID da área, endereço completo, quantidades nem a confirmação de duplicidade (só confere a supervisão e a data). O que ficar em branco continua como estava"]},
   {v:"2026.12.17b", d:"17/12/2026", itens:["Processo com MAIS DE UM ENDEREÇO: no Programar, em processo, campo 📍 Outros endereços deste processo (um por linha). Cada endereço tem as suas 3 fotos – antes, durante e depois – para o fiscal (no campo) e para o supervisor (na baixa), todas obrigatórias; o relatório sai com um bloco de fotos para cada endereço"]},
   {v:"2026.12.17a", d:"17/12/2026", itens:["Cheguei e o serviço já estava feito: em \"Qual equipe da COMURG fez?\" aparecem todas as podas (I, II, III e IV, separadas por poda, com o nome do supervisor), além de \"Não sei qual equipe\""]},
   {v:"2026.12.16a", d:"16/12/2026", itens:["Apoio da Equatorial com card próprio: no Início fica só um card pequeno (quantos em stand by, quantos a solicitar); tocando em Abrir aparece a tela da Equatorial com filtros Todos / A solicitar / Solicitados, cada serviço com a faixa da situação, o supervisor e os botões de solicitação (PDF / imagem), Marquei como solicitado e Equatorial atendeu"]},
@@ -4784,6 +4785,9 @@ function errDataExec(d){ const x=parseD(d); return !x||x.getFullYear()<2026||d>h
 $("#form").addEventListener("submit", async ev=>{
   ev.preventDefault();
   const m=form.mode, e=[], now=new Date().toISOString(), base=form.base;
+  // 17/12/2026: gerente / administrador EDITANDO uma programação já lançada: muda só o que quiser e salva – o app não pede mais nada
+  // (só confere a supervisão e a data). O que ficar em branco continua como estava.
+  const gerEd=m==="prog"&&!!base&&!!base.id&&(isGerente()||isAdm());
   const sup=supOf(form.sup)||{};
   const common = m==="baixa" ? {} : {
     supervisao:form.sup, encarregado:sup.enc||"", grupo:sup.grupo||"", turno:sup.turno||"",
@@ -4811,20 +4815,22 @@ $("#form").addEventListener("submit", async ev=>{
     if(!common.tipo) e.push("escolha o tipo de local"); if(common.tipo==="O.S"&&!common.processo) e.push("informe o nº da O.S"); if(common.tipo==="PROCESSO"&&!common.procSist) e.push("informe se o processo é SEI ou INTRANET"); if(temProc(common.tipo)&&form.mode!=="baixa"&&!common.solicitante) e.push("informe o nome do solicitante (sai no relatório)"); if(common.tipo==="PROCESSO"&&!common.processo) e.push("informe o nº do processo");
     if(TIPOS_SERV.has(common.tipo)&&servSel.has("OUTRO")&&!$("#servOutro").value.trim()) e.push("escreva qual é o outro serviço");
     else if(TIPOS_SERV.has(common.tipo)&&!common.servico) e.push("marque o serviço a executar (ex.: poda de manutenção) – pode marcar mais de um");
+    if(gerEd){ const keep=e.filter(x=>/escolha a supervisão|data programada válida/.test(x)); e.length=0; e.push(...keep);
+      ["bairro","logradouro","tipo","servico","processo","solicitante","procSist","areaId"].forEach(k=>{ if(!common[k]&&base[k]) common[k]=base[k]; }); if(!common.supervisao&&base.supervisao) common.supervisao=base.supervisao; }
   }
   const obs=$("#obs").value.trim();
   let body, extra=null, extraMulti=null;
 
   if(m==="prog"){
-    const q=readQ("q_"); if(!Object.keys(q).length) e.push("lance ao menos uma quantidade prevista");
-    const dup=checaDup();
+    const q0=readQ("q_"), q=(gerEd&&!Object.keys(q0).length)?(base.qtdPrevista||{}):q0; if(!Object.keys(q).length&&!gerEd) e.push("lance ao menos uma quantidade prevista");
+    const dup=gerEd?null:checaDup();
     if(dup&&!dupPodeForcar(dup)){ $("#err").textContent="Bloqueado: "+(dupIdsComuns(dup).length?"mesmo ID do Urbantrim":dupProcIgual(dup)?"mesmo nº de processo/O.S":"mesmo endereço")+" já programado ("+dup.supervisao+"). "+msgDup(dup); $("#err").hidden=false; $("#dupMsg").scrollIntoView({block:"center"}); return; }
     if(dup&&dupAceito!==dup.id){ $("#err").textContent=msgDup(dup)+" Para programar assim mesmo, marque \"Programar mesmo assim\"."; $("#err").hidden=false; $("#dupMsg").scrollIntoView({block:"center"}); return; }
     const manterBaixa=!!(base&&base.status&&base.status!=="PROGRAMADO"); // gerente editando a programação de um serviço que já tem baixa: a baixa fica como está
     body = manterBaixa ? {...base, ...common, qtdPrevista:q, receitaPrevista:receitaDe(q), obs, _acao:"Gerente editou a programação", atualizadoEm:now, atualizadoPor:myId||null} : {...(base||{}), ...common, status:"PROGRAMADO", qtdPrevista:q, receitaPrevista:receitaDe(q), qtd:{}, receita:0, obs,
       origem:base?.origem||"app", historico:base?.historico||[], remarcadaDe:base?.remarcadaDe||null,
       autor:base?.autor||myId||null, criadoEm:base?.criadoEm||now, atualizadoEm:now, atualizadoPor:myId||null};
-    body.extra = ehExtra() ? {origem:$("#extraOrigem").value==="Outro"?$("#extraOutro").value.trim().toUpperCase():$("#extraOrigem").value, ...(()=>{ const sel=$("#extraJustSel").value, c=$("#extraJust").value.trim().toUpperCase(); return sel==="Outra"?{just:c,justSel:"Outra",justComp:""}:{just:sel.toUpperCase()+(c?" – "+c:""),justSel:sel,justComp:c}; })(), por:sessao?.nome||"", uid:myId||null, em:base?.extra?.em||now} : null;
+    body.extra = (gerEd&&ehExtra()&&(!$("#extraOrigem").value||!$("#extraJustSel").value||($("#extraJustSel").value==="Outra"&&$("#extraJust").value.trim().length<10))) ? (base.extra||null) : ehExtra() ? {origem:$("#extraOrigem").value==="Outro"?$("#extraOutro").value.trim().toUpperCase():$("#extraOrigem").value, ...(()=>{ const sel=$("#extraJustSel").value, c=$("#extraJust").value.trim().toUpperCase(); return sel==="Outra"?{just:c,justSel:"Outra",justComp:""}:{just:sel.toUpperCase()+(c?" – "+c:""),justSel:sel,justComp:c}; })(), por:sessao?.nome||"", uid:myId||null, em:base?.extra?.em||now} : null;
     delete body.id; delete body._fila;
     if(dup) body.dupCiente={com:dup.id,em:now,por:nomeAutor()||""};
     // serviço em etapas
