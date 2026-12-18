@@ -2254,6 +2254,12 @@ const matKey=s=>(s||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\
 // usuário de acesso sugerido: primeironome.segundonome, sem acento (pula de, da, do, dos, das, e)
 const usuarioSug=nome=>{ const n=String(nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!["de","da","do","dos","das","e"].includes(w)); return n.length>1?n[0]+"."+n[1]:(n[0]||""); };
 const matDe=u=>matKey(u.matricula || (/^m\d+$/i.test((u.nome||"").trim())?u.nome:""));
+// 18/12/2026: MATRÍCULA COMPLETA (com o dígito, ex.: 853852-02) em todo lugar que mostra matrícula do servidor.
+// matTemDig: a matrícula gravada já tem o dígito · matShow: mostra a matrícula completa (se a pessoa já tem a completa cadastrada, usa ela – inclusive em documento antigo que gravou "m853852")
+const matTemDig=m=>/\d[-\/.]\d{1,2}$/.test(String(m||"").trim());
+const matFmt=m=>{ const t=String(m||"").trim(); if(!t) return ""; const x=t.replace(/^m(?=\d)/i,""); return /^\d+[-\/.]\d{1,2}$/.test(x)?x.replace(/[\/.]/,"-"):x; };
+const matShow=m=>{ const t=String(m||"").trim(); if(!t) return ""; if(matTemDig(t)) return matFmt(t); try{ const k=loginAuto(t); if(k){ const u=Object.values(acesso||{}).find(u=>u&&u.matricula&&matTemDig(u.matricula)&&loginAuto(u.matricula)===k); if(u) return matFmt(u.matricula); } }catch(e){} return matFmt(t); };
+const matFull=u=>u?matShow(u.matricula||matDe(u)):"";
 // 10/12/2026: cada pessoa pode ter MATRÍCULA (a do servidor, sai nas assinaturas) e LOGIN (usuário de acesso para entrar no app). Entra com qualquer um dos dois.
 // login automático: "m" + matrícula sem o dígito (ex.: 853852-02 → m853852). Quem tem matrícula já entra assim, mesmo sem login gravado.
 const loginAuto=m=>{ const b=String(m||"").trim().toLowerCase(); if(/^m\d+$/.test(b)) return b; const d=b.split(/[-\/]/)[0].replace(/\D/g,""); return d?"m"+d:""; };
@@ -2699,7 +2705,7 @@ function renderHori(){
       ${e?.foraOp?`<p class="hz-err">🔴 Esta máquina está FORA DE OPERAÇÃO${e.foraMotivo?": "+esc(e.foraMotivo):""}.</p>`:""}
       ${s?`<p class="hz-msg">${s.atual==null?"Primeiro registro desta máquina: informe o horímetro inicial do painel.":`Último horímetro: <b>${hFmt(s.atual)} h</b> · <span style="color:${s.sit.c}">${s.sit.t}</span> (faltam ${hFmt(Math.max(0,s.falta))} h para a manutenção)`}${e.turno||e.equipe?` · ${esc([e.turno,e.equipe?"Turma "+e.equipe:""].filter(Boolean).join(" · "))}`:""}</p>`:""}
       <div class="hz-g2"><label>Data<input type="date" id="hUData" value="${hoje()}" max="${hoje()}" required></label><label>Operador<input id="hUOp" list="hOpL" placeholder="Nome do operador de motosserra / motopoda…" required autocomplete="off"></label></div>${horiOpDl(e)}
-      <div class="hz-g2"><label>Matrícula do operador<input id="hUOpM" inputmode="numeric" placeholder="opcional"></label><label>Fiscal da turma<input id="hUFis" value="${esc(nomeAutor()||"")}" required></label></div>
+      <div class="hz-g2"><label>Matrícula do operador (completa)<input id="hUOpM" placeholder="Ex.: 853852-02 (opcional)"></label><label>Fiscal da turma<input id="hUFis" value="${esc(nomeAutor()||"")}" required></label></div>
       <div class="hz-g2"><label>Horímetro inicial (h)<input id="hUIni" inputmode="decimal" value="${s&&s.atual!=null?String(s.atual).replace(".",","):""}"></label><label>Horímetro final (h)<input id="hUFim" inputmode="decimal" placeholder="deixe em branco para fechar depois"></label></div>
       <label class="hz-ck"><input type="checkbox" id="hUZer"> O horímetro zerou (bateria trocada) — conta só o final</label>
       <label>Observação<input id="hUObs" placeholder="Ex.: poda de galhos em praça, remoção de árvore…"></label>
@@ -3094,11 +3100,12 @@ function abrirAcessos(){
     ${canAdmin?`<div class="actabs" role="tablist"><button type="button" role="tab" data-actab="lista" aria-selected="${AC_TAB!=="novo"}">👥 Pessoas cadastradas <small>${lista.length}</small></button><button type="button" role="tab" data-actab="novo" aria-selected="${AC_TAB==="novo"}">➕ Cadastrar nova pessoa</button></div>`:""}
     <div id="acTabL" style="display:grid;gap:12px"${canAdmin&&AC_TAB==="novo"?" hidden":""}>
     ${podeFisPerm()?`<button type="button" class="btn sec" data-permperf="1" style="min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🔐 Acessos por perfil</span><small style="font-weight:600;color:var(--muted)">liberar para todos de um perfil</small></button>`:""}
+    ${(()=>{ const sem=lista.filter(([,u])=>u&&u.ativo!==false&&!(u.perfil==="admin"||u.semMat)&&matDe(u)&&!matTemDig(u.matricula)); return sem.length?`<div style="border:1.5px solid #b42318;border-radius:10px;padding:8px 12px;background:#fdecea;color:#7a1610;font-size:13.5px">⚠ <b>${sem.length} pessoa${sem.length===1?"":"s"} com a matrícula sem o dígito.</b> Abra ⚙ Gerenciar em cada uma e cadastre a matrícula completa (ex.: 853852-02) – ela sai assim nas assinaturas e documentos. O login não muda.</div>`:""; })()}
     <input type="search" id="acBusca" placeholder="🔎 Procurar por nome, matrícula, turma ou perfil" value="${esc(AC_BUSCA)}" autocapitalize="none" style="min-height:46px">
-    <details class="acinfo"><summary>Como funcionam os acessos</summary><p class="note" style="margin:6px 0 0">Cada pessoa entra com a <b>matrícula</b> (ex.: m859209) e uma senha de pelo menos 6 caracteres (letras e números). Só o <b>administrador</b> vê tudo, sem restrição. O <b>gerente DIRSEN</b> vê o PODA I e o PODA II; o <b>gerente DIROP</b> vê o PODA III e o PODA IV. Quem está lotado na <b>DIRSEN</b> (ou diretoria) vê só o PODA I e o PODA II; quem está lotado na <b>DIROP</b> vê só o PODA III e o PODA IV (a diretoria só consulta); supervisor e fiscal só a própria turma.</p></details><p class="note" style="margin:0">${canAdmin?"":" <b>Você não é dono nem editor deste app: pode ver, mas não alterar.</b>"}</p>
+    <details class="acinfo"><summary>Como funcionam os acessos</summary><p class="note" style="margin:6px 0 0">Cada pessoa entra com o <b>login</b> (m + o número da matrícula sem o dígito, ex.: m853852) ou com a <b>matrícula completa</b> (ex.: 853852-02) e uma senha de pelo menos 6 caracteres (letras e números). Só o <b>administrador</b> vê tudo, sem restrição. O <b>gerente DIRSEN</b> vê o PODA I e o PODA II; o <b>gerente DIROP</b> vê o PODA III e o PODA IV. Quem está lotado na <b>DIRSEN</b> (ou diretoria) vê só o PODA I e o PODA II; quem está lotado na <b>DIROP</b> vê só o PODA III e o PODA IV (a diretoria só consulta); supervisor e fiscal só a própria turma.</p></details><p class="note" style="margin:0">${canAdmin?"":" <b>Você não é dono nem editor deste app: pode ver, mas não alterar.</b>"}</p>
     ${acGrupos(lista).map(ar=>{ const it=ar.it; return `<details class="acsec" data-sec="${esc(ar.t)}"${AC_ABERTOS.has(ar.t)?" open":""}><summary class="acsech"><b>${ar.t}${ar.sp?`<em class="acsup"> · ${esc(ar.sp)}</em>`:""}</b><span>${ar.d} · ${it.length} ${it.length===1?"pessoa":"pessoas"}</span></summary><div class="list">${it.length?"":`<p class="note" style="margin:0">Ninguém cadastrado ainda.</p>`}${it.map(([id,u])=>`<div class="prog accard" data-uid="${esc(id)}" data-busca="${esc([u.nome,matDe(u),loginDeU(u),PERF[u.perfil]||u.perfil,u.sup,u.equipe].filter(Boolean).join(" ").toLowerCase())}">
       <div class="achead" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:16px">${esc(u.nome)}</b><span class="pill ${!u.ativo?"NÃO":(u.hash&&matDe(u))?"SIM":"ATRASADO"}">${!u.ativo?"Desativado":!matDe(u)?"Sem matrícula":u.hash?"Liberado":"Sem senha"}</span></div>
-      <div class="note">${u.perfil==="admin"||u.semMat?"Usuário":"Matrícula"} <b>${esc(matDe(u)||"—")}</b>${loginDeU(u)&&loginDeU(u)!==matDe(u)?` · Login <b>${esc(loginDeU(u))}</b>`:""} · ${esc(cargoNome(u))}${u.sup?" · "+esc(u.sup):""}${u.zap?` · 📱 ${esc(zapFmt(u.zap))}`:u.perfil==="supervisor"?` · <span style="color:var(--warn)">sem WhatsApp</span>`:""}${u.perfil==="fiscal"?` · <b>fiscal de turma – ${u.equipe?esc(u.equipe.toLowerCase()):"sem equipe fixa (todas as equipes)"}</b>`:""}${u.perfil==="gerencia"?` · <b style="color:var(--ok)">💬 cobra todas as podas</b>`:u.perfil==="gerencia_op"?` · <b style="color:var(--ok)">💬 cobra Poda III e IV</b>`:cobraFlag(u)?` · <b style="color:var(--ok)">💬 cobra Poda I e II</b>`:""}</div>
+      <div class="note">${u.perfil==="admin"||u.semMat?"Usuário":"Matrícula"} <b>${esc((u.perfil==="admin"||u.semMat?matDe(u):matFull(u))||"—")}</b>${!(u.perfil==="admin"||u.semMat)&&matDe(u)&&!matTemDig(u.matricula)?` <b style="color:#b42318">⚠ falta o dígito – complete a matrícula</b>`:""}${loginDeU(u)&&loginDeU(u)!==matDe(u)?` · Login <b>${esc(loginDeU(u))}</b>`:""} · ${esc(cargoNome(u))}${u.sup?" · "+esc(u.sup):""}${u.zap?` · 📱 ${esc(zapFmt(u.zap))}`:u.perfil==="supervisor"?` · <span style="color:var(--warn)">sem WhatsApp</span>`:""}${u.perfil==="fiscal"?` · <b>fiscal de turma – ${u.equipe?esc(u.equipe.toLowerCase()):"sem equipe fixa (todas as equipes)"}</b>`:""}${u.perfil==="gerencia"?` · <b style="color:var(--ok)">💬 cobra todas as podas</b>`:u.perfil==="gerencia_op"?` · <b style="color:var(--ok)">💬 cobra Poda III e IV</b>`:cobraFlag(u)?` · <b style="color:var(--ok)">💬 cobra Poda I e II</b>`:""}</div>
       ${canAdmin?`<details class="acdet" data-acdet="${esc(id)}" ${AC_ABERTOS.has(id)?"open":""}><summary>⚙ Gerenciar: senha, assinatura e editar</summary><div class="acdetb">
       <div class="row2"><input type="password" placeholder="${u.hash?"Nova senha":"Definir senha"}" data-pin="${esc(id)}" aria-label="Senha de ${esc(u.nome)}">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="btn pri" style="min-height:48px;font-size:14px" data-savepin="${esc(id)}">Salvar senha</button>
@@ -3108,7 +3115,7 @@ function abrirAcessos(){
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="btn sec" style="min-height:44px;font-size:14px" data-edit="${esc(id)}">Editar</button>
         ${id===sessao?.id?"":`<button type="button" class="btn danger" style="min-height:44px;font-size:14px" data-del="${esc(id)}">Excluir</button>`}</div>
       <div class="inline" data-editbox="${esc(id)}" hidden>
-        <div class="row2"><label class="f">Matrícula<input data-edmat autocapitalize="none" value="${esc(matDe(u))}" placeholder="Ex.: m859209"></label>
+        <div class="row2"><label class="f">Matrícula completa (com o dígito)<input data-edmat autocapitalize="none" value="${esc(u.perfil==="admin"||u.semMat?matDe(u):matFmt(u.matricula||matDe(u)))}" placeholder="Ex.: 853852-02"></label>
         <label class="f">Nome<input data-ednome value="${esc(u.nome)}"></label></div>
         ${u.perfil==="admin"||u.semMat?"":`<label class="f">Login (usuário para entrar no app – opcional)<input data-edlogin autocapitalize="none" autocomplete="off" value="${esc(u.login||"")}" placeholder="${esc(loginAuto(matDe(u))||"Ex.: m706914")} (automático)"></label>`}
         <label class="f">WhatsApp (com DDD)<input data-edzap inputmode="tel" value="${esc(zapFmt(u.zap))}" placeholder="(00) 00000-0000" maxlength="15"></label>
@@ -3128,7 +3135,7 @@ function abrirAcessos(){
     ${canAdmin?`<div id="acTabN" style="display:grid;gap:12px"${AC_TAB!=="novo"?" hidden":""}><section class="card" style="margin:0"><div class="step">Cadastrar nova pessoa</div>
       <p class="note" id="nuAdmNota" hidden style="margin:0;color:var(--brand)">Administrador: só o <b>usuário de acesso</b> e a <b>senha</b>. Não precisa de matrícula, nome, WhatsApp nem turma. No 1º acesso o app pede para trocar a senha.</p>
       <label class="ck" id="nuSemMatW"><input type="checkbox" id="nuSemMat"><span>Não tem matrícula (entra com o <b>nome completo</b> ou com um <b>usuário de acesso</b>, ex.: joao.silva)</span></label>
-      <div class="row2"><label class="f"><span id="nuMatLbl">Matrícula</span><input id="nuMat" autocapitalize="none" placeholder="Ex.: m859209"></label>
+      <div class="row2"><label class="f"><span id="nuMatLbl">Matrícula completa (com o dígito)</span><input id="nuMat" autocapitalize="none" placeholder="Ex.: 853852-02"></label>
       <label class="f" id="nuNomeW">Nome<input id="nuNome" placeholder="Ex.: JOÃO DA SILVA"></label></div>
       <label class="f" id="nuLoginW">Login (usuário para entrar no app)<input id="nuLogin" autocapitalize="none" autocomplete="off" placeholder="Ex.: m706914"><small class="note" style="margin:0;text-transform:none">Criado sozinho: <b>m + matrícula sem o dígito</b> (ex.: 706914-1 → m706914). A pessoa entra com o login <b>ou</b> com a matrícula; a matrícula completa é a que sai nas assinaturas.</small></label>
       <label class="f" id="nuZapW">WhatsApp (com DDD)<input id="nuZap" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"></label>
@@ -3153,7 +3160,7 @@ function abrirAcessos(){
   const perf=$("#nuPerf"); if(perf) perf.onchange=()=>{lotSync(perf,$("#nuSup"),$("#nuSupW")); $("#nuEqW").hidden=cargoBase(perf.value)!=="fiscal";
     const adm=perf.value==="admin"; ["#nuNomeW","#nuZapW","#nuCobraW","#nuSupW"].forEach(q=>{ const x=$(q); if(x) x.hidden=adm; }); $("#nuAdmNota").hidden=!adm;
     const sm=!adm&&!!$("#nuSemMat")?.checked; { const w=$("#nuSemMatW"); if(w) w.hidden=adm; }
-    $("#nuMatLbl").textContent=adm||sm?"Usuário de acesso":"Matrícula"; { const lw=$("#nuLoginW"); if(lw) lw.hidden=adm||sm; } $("#nuMat").placeholder=adm?"Ex.: admgpe":sm?"Ex.: joao.silva":"Ex.: m859209";
+    $("#nuMatLbl").textContent=adm||sm?"Usuário de acesso":"Matrícula completa (com o dígito)"; { const lw=$("#nuLoginW"); if(lw) lw.hidden=adm||sm; } $("#nuMat").placeholder=adm?"Ex.: admgpe":sm?"Ex.: joao.silva":"Ex.: 853852-02";
     if(sm&&(!$("#nuMat").value.trim()||$("#nuMat").dataset.auto==="1")){ const u=usuarioSug($("#nuNome").value); if(u){ $("#nuMat").value=u; $("#nuMat").dataset.auto="1"; } } };
   { const nn=$("#nuNome"), mm=$("#nuMat"); if(nn&&mm){ nn.addEventListener("input",()=>{ const adm=$("#nuPerf")?.value==="admin", sm=!adm&&!!$("#nuSemMat")?.checked; if(sm&&(!mm.value.trim()||mm.dataset.auto==="1")){ mm.value=usuarioSug(nn.value); mm.dataset.auto="1"; } });
     mm.addEventListener("input",()=>{ mm.dataset.auto=""; });
@@ -3196,6 +3203,7 @@ const acErro=e=>{ const m=String(e?.message||e||""); return /gerente|acessos|per
       const sup=box.querySelector("[data-edsup]").value, matricula=matKey(box.querySelector("[data-edmat]").value);
       if(!nome){toast("Informe o nome.");return}
       if(!matricula){toast("Informe a matrícula.");return}
+      if(!(perfil==="admin"||acesso[id]?.semMat)&&!matTemDig(matricula)){toast("Informe a matrícula COMPLETA, com o dígito (ex.: 853852-02). O login continua sendo m + o número, sem o dígito.",7000);return}
       const dupM=acharMat(matricula,id); if(dupM){toast("A matrícula "+matricula+" já é de "+dupM[1].nome+".");return}
       const lgI=box.querySelector("[data-edlogin]"), login=lgI?matKey(lgI.value):(acesso[id]?.login||"");
       if(lgI&&login){ if(!/^[a-z0-9._-]{3,}$/.test(login)){toast("Login: pelo menos 3 letras ou números, sem espaço (pode usar ponto). Ex.: joao.silva");return} const dupL=acharMat(login,id); if(dupL){toast("O login "+login+" já é de "+dupL[1].nome+".");return} }
@@ -3218,7 +3226,7 @@ const acErro=e=>{ const m=String(e?.message||e||""); return /gerente|acessos|per
       if(p==="admin"&&!podeCriarAdm()){toast("Só o administrador e o Victor cadastram administrador.");return}
       const adm=p==="admin";
       const semMat=!adm&&!!$("#nuSemMat")?.checked;
-      if(!matricula){toast(adm||semMat?"Informe o usuário de acesso.":"Informe a matrícula.");return}
+      if(!matricula){toast(adm||semMat?"Informe o usuário de acesso.":"Informe a matrícula.");return}       if(!adm&&!semMat&&!matTemDig(matricula)){toast("Informe a matrícula COMPLETA, com o dígito (ex.: 853852-02). O login fica m + o número, sem o dígito.",7000);return}
       if(semMat&&!/^[a-z0-9._-]{3,}$/.test(matricula)){toast("Usuário de acesso: pelo menos 3 letras ou números, sem espaço (pode usar ponto). Ex.: joao.silva");return}
       const dupM=acharMat(matricula); if(dupM){toast((adm?"O usuário ":"A matrícula ")+matricula+" já está cadastrad"+(adm?"o":"a")+" para "+dupM[1].nome+".");return}
       const login=adm||semMat?"":matKey($("#nuLogin")?.value||"");
@@ -3241,9 +3249,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.18n";
+const APP_VERSAO="2026.12.18o";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.18o", d:"18/12/2026", itens:["Matrícula COMPLETA (com o dígito, ex.: 853852-02) em todo o app: assinaturas eletrônicas, relatório de serviço (PDF e Word), termo de responsabilidade, R.M, orçamento, checklist e Acessos. Em Acessos a matrícula agora é cadastrada completa (aviso ⚠ falta o dígito em quem ainda não tem e não salva sem o dígito); o login continua m + o número sem o dígito. Documento antigo passa a mostrar a matrícula completa assim que ela for cadastrada"]},
   {v:"2026.12.18n", d:"18/12/2026", itens:["Apoio da Equatorial: botão 📅 Equatorial agendou – informa a data (e a hora, se souber) do atendimento. O supervisor responsável é avisado no Início (📅 Equatorial agendou…), o serviço fica em stand by até o dia e, no dia agendado, volta sozinho para a O.S da equipe com o aviso HOJE – inicie a O.S para o fiscal. Avisa se a turma não trabalha no dia escolhido"]},
   {v:"2026.12.18m", d:"18/12/2026", itens:["Apoio da Equatorial: saiu a opção de anexar o print do WhatsApp. Ao tocar em 📨 Marquei como solicitado fica registrado e aparece em destaque: \"Solicitado à Equatorial em (data) às (hora) · por (nome)\""]},
   {v:"2026.12.18l", d:"18/12/2026", itens:["Não executado por veículos estacionados / sem acesso: agora são 2 fotos obrigatórias (de ângulos diferentes, uma com a árvore aparecendo) – aparecem no Histórico de execução"]},
@@ -3734,7 +3743,7 @@ const fotoSlots=r=>r?.ocorrencia?OC_SLOTS:morDe(r)?[]:jaDe(r)?JA_SLOTS:relTem(r)
 const fotosOk=r=>fotoObrig(r).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]);
 // 07/12/2026: para finalizar como PARCIAL bastam as fotos ANTES e DURANTE (a DEPOIS é só do serviço concluído)
 var fotos2Ok=r=>{ if(r&&r.etapa) return fotosOk(r); const O=fotoObrig(r); if(!relTem(r)) return O.every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]); return O.filter(x=>!/(^|_)depois$/.test(x.k)).every(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k]); };
-const relMatSup=sup=>{ const u=Object.values(acesso||{}).find(x=>x.perfil==="supervisor"&&x.ativo&&x.sup===sup); return u?String(u.matricula||"").replace(/^m/i,""):""; };
+const relMatSup=sup=>{ const u=Object.values(acesso||{}).find(x=>x.perfil==="supervisor"&&x.ativo&&x.sup===sup); return u?matShow(u.matricula):""; };
 function relCarregar(r){ let R=r.relat||null; if(!R){ const ant=relCadeia(r).slice(0,-1).reverse().find(x=>x.relat); R=ant?{...ant.relat,ass:null}:{}; } relMidia={...(R.midia||{})};
   { const ff=r.fotosFiscal; if(ff) [...relSlots(),...endSlots(r)].forEach(x=>{ if(!relMidia[x.k]&&ff[x.k]) relMidia[x.k]=ff[x.k]; }); }
   relTipo=r.tipo||""; { const sp=osPedSep(R.processo||r.processo||""); $("#rlProc").value=sp.num; $("#rlPed").value=R.ped||r.ped||sp.ped||""; } $("#rlSist").value=R.sist||r.procSist||""; relIdUI();
@@ -3771,7 +3780,7 @@ function wmCanvas(cv){ try{ if(!cv||cv.__wm||!WM_IMG.complete||!WM_IMG.naturalWi
 // toda imagem PNG gerada pelo app (relatórios, listas, gráficos, avisos) sai com a marca; fotos (JPEG) ficam como estão
 { const tb=HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob=function(cb,tipo,q){ if(tipo==="image/png") wmCanvas(this); return tb.call(this,cb,tipo,q); }; }
 function wmPdf(pdf){ try{ const n=pdf.internal.getNumberOfPages(), w=120, h=w*WM_RAZ; for(let i=1;i<=n;i++){ pdf.setPage(i); let gs=false; try{ pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({opacity:WM_OPA})); gs=true; }catch(e){} if(!gs) continue; pdf.addImage(LOGO_WM,"PNG",(210-w)/2,(297-h)/2,w,h,"gpewm","FAST"); pdf.restoreGraphicsState(); } }catch(e){} }
-const relAssTxt=a=>a&&a.em?`Documento assinado eletronicamente por ${a.nome}, ${a.cargo||"Supervisor"}, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${a.mat||"—"}) no sistema GPE Gestão – COMURG. Código verificador: ${a.cod||"—"}.`:"";
+const relAssTxt=a=>a&&a.em?`Documento assinado eletronicamente por ${a.nome}, ${a.cargo||"Supervisor"}, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${matShow(a.mat)||"—"}) no sistema GPE Gestão – COMURG. Código verificador: ${a.cod||"—"}.`:"";
 const morTxt=r=>"Serviço não executado: o proprietário/morador não autorizou a execução.";
 const morObs=r=>`O proprietário/morador${r.termoResp?.morador?.nome?" ("+r.termoResp.morador.nome+")":""} não aceitou a execução do serviço, conforme Termo de Responsabilidade${r.termoResp?.num?" nº "+r.termoResp.num:""} assinado (anexo).`+(r.obs&&!/Morador não autorizou/i.test(r.obs)?" "+r.obs:"");
 // fotos do relatório: as do relatório assinado e, faltando, as que o fiscal tirou no campo (antes / durante / depois)
@@ -3829,7 +3838,7 @@ function relDocHtml0(r){ const R={...(r.relat||{}),midia:relMid(r)}, q=relQtd(r)
    <tr><td class="k">Serviços não executados: (descreva o motivo)</td><td colspan="2">${esc(naoExec)}</td></tr>
    <tr><td class="k">Observação:</td><td colspan="2">${esc(moR?morObs(r):(r.obs||""))}</td></tr>
    <tr><td class="k" rowspan="4">Assinatura do Supervisor Responsável Pelo Serviço:</td><td colspan="2"><b>Nome:</b> ${esc(r._assNome||R.ass?.nome||nomeSupDe(r.supervisao)||"")}</td></tr>
-   <tr><td colspan="2"><b>Matrícula:</b> ${v(R.matricula)}</td></tr>
+   <tr><td colspan="2"><b>Matrícula:</b> ${v(matShow(R.matricula))}</td></tr>
    <tr><td colspan="2"><b>Data da Vistoria:</b> ${R.vistoria?fmtD(R.vistoria):""}</td></tr>
    <tr><td colspan="2"><b>${moR?"Data do Atendimento:":"Data da Execução do Serviço:"}</b> ${r._execTxt||relExecTxt(r)}</td></tr></table>
   <p class="ftit">REGISTRO FOTOGRÁFICO</p>
@@ -3882,7 +3891,7 @@ async function relDocx(r,btn){
     let x=await zip.file("word/document.xml").async("string"), rels=await zip.file("word/_rels/document.xml.rels").async("string");
     const naoExec=moR?morTxt(r):jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`):morParc(r)?`Executado: ${qtdTxtPlano(execQ(r))||"—"}. Não executado por recusa do proprietário/morador${r.termoResp?.morador?.nome?" ("+r.termoResp.morador.nome+")":""}: ${qtdTxtPlano(r.qtdRemarcada||r.termoResp?.parcial?.falta||{})||r.termoResp?.parcial?.txt||"—"}, conforme Termo de Responsabilidade${r.termoResp?.num?" nº "+r.termoResp.num:""} (anexo), que se refere somente a essa parte.`:r.status==="PARCIAL"?`Executado parcialmente. Faltou: ${qtdTxtPlano(r.qtdRemarcada||{})||"—"}. Motivo: ${r.motivo||"—"}${r.proxData?` · restante remarcado para ${fmtD(r.proxData)}`:""}`:"";
     const V={PROCLBL:relId(r).lbl,PROC:relId(r).num+"   ·   PED Nº: "+(relId(r).ped||"—"),PARECER:relId(r).par,EQUIPE:relEquipe(r),SOLIC:R.solicitante||r.solicitante||"",LOCAL:[r.bairro,r.logradouro].filter(Boolean).join(" — "),
-      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:moR?morObs(r):(r.obs||""),FISCAL:r.fiscal||"",SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:R.matricula||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
+      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:moR?morObs(r):(r.obs||""),FISCAL:r.fiscal||"",SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:matShow(R.matricula)||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
     ITENS.forEach((it,i)=>V["Q"+(i+1)]=+q[it.c]?String(q[it.c]).replace(".",","):"");
     // Word também só com os itens que tiveram quantidade (poupa espaço)
     { const vaz=k=>{ const t=String(V[k]||"").trim(); return !t||t==="0"; };
@@ -6804,7 +6813,7 @@ function montar(root) {
     const txtF = amma ? "SERVIÇO NÃO EXECUTADO – SEM PARECER TÉCNICO (NECESSITA DE PARECER TÉCNICO DA AMMA PARA EXECUÇÃO)" : "SERVIÇO NÃO EXECUTADO – NECESSITA DE PARECER TÉCNICO PARA ATENDIMENTO (árvore na calçada do morador)";
     return { id: "vist-" + p.id, tipo: "PROCESSO", procSist: sistemaDe(p), processo: p.processo, supervisao: "", equipe: "", fiscal: "",
       bairro: p.setor || "", logradouro: p.endereco || "", status: "NÃO", motivo: amma ? "SEM PARECER TÉCNICO – NECESSITA DE PARECER TÉCNICO DA AMMA PARA EXECUÇÃO" : "NECESSITA DE PARECER TÉCNICO PARA ATENDIMENTO (árvore na calçada do morador)", data: dv, dataExec: dv, obs, qtd: {},
-      relat: { processo: p.processo, sist: sistemaDe(p), ped: "", parecer: "", vistoria: dv, solicitante: solicDe(p), arvore: "", galho: "", matricula: (r.ass && r.ass.mat) || String(((acesso || {})[r.resp_uid] || {}).matricula || "").replace(/^m/i, ""), midia: r.foto_path ? { durante: r.foto_path } : {}, ass: r.ass && r.ass.em ? { ...r.ass } : { nome: r.responsavel || "" } },
+      relat: { processo: p.processo, sist: sistemaDe(p), ped: "", parecer: "", vistoria: dv, solicitante: solicDe(p), arvore: "", galho: "", matricula: matShow((r.ass && r.ass.mat) || ((acesso || {})[r.resp_uid] || {}).matricula || ""), midia: r.foto_path ? { durante: r.foto_path } : {}, ass: r.ass && r.ass.em ? { ...r.ass } : { nome: r.responsavel || "" } },
       htmlFix: (h) => h.replace("<b>Data da Execução do Serviço:</b>", "<b>Vistoria realizada em:</b> " + fDia(dv)).replace("Assinatura do Supervisor Responsável Pelo Serviço:", "Vistoriador responsável pela constatação:")
         .replace(/<table><tr><td class="h">ANTES<\/td>[\s\S]*?<\/table>/, `<table><tr><td class="h" style="text-align:center">${amma ? "FOTO DA VISTORIA" : "FOTO DA VISTORIA – ÁRVORE NA CALÇADA DO MORADOR"}</td></tr>${r.foto_path ? `<tr><td class="ft" style="height:280px"><img src="${esc(midUrl(r.foto_path) || "")}" alt="" style="max-height:270px"></td></tr>` : ""}<tr><td style="padding:10px;font-weight:700;color:#9b1c1c;text-align:center">${esc(txtF)}</td></tr></table>`)
         .replace(/<p style="text-align:center;font-size:11px;color:#9b1f18[^>]*>[^<]*<\/p>/, "").replace("ASSINATURA DO RESPONSÁVEL", "ASSINATURA DO VISTORIADOR"),
@@ -6817,7 +6826,7 @@ function montar(root) {
     const obs = [`Vistoria de processo em ${fDia(dv)}${r.responsavel ? " (" + r.responsavel + ")" : ""}: serviço constatado já executado no local, conforme foto da vistoria.`, `Quantidade do processo: ${p.qtd_poda} poda · ${p.qtd_extirpacao} extirpação${p.qtd_destocamento ? " · " + p.qtd_destocamento + " destocamento" : ""}.`, r.observacao ? "Obs. da vistoria: " + r.observacao : ""].filter(Boolean).join(" ");
     return { id: "vist-" + p.id, tipo: "PROCESSO", procSist: sistemaDe(p), processo: p.processo, supervisao: "", equipe: "", fiscal: "",
       bairro: p.setor || "", logradouro: p.endereco || "", status: "SIM", data: dv, dataExec: dv, obs, qtd: {},
-      relat: { processo: p.processo, sist: sistemaDe(p), ped: "", parecer: parecerTxt(p.parecer), vistoria: dv, solicitante: solicDe(p), arvore: "", galho: "", matricula: (r.ass && r.ass.mat) || String(((acesso || {})[r.resp_uid] || {}).matricula || "").replace(/^m/i, ""), midia: { durante: r.foto_path }, ass: r.ass && r.ass.em ? { ...r.ass } : { nome: r.responsavel || "" } },
+      relat: { processo: p.processo, sist: sistemaDe(p), ped: "", parecer: parecerTxt(p.parecer), vistoria: dv, solicitante: solicDe(p), arvore: "", galho: "", matricula: matShow((r.ass && r.ass.mat) || ((acesso || {})[r.resp_uid] || {}).matricula || ""), midia: { durante: r.foto_path }, ass: r.ass && r.ass.em ? { ...r.ass } : { nome: r.responsavel || "" } },
       htmlFix: (h) => h.replace("<b>Data da Execução do Serviço:</b>", "<b>" + ROT_JA + "</b>").replace("Assinatura do Supervisor Responsável Pelo Serviço:", "Vistoriador responsável pela constatação:")
         .replace(/<table><tr><td class="h">ANTES<\/td>[\s\S]*?<\/table>/, `<table><tr><td class="h" style="text-align:center">FOTO DA VISTORIA – SERVIÇO JÁ EXECUTADO</td></tr><tr><td class="ft" style="height:300px"><img src="${esc(midUrl(r.foto_path) || "")}" alt="" style="max-height:290px"></td></tr></table>`)
         .replace(/<p style="text-align:center;font-size:11px;color:#9b1f18[^>]*>[^<]*<\/p>/, "").replace("ASSINATURA DO RESPONSÁVEL", "ASSINATURA DO VISTORIADOR"),
@@ -6836,7 +6845,7 @@ function montar(root) {
       <div class="vp-row"><button class="vp-btn vp-pri" data-solsalvar="${p.id}">Salvar solicitante</button>${ed ? `<button class="vp-btn" data-solx="${p.id}">Cancelar</button>` : ""}</div>${sv ? "" : `<span class="vp-need">Informe o nome do solicitante para baixar o relatório.</span>`}</div>`; }
   function execAssHtml(p) { const x = R(p).execucao || {};
     if (x.ass && x.ass.em) return `<span class="vp-msg" style="color:#1f6b3a">✍ Assinado eletronicamente por <b>${esc(x.ass.nome)}</b>${x.ass.cargo ? " (" + esc(x.ass.cargo) + ")" : ""} em ${fHora(x.ass.em)} · código ${esc(x.ass.cod || "")}</span>`;
-    if (podeAssExec(p)) return `<div class="vp-vb" style="border-color:var(--bk)"><b>✍ Assinar o relatório de serviço</b><span class="vp-msg">O relatório só vale com a assinatura do supervisor. Assina como <b>${esc(usuario())}</b>${matDe(acesso && acesso[meuId()] || {}) ? " · matrícula " + esc(matDe(acesso[meuId()])) : ""}.</span><div class="vp-sigf"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">${sigFormHtml(pxAss("x" + p.id), meuId())}</div><div class="vp-row"><button class="vp-btn vp-pri" data-vassexec="${p.id}">✍ Assinar o relatório</button></div></div>`;
+    if (podeAssExec(p)) return `<div class="vp-vb" style="border-color:var(--bk)"><b>✍ Assinar o relatório de serviço</b><span class="vp-msg">O relatório só vale com a assinatura do supervisor. Assina como <b>${esc(usuario())}</b>${matDe(acesso && acesso[meuId()] || {}) ? " · matrícula " + esc(matFull(acesso[meuId()])) : ""}.</span><div class="vp-sigf"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">${sigFormHtml(pxAss("x" + p.id), meuId())}</div><div class="vp-row"><button class="vp-btn vp-pri" data-vassexec="${p.id}">✍ Assinar o relatório</button></div></div>`;
     return `<span class="vp-need">⚠ Relatório ainda <b>sem a assinatura do supervisor</b> ${esc(supNome(execSup(p)))}. Ele assina em Vistoria › Para executar › Já executados.</span>`; }
   function execFeitaHtml(p, comBotoes) {
     const r = R(p), x = r.execucao, e = r.envio || {};
@@ -7109,12 +7118,12 @@ function montar(root) {
   }
   // assinatura eletrônica do vistoriador no relatório de serviço do "já executado"
   const pxAss = (id) => "vj" + String(id).replace(/[^A-Za-z0-9]/g, "");
-  const assBloco = (p) => `<div class="vp-vb" style="border-color:var(--lf)"><b>✍ Assinatura do relatório de serviço</b><span class="vp-msg">Como vistoriador, você assina o relatório que comprova o serviço já executado. Assina como <b>${esc(usuario())}</b>${matDe(acesso && acesso[meuId()] || {}) ? " · matrícula " + esc(matDe(acesso[meuId()])) : ""}.</span><div class="vp-sigf"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">${sigFormHtml(pxAss(p.id), meuId())}</div></div>`;
+  const assBloco = (p) => `<div class="vp-vb" style="border-color:var(--lf)"><b>✍ Assinatura do relatório de serviço</b><span class="vp-msg">Como vistoriador, você assina o relatório que comprova o serviço já executado. Assina como <b>${esc(usuario())}</b>${matDe(acesso && acesso[meuId()] || {}) ? " · matrícula " + esc(matFull(acesso[meuId()])) : ""}.</span><div class="vp-sigf"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">${sigFormHtml(pxAss(p.id), meuId())}</div></div>`;
   async function assinarVist(id) {
     const px = pxAss(id), uid = meuId(), p = S.proc.find((x) => x.id === id) || {};
     const erro = await conferirAss(px, uid); if (erro) return { erro };
     const u = (acesso && acesso[uid]) || {}, em = new Date().toISOString();
-    const ass = { uid, nome: usuario(), cargo: "Vistoriador" + (u.perfil && PERF[u.perfil] ? " (" + PERF[u.perfil] + ")" : ""), mat: matDe(u), sup: u.sup || "", como: "pelo próprio acesso", em };
+    const ass = { uid, nome: usuario(), cargo: "Vistoriador" + (u.perfil && PERF[u.perfil] ? " (" + PERF[u.perfil] + ")" : ""), mat: matFull(u), sup: u.sup || "", como: "pelo próprio acesso", em };
     ass.cod = await codVerif({ id: "vist-" + id, processo: p.processo || "", uid, em, st: "JA" });
     Object.keys(S.sigv || {}).forEach((k) => { if (k.startsWith(px)) delete S.sigv[k]; });
     return { ass };
@@ -7345,7 +7354,7 @@ function montar(root) {
     if (ds.vassexec) { const id = ds.vassexec, p = S.proc.find((q) => q.id === id), r = R(p); if (!p || !r.execucao || !podeAssExec(p)) return;
       const px = pxAss("x" + id), uid = meuId(), erro = await conferirAss(px, uid); if (erro) { toast("Assinatura: " + erro); return; }
       const u = (acesso && acesso[uid]) || {}, em = new Date().toISOString();
-      const ass = { uid, nome: usuario(), cargo: (typeof cargoDe === "function" ? cargoDe(u) : "") || "Supervisor", mat: matDe(u), sup: execSup(p), como: "pelo próprio acesso", em };
+      const ass = { uid, nome: usuario(), cargo: (typeof cargoDe === "function" ? cargoDe(u) : "") || "Supervisor", mat: matFull(u), sup: execSup(p), como: "pelo próprio acesso", em };
       ass.cod = await codVerif({ id: "vist-" + id, processo: p.processo || "", uid, em, st: "SIM" });
       if (await gravar([id], { execucao: { ...r.execucao, ass } })) { Object.keys(S.sigv || {}).forEach((k) => { if (k.startsWith(px)) delete S.sigv[k]; }); toast("Relatório assinado"); render(); } return; }
     if (ds.vassinar) { const a = await assinarVist(ds.vassinar); if (a.erro) { toast("Assinatura: " + a.erro); return; } if (await gravar([ds.vassinar], { ass: a.ass })) toast("Relatório assinado"); return; }
@@ -7589,7 +7598,7 @@ const modoTeste=()=>isGerente()&&!!ls.get("gpe_teste",false);
 const tipoAss=px=>px==="rS"||px==="eA"?"rel":"chk";
 // checklist: quem está liberado assina pelo próprio acesso, só com a senha de assinatura (sem matrícula)
 const supAssinaProprio=(sup,tipo="chk")=>modoTeste()||(!!sessao&&podeAssinar(sessao.id,tipo)&&(tipo==="chk"||(travado()?sessao.sup===sup:(!sup||noEscopo(sup)))));
-const assTeste=sup=>({uid:sessao.id,nome:sessao.nome,sup:sup||"",cargo:"Gerente – ASSINATURA DE TESTE"+(sup?" pela "+sup:""),mat:matDe(acesso?.[sessao.id]||{}),como:"MODO TESTE do gerente – sem validade",teste:true});
+const assTeste=sup=>({uid:sessao.id,nome:sessao.nome,sup:sup||"",cargo:"Gerente – ASSINATURA DE TESTE"+(sup?" pela "+sup:""),mat:matFull(acesso?.[sessao.id]||{}),como:"MODO TESTE do gerente – sem validade",teste:true});
 // matrícula + senha de assinatura; se a pessoa ainda não tem senha de assinatura, cria ali mesmo (confirmando a senha de entrar dela)
 const sigMatHtml=(idMat,idPin,rot)=>`<div class="row2"><label class="f">${rot}<input id="${idMat}" class="sigmat" data-pin="${idPin}" autocomplete="off" placeholder="ex.: m859209"></label><label class="f" id="${idPin}W">Senha <small class="note">(a mesma de entrar no app)</small><input id="${idPin}" type="password" autocomplete="off"></label></div>
   <div class="signovo" id="${idPin}Novo" hidden><p class="note" style="margin:0"><b>Primeira assinatura de <span data-nome></span>.</b> Crie agora a senha de assinatura (pelo menos 6 caracteres, diferente da senha de entrar no app). Ela vale como a assinatura dele: não passe para ninguém.</p>
@@ -7605,7 +7614,7 @@ async function senhaPorMat(idPin,a){
   return await senhaAssOk(a[0],p)?"":"senha de assinatura não confere";
 }
 const gerAssina=()=>isGerente()&&!modoTeste();
-const assGerente=sup=>({uid:sessao.id,nome:sessao.nome,sup:sup||"",cargo:"Gerente"+(sup?" – assinando pela "+sup:""),mat:matDe(acesso?.[sessao.id]||{}),como:"pelo próprio acesso (gerente)",gerente:true});
+const assGerente=sup=>({uid:sessao.id,nome:sessao.nome,sup:sup||"",cargo:"Gerente"+(sup?" – assinando pela "+sup:""),mat:matFull(acesso?.[sessao.id]||{}),como:"pelo próprio acesso (gerente)",gerente:true});
 const sigGerHtml=(px,sup,matIds,rot)=>`<p class="note" style="margin:6px 0 0"><b>Assinatura do gerente</b> · assina como <b>${esc(sessao.nome)}</b>, Gerente${sup?`, pela <b>${esc(sup)}</b>`:""}, com a sua senha de assinatura.</p>${sigFormHtml(px,sessao.id)}${["kE","kR"].includes(px)?"":`
   <details class="sigoutro"><summary>Outro supervisor vai assinar neste aparelho</summary><p class="note" style="margin:6px 0">Preenchendo a matrícula abaixo, vale a assinatura do supervisor (e não a do gerente).</p>${sigMatHtml(matIds[0],matIds[1],rot)}</details>`}`;
 const sigBlocoHtml=(px,sup)=>modoTeste()
@@ -7618,7 +7627,7 @@ const sigBlocoHtml=(px,sup)=>modoTeste()
 async function assinante(px,sup){
   if(modoTeste()){ const r=await conferirAss(px,sessao.id); if(r) return {erro:r}; return assTeste(sup); }
   if(gerAssina()&&!matKey($("#"+px+"Mat")?.value||"")){ const r=await conferirAss(px,sessao.id); if(r) return {erro:r}; return assGerente(sup); }
-  if(supAssinaProprio(sup,tipoAss(px))){ const r=await conferirAss(px,sessao.id); if(r) return {erro:r}; return {uid:sessao.id,nome:sessao.nome,sup:sessao.sup,cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matDe(acesso?.[sessao.id]||{}),como:"pelo próprio acesso"}; }
+  if(supAssinaProprio(sup,tipoAss(px))){ const r=await conferirAss(px,sessao.id); if(r) return {erro:r}; return {uid:sessao.id,nome:sessao.nome,sup:sessao.sup,cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matFull(acesso?.[sessao.id]||{}),como:"pelo próprio acesso"}; }
   const m=$("#"+px+"Mat")?.value;
   if(!matKey(m)) return {erro:"matrícula e senha de assinatura do supervisor"};
   const a=acharMat(m), u=a?.[1];
@@ -7626,7 +7635,7 @@ async function assinante(px,sup){
   if(!podeAssinar(a[0],tipoAss(px))) return {erro:`${u.nome} não está liberado para assinar ${tipoAss(px)==="rel"?"o relatório de serviço":"o checklist"} (Acessos → Gerenciar → Acessos desta pessoa)`};
   if(sup&&travadoU(u)&&u.sup!==sup) return {erro:`essa matrícula é da ${u.sup||"outra turma"}; quem assina é o supervisor da ${sup}`};
   const rs=await senhaPorMat(px+"Pin",a); if(rs) return {erro:rs==="senha de assinatura"?"senha de assinatura do supervisor":rs==="senha de assinatura não confere"?"senha de assinatura do supervisor não confere":rs};
-  return {uid:a[0],nome:u.nome,sup:u.sup,cargo:cargoDe(u),mat:matDe(u),como:"assinado no aparelho de "+(sessao?.nome||"outro usuário")};
+  return {uid:a[0],nome:u.nome,sup:u.sup,cargo:cargoDe(u),mat:matFull(u),como:"assinado no aparelho de "+(sessao?.nome||"outro usuário")};
 }
 // o que fugiu do esperado: situação (seção 1) e itens com NÃO (seção 2)
 function chkAlertas(c){
@@ -7645,8 +7654,8 @@ const ASS_COL="assinaturas"; let assins={}; // uid -> {salt,hash,nome,em}
 const dataBR=iso=>{const d=new Date(iso);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
 const cargoDe=u=>(cargoNome(u)||"Supervisor")+(u?.sup?" – "+u.sup:"");
 const SELO=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="20" fill="none" stroke="#005f27" stroke-width="3"/><circle cx="32" cy="24" r="15" fill="#0d880b"/><path d="M25 24.5l5 5L40 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="31" width="14" height="11" rx="2" fill="#f37020"/><path d="M47.5 31v-3a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#f37020" stroke-width="2.4"/><text x="32" y="53" text-anchor="middle" font-size="8" font-weight="700" fill="#005f27" font-family="Arial,sans-serif">assinatura</text><text x="32" y="62" text-anchor="middle" font-size="8" font-weight="700" fill="#005f27" font-family="Arial,sans-serif">eletrônica</text></svg>`;
-const assinHtml=(t,a)=>a&&a.em?`<div class="sigsei">${t||a.teste?`<span class="sl">${esc(t||"")}${a.teste?`<span class="tagteste">🧪 ASSINATURA DE TESTE</span>`:""}</span>`:""}<div class="sgb"><div class="sgi">${SELO}</div><p>Documento assinado eletronicamente por <b>${esc(a.nome)}</b>, <b>${esc(a.cargo||(a.sup?"Supervisor – "+a.sup:"Supervisor"))}</b>, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${esc(a.mat||"—")}) no sistema GPE Gestão – COMURG.${a.cod?`<small>Código verificador: <b>${esc(a.cod)}</b>${a.como?" · "+esc(a.como):""}</small>`:""}</p></div></div>`:"";
-const opHtml=o=>o?`<div class="sigsei"><span class="sl">Operador que encerrou o turno</span><p class="note" style="margin:0"><b style="color:var(--ink)">${esc(o.nome)}</b> · matrícula ${esc(o.mat||"—")} · identificado pelo supervisor na entrega.</p></div>`:"";
+const assinHtml=(t,a)=>a&&a.em?`<div class="sigsei">${t||a.teste?`<span class="sl">${esc(t||"")}${a.teste?`<span class="tagteste">🧪 ASSINATURA DE TESTE</span>`:""}</span>`:""}<div class="sgb"><div class="sgi">${SELO}</div><p>Documento assinado eletronicamente por <b>${esc(a.nome)}</b>, <b>${esc(a.cargo||(a.sup?"Supervisor – "+a.sup:"Supervisor"))}</b>, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${esc(matShow(a.mat)||"—")}) no sistema GPE Gestão – COMURG.${a.cod?`<small>Código verificador: <b>${esc(a.cod)}</b>${a.como?" · "+esc(a.como):""}</small>`:""}</p></div></div>`:"";
+const opHtml=o=>o?`<div class="sigsei"><span class="sl">Operador que encerrou o turno</span><p class="note" style="margin:0"><b style="color:var(--ink)">${esc(o.nome)}</b> · matrícula ${esc(matShow(o.mat)||"—")} · identificado pelo supervisor na entrega.</p></div>`:"";
 const codVerif=async(obj)=>(await hashSha("gpe-verif",JSON.stringify(obj))).slice(0,10).toUpperCase(); // código de verificação continua igual ao de antes
 // bloco de senha: quem ainda não tem senha de assinatura cria ali mesmo (confirmando a senha de entrar)
 // primeira assinatura com a senha inicial 654321; depois dela o app pede para a pessoa cadastrar a senha própria
@@ -7967,7 +7976,7 @@ function abrirChk(c){
     if(gerAssina()&&!matKey($("#kfRecMat")?.value||"")){ const r=await conferirAss("kR",sessao.id); if(r) return {erro:"Falta / erro: "+r+"."}; return assGerente(c.recebe?.sup||""); }
     if(supAssinaProprio(c.recebe?.sup||"","chk")){
       const r=await conferirAss("kR",sessao.id); if(r) return {erro:"Falta / erro: "+r+"."};
-      return {uid:sessao.id,nome:sessao.nome,sup:sessao.sup,cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matDe(acesso?.[sessao.id]||{}),como:"pelo próprio acesso"};
+      return {uid:sessao.id,nome:sessao.nome,sup:sessao.sup,cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matFull(acesso?.[sessao.id]||{}),como:"pelo próprio acesso"};
     }
     const m=$("#kfRecMat").value;
     if(!matKey(m)) return {erro:"Falta: matrícula e senha de assinatura de quem recebe."};
@@ -7975,7 +7984,7 @@ function abrirChk(c){
     if(!u||!u.ativo) return {erro:"Matrícula de quem recebe não encontrada ou desativada."};
     if(!podeAssinar(a[0],"chk")) return {erro:u.nome+" não está liberado para assinar o checklist."};
     const rs=await senhaPorMat("kfRecPin",a); if(rs) return {erro:rs==="senha de assinatura"?"Falta: senha de assinatura de quem recebe.":rs==="senha de assinatura não confere"?"Senha de assinatura de quem recebe não confere.":"Não foi possível: "+rs+"."};
-    return {uid:a[0],nome:u.nome,sup:u.sup||c.recebe?.sup||"",cargo:cargoDe(u),mat:matDe(u),como:"assinado no aparelho de "+(sessao?.nome||"outro usuário")};
+    return {uid:a[0],nome:u.nome,sup:u.sup||c.recebe?.sup||"",cargo:cargoDe(u),mat:matFull(u),como:"assinado no aparelho de "+(sessao?.nome||"outro usuário")};
   };
   if(receber){
     $("#kRecusarAbre").onclick=()=>{ const bx=$("#kRecusaBox"); bx.hidden=!bx.hidden; if(!bx.hidden){ bx.scrollIntoView({block:"center",behavior:"smooth"}); $("#kfRecusaMot").focus(); } };
@@ -8005,7 +8014,7 @@ function abrirChk(c){
       const r=await conferirAss("kV",sessao.id); if(r) return erro("Assinatura: "+r+".");
       if(!db) return erro("Sem conexão com o banco. Tente de novo quando a internet voltar.");
       const agora=new Date().toISOString(), body={...c}; delete body.id;
-      body.validacao={decisao:dec,obs,uid:sessao.id,nome:sessao.nome,sup:"",cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matDe(acesso?.[sessao.id]||{}),como:"pelo próprio acesso",em:agora};
+      body.validacao={decisao:dec,obs,uid:sessao.id,nome:sessao.nome,sup:"",cargo:cargoDe(acesso?.[sessao.id]||sessao),mat:matFull(acesso?.[sessao.id]||{}),como:"pelo próprio acesso",em:agora};
       body.validacao.cod=await codVerif({id:c.id,recusa:c.recusa?.cod,validacao:{uid:sessao.id,em:agora,dec,obs}});
       body.log=[...(c.log||[]),{em:agora,por:sessao.nome,acao:"Validou a recusa: "+(dec==="PROCEDE"?"procede":"não procede")}].slice(-20);
       const b=$("#kValidar"); b.disabled=true; b.textContent="Salvando…";
@@ -8343,7 +8352,7 @@ let SELO_PNG="";
 async function seloPng(){ if(SELO_PNG) return SELO_PNG; const svg=SELO.replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ');
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); await img.decode();
   const cv=document.createElement("canvas"); cv.width=256; cv.height=256; const x=cv.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,256,256); x.drawImage(img,0,0,256,256); SELO_PNG=cv.toDataURL("image/png"); return SELO_PNG; }
-const fsig=(t,a)=>a&&a.em?`<div><div class="sl">${esc(t)}${a.teste?` <span style="background:#f59e0b;color:#1a1a1a;font-weight:800;padding:1px 6px;border-radius:4px">ASSINATURA DE TESTE – SEM VALIDADE</span>`:""}</div><div class="sg"><div class="i">${SELO_PNG?`<img src="${SELO_PNG}" alt="">`:SELO}</div><p>Documento assinado eletronicamente por <b>${esc(a.nome)}</b>, <b>${esc(a.cargo||"Supervisor")}</b>, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${esc(a.mat||"—")}) no sistema GPE Gestão – COMURG.${a.cod?`<small>Código verificador: <b>${esc(a.cod)}</b>${a.como?" · "+esc(a.como):""}</small>`:""}</p></div></div>`:"";
+const fsig=(t,a)=>a&&a.em?`<div><div class="sl">${esc(t)}${a.teste?` <span style="background:#f59e0b;color:#1a1a1a;font-weight:800;padding:1px 6px;border-radius:4px">ASSINATURA DE TESTE – SEM VALIDADE</span>`:""}</div><div class="sg"><div class="i">${SELO_PNG?`<img src="${SELO_PNG}" alt="">`:SELO}</div><p>Documento assinado eletronicamente por <b>${esc(a.nome)}</b>, <b>${esc(a.cargo||"Supervisor")}</b>, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${esc(matShow(a.mat)||"—")}) no sistema GPE Gestão – COMURG.${a.cod?`<small>Código verificador: <b>${esc(a.cod)}</b>${a.como?" · "+esc(a.como):""}</small>`:""}</p></div></div>`:"";
 const fhead=(t1,t2)=>`<div class="fh"><img src="${LOGO_FULL}" alt="COMURG"><div class="tt"><div class="org">Companhia de Urbanização de Goiânia – COMURG · Gerência de Poda e Extirpação – DIRSEN</div><h1>${t1}</h1><h2>${t2}</h2></div></div><div class="band"></div>`;
 function chkDocHtml(c){
   const kv=(a,b,c2,d)=>`<tr><td class="k">${a}</td><td>${b}</td><td class="k">${c2}</td><td>${d}</td></tr>`;
@@ -11884,12 +11893,12 @@ function orcDocHtml(o){
         <tr class="tot"><td>Servidores (equipe)</td><td class="c">${X.serv||"—"}</td></tr><tr class="tot"><td>Prazo para execução</td><td class="c">${X.dias?X.dias+(X.dias>1?" dias":" dia"):"—"}</td></tr></table>`; })()}
     <div class="info"><div><div>Emissão: <b>${fmtD(o.data)}</b></div><div>Validade da proposta: ${+o.validade||30} dias após a emissão (até ${fmtD(iso(vd))})</div></div><div class="tg">TOTAL GERAL:&nbsp;&nbsp; R$ ${nf2(orcTotal(o))}</div></div>
     ${o.nota?`<div class="nota"><b>Nota técnica:</b> ${esc(o.nota)}</div>`:`<div class="nota"><b>Nota técnica:</b></div>`}
-    <div class="ass"><div>Ass. Responsável pela Vistoria</div><b>${esc(o.resp?.nome||"")}</b><div>${esc(o.resp?.cargo||"")}</div><div>${o.resp?.reg?"Matrícula "+esc(o.resp.reg):""}</div></div>
+    <div class="ass"><div>Ass. Responsável pela Vistoria</div><b>${esc(o.resp?.nome||"")}</b><div>${esc(o.resp?.cargo||"")}</div><div>${o.resp?.reg?"Matrícula "+esc(matShow(o.resp.reg)):""}</div></div>
   </div></div>`;
 }
 function abrirOrc(o0){
   if(!podeOrc()) return;
-  const novo=!o0, R=ls.get("gpe_orc_resp",{nome:sessao?.nome||"",cargo:cargoNome(acesso?.[sessao?.id]||sessao)||"",reg:matDe(acesso?.[sessao?.id]||{})||""});
+  const novo=!o0, R=ls.get("gpe_orc_resp",{nome:sessao?.nome||"",cargo:cargoNome(acesso?.[sessao?.id]||sessao)||"",reg:matFull(acesso?.[sessao?.id]||{})||""});
   const o=o0?JSON.parse(JSON.stringify(o0)):{num:orcNum(),data:hoje(),validade:30,escopo:"Serviços de Poda e Extirpação de Árvores",solicitante:"",local:"",processo:"",itens:[{...ORC_CAT[0],q:1}],nota:"",resp:R,ger:escDirop()?"DIROP":"DIRSEN"};
   const host=$("#sheetHost");
   const catOpts=sel=>ORC_CAT.map(c=>`<option value="${c.c}"${c.c===sel?" selected":""}>${c.c} · ${esc(ITENS.find(i=>i.c===c.c).d)} · ${brl(c.p)}</option>`).join("")+`<option value="LIVRE"${sel==="LIVRE"?" selected":""}>Outro item (digitar)</option>`;
@@ -12113,7 +12122,7 @@ const rmAssK=n=>{ const k=rmNorm(n).replace(/[^A-Z0-9 ]/g,""); return k==="ANILD
 const rmNomeBate=(a,b)=>{ a=rmAssK(a); b=rmAssK(b); if(!a||!b) return false; if(a===b) return true; const P=x=>x.split(" ").filter(w=>w&&!["DA","DE","DO","DAS","DOS","E"].includes(w)); const A=P(a), B=P(b); if(!A.length||!B.length||A[0]!==B[0]) return false; const [c,l]=A.length<=B.length?[A,B]:[B,A]; return c.length>=2&&c.every(w=>l.includes(w)); };
 const rmEuNomes=()=>{ const L=[sessao?.nome,acesso?.[sessao?.id]?.nome].filter(Boolean).map(rmAssK); const S=new Set(L); S.has=k=>L.some(n=>rmNomeBate(n,k)); return S; };
 // 09/12/2026: matrícula completa de quem assina a R.M (do cadastro em Acessos; se já assinou, a da assinatura)
-const rmMatDe=(nm,a)=>{ if(a&&a.mat&&!a.por) return String(a.mat); try{ const u=Object.values(acesso||{}).find(u=>u&&u.nome&&rmNomeBate(u.nome,nm)); return u?String(u.matricula||"").trim():""; }catch(e){ return ""; } };
+const rmMatDe=(nm,a)=>{ if(a&&a.mat&&!a.por) return matShow(a.mat); try{ const u=Object.values(acesso||{}).find(u=>u&&u.nome&&rmNomeBate(u.nome,nm)); return u?matShow(u.matricula):""; }catch(e){ return ""; } };
 // o diretor assina à mão (no papel): não entra na assinatura eletrônica
 const rmManual=c=>/DIRETOR/.test(rmNorm(c));
 const rmSignersTodos=r=>[...(r.aut||[]).map(x=>["aut",...x]),...(r.rec||[]).map(x=>["rec",...x])].filter(x=>x[1]);
@@ -12233,7 +12242,7 @@ function rmDoc(r,larg){ larg=larg||794; // R.M no modelo da planilha (para impri
     <tr><td colspan="6" style="${td};text-align:center;font-weight:700;font-size:11px">${[r.ini||r.fim?`Será utilizado no período de ${esc(fmtD(r.ini))} a ${esc(fmtD(r.fim))}`:"",...obsL.map(esc)].filter(Boolean).length?"OBS. "+[r.ini||r.fim?`Será utilizado no período de ${esc(fmtD(r.ini))} a ${esc(fmtD(r.fim))}`:"",...obsL.map(esc)].filter(Boolean).join(" · "):""}</td></tr></table>
   <div style="font-size:10px;font-weight:700;margin:2px 0">${esc(usa)}</div>
   ${(()=>{ const A=rmOrdena((r.aut||[]).filter(x=>x&&x[0])), B=rmOrdena((r.rec||[]).filter(x=>x&&x[0])), ca=Math.max(1,Math.min(larg>900?4:3,A.length)), cb=Math.max(1,Math.min(larg>900?4:2,B.length));
-    const grade=(L,n)=>`<div style="display:grid;grid-template-columns:repeat(${n},1fr)">${L.map(([nm,c])=>{ const a=(r.ass||{})[rmAssK(nm)]; return `<div class="rmass" style="border:1px solid #1f5c33;padding:${a?"8px":"70px"} 8px 6px;text-align:center;position:relative">${a?`<div style="border:1.5px solid #138A12;border-radius:6px;color:#0b5e0a;padding:4px 6px;margin:0 6px 6px;font-size:9px;line-height:1.35;text-align:left;min-height:48px;box-sizing:border-box">${a.por?`✍ <b>Assinado eletronicamente por ${esc(a.por.nome)}</b>${a.por.cargo?" ("+esc(a.por.cargo)+")":""}${a.por.mat?" · matrícula "+esc(a.por.mat):""}<br>em nome de ${esc(a.nome)} (titular, por autorização)<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}`:`✍ <b>Assinado eletronicamente</b> por ${esc(a.nome)}<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}${a.mat?" · matrícula "+esc(a.mat):""}`}<br>Código de verificação: <b>${esc(a.cod||"")}</b></div>`:""}<div style="border-top:1px solid #1f5c33;margin:0 10px 4px"></div><b style="font-size:10px">${esc(nm)}</b><div style="font-size:9px">${esc(c||"")}</div>${(()=>{ const m=rmMatDe(nm,a); return m?`<div style="font-size:9px">Matrícula: <b>${esc(m)}</b></div>`:`<div style="font-size:9px">Matrícula: ______________</div>`; })()}</div>`; }).join("")}</div>`;
+    const grade=(L,n)=>`<div style="display:grid;grid-template-columns:repeat(${n},1fr)">${L.map(([nm,c])=>{ const a=(r.ass||{})[rmAssK(nm)]; return `<div class="rmass" style="border:1px solid #1f5c33;padding:${a?"8px":"70px"} 8px 6px;text-align:center;position:relative">${a?`<div style="border:1.5px solid #138A12;border-radius:6px;color:#0b5e0a;padding:4px 6px;margin:0 6px 6px;font-size:9px;line-height:1.35;text-align:left;min-height:48px;box-sizing:border-box">${a.por?`✍ <b>Assinado eletronicamente por ${esc(a.por.nome)}</b>${a.por.cargo?" ("+esc(a.por.cargo)+")":""}${a.por.mat?" · matrícula "+esc(matShow(a.por.mat)):""}<br>em nome de ${esc(a.nome)} (titular, por autorização)<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}`:`✍ <b>Assinado eletronicamente</b> por ${esc(a.nome)}<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}${a.mat?" · matrícula "+esc(matShow(a.mat)):""}`}<br>Código de verificação: <b>${esc(a.cod||"")}</b></div>`:""}<div style="border-top:1px solid #1f5c33;margin:0 10px 4px"></div><b style="font-size:10px">${esc(nm)}</b><div style="font-size:9px">${esc(c||"")}</div>${(()=>{ const m=rmMatDe(nm,a); return m?`<div style="font-size:9px">Matrícula: <b>${esc(m)}</b></div>`:`<div style="font-size:9px">Matrícula: ______________</div>`; })()}</div>`; }).join("")}</div>`;
     return `<div style="display:grid;grid-template-columns:${ca}fr ${cb}fr;gap:0;margin-top:2px;align-items:start"><div><div style="${th};font-size:12px;background:#138A12!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact">Autorizado por:</div>${grade(A,ca)}</div><div><div style="${th};font-size:12px;background:#F07322!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact">Recebido por:</div>${grade(B,cb)}</div></div>`; })()}
   <div style="font-size:10px;margin-top:8px;text-align:right">Goiânia: ____/____/______</div>
   <div style="display:flex;height:4px;margin-top:8px;border-radius:2px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact"><i style="flex:1.3;background:#F07322"></i><i style="flex:3;background:#138A12"></i><i style="flex:1.2;background:#005E2A"></i><i style="flex:1;background:#41409A"></i></div><div style="font-size:8px;color:#777;margin-top:4px">Lançada no GPE Gestão por ${esc(r.por||"")}${r.em?" em "+esc(new Date(r.em).toLocaleString("pt-BR")):""}</div></div>`; }
@@ -12534,7 +12543,7 @@ function combDocHtml(f){ if(/LUISMAR/i.test(f?.aut?.[0]||"")) f={...f,aut:["WILI
   const td="border:1px solid #333;padding:1px 4px;font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:hidden", th=td+";background:#d9e7dc;font-weight:700;text-align:center", ttl="background:#138A12;color:#fff;font-weight:800;padding:2px 6px;font-size:10px;line-height:1.25;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact";
   const per=`SERÁ UTILIZADA NO PERÍODO DE ${fmtD(f.ini)} A ${fmtD(f.fim)}`;
   // 10/12/2026: assinatura eletrônica com o MESMO visual das outras R.Ms (quadro verde com nome, data, matrícula e código de verificação)
-  const selo=a=>`<div style="border:1.5px solid #138A12;border-radius:6px;color:#0b5e0a;padding:3px 6px;margin:0 6px 4px;font-size:9px;line-height:1.3;text-align:left;box-sizing:border-box">${a.por?`✍ <b>Assinado eletronicamente por ${esc(a.por.nome)}</b>${a.por.cargo?" ("+esc(a.por.cargo)+")":""}${a.por.mat?" · matrícula "+esc(a.por.mat):""}<br>em nome de ${esc(a.nome)} (titular, por autorização)<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}`:`✍ <b>Assinado eletronicamente</b> por ${esc(a.nome)}<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}${a.mat?" · matrícula "+esc(a.mat):""}`}<br>Código de verificação: <b>${esc(a.cod||"")}</b></div>`;
+  const selo=a=>`<div style="border:1.5px solid #138A12;border-radius:6px;color:#0b5e0a;padding:3px 6px;margin:0 6px 4px;font-size:9px;line-height:1.3;text-align:left;box-sizing:border-box">${a.por?`✍ <b>Assinado eletronicamente por ${esc(a.por.nome)}</b>${a.por.cargo?" ("+esc(a.por.cargo)+")":""}${a.por.mat?" · matrícula "+esc(matShow(a.por.mat)):""}<br>em nome de ${esc(a.nome)} (titular, por autorização)<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}`:`✍ <b>Assinado eletronicamente</b> por ${esc(a.nome)}<br>em ${esc(new Date(a.em).toLocaleString("pt-BR"))}${a.mat?" · matrícula "+esc(matShow(a.mat)):""}`}<br>Código de verificação: <b>${esc(a.cod||"")}</b></div>`;
   const nome=(n,c,mat)=>{ const a=n&&f.ass?f.ass[rmAssK(n)]:null, m=n?((()=>{ try{ return rmMatDe(n,a)||mat; }catch(e){ return mat; } })()):mat; return `<div style="text-align:center;padding-top:${a?4:20}px">${a?selo(a):""}<div style="border-top:1px solid #333;margin:0 10px 2px"></div><b style="font-size:9.5px">${esc(n||"")}</b><div style="font-size:9.5px">${esc(c||"")}</div><div style="font-size:9.5px">Matrícula: ${m?`<b>${esc(m)}</b>`:"______________"}</div></div>`; };
   const cols=`<colgroup><col style="width:5%"><col style="width:16%"><col style="width:10%"><col style="width:19%"><col style="width:5%"><col style="width:16%"><col style="width:10%"><col style="width:19%"></colgroup>`;
   const bloco=b=>{ const E=[...b.eq]; const nL=Math.max(6,Math.ceil(E.length/2)); while(E.length<nL*2) E.push(["","",""]); const L=E.slice(0,nL), R=E.slice(nL,nL*2);
@@ -12701,7 +12710,7 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
     if(d.rmasstok!=null){ const er=t=>{ const x=$("#rmAssTErr"); if(x){ x.textContent=t; x.hidden=false; } }; const ks=[...document.querySelectorAll("[data-rmatk]")].filter(c=>c.checked).map(c=>c.dataset.rmatk); if(!ks.length) return er("Marque pelo menos uma R.M.");
       const sn=($("#rmAssTSn")||{}).value||""; if(!sn) return er("Digite a sua senha."); b.disabled=true; b.textContent="Conferindo a senha…"; let ok=false; try{ ok=await senhaConfere(sessao.id,sn); }catch(x){}
       if(!ok){ b.disabled=false; b.textContent="🔒 Assinar as marcadas"; return er("Senha não confere."); }
-      const mat=(typeof matDe==="function"?matDe(acesso?.[sessao.id]||{}):"")||""; let n=0; const falhou=[];
+      const mat=(typeof matFull==="function"?matFull(acesso?.[sessao.id]||{}):"")||""; let n=0; const falhou=[];
       for(const kk of ks){ try{ const r=assins[kk]?rmDocNomes(rmCcFix(assins[kk])):null; if(!r) continue; const me=rmMinhaAss({...r,_k:kk}); if(!me) continue; b.textContent=`Assinando ${n+1} de ${ks.length}…`;
           const em=new Date().toISOString(), k=rmAssK(me[1]), cod=await codVerif({rm:kk,nota:r.nota,cc:r.cc,itens:r.itens,quem:k,uid:sessao.id,em});
           const por=me[3]==="deleg"?{nome:String(acesso?.[sessao.id]?.nome||sessao.nome||"").toUpperCase(),uid:sessao.id,mat,cargo:(typeof cargoNome==="function"?cargoNome(acesso?.[sessao.id]||sessao):"")||""}:null;
@@ -12711,7 +12720,7 @@ function abrirRM(aba){ if(!rmVe()) return; if(aba) RM_UI.aba=aba; if(!rmPode()&&
     if(d.rmassok){ const r=assins[d.rmassok]?rmDocNomes(rmCcFix(assins[d.rmassok])):null, er=t=>{ const x=$("#rmAssErr"); if(x){ x.textContent=t; x.hidden=false; } }; if(!r) return; const me=rmMinhaAss({...r,_k:d.rmassok}); if(!me) return er("Seu nome não está entre quem assina esta R.M (ou já assinou).");
       const sn=($("#rmAssSn")||{}).value||""; if(!sn) return er("Digite a sua senha."); b.disabled=true; b.textContent="Conferindo a senha…"; let ok=false; try{ ok=await senhaConfere(sessao.id,sn); }catch(x){}
       if(!ok){ b.disabled=false; b.textContent="🔒 Assinar"; return er("Senha não confere."); }
-      const em=new Date().toISOString(), mat=(typeof matDe==="function"?matDe(acesso?.[sessao.id]||{}):"")||"", k=rmAssK(me[1]);
+      const em=new Date().toISOString(), mat=(typeof matFull==="function"?matFull(acesso?.[sessao.id]||{}):"")||"", k=rmAssK(me[1]);
       const cod=await codVerif({rm:d.rmassok,nota:r.nota,cc:r.cc,itens:r.itens,quem:k,uid:sessao.id,em});
       const por=me[3]==="deleg"?{nome:String(acesso?.[sessao.id]?.nome||sessao.nome||"").toUpperCase(),uid:sessao.id,mat,cargo:(typeof cargoNome==="function"?cargoNome(acesso?.[sessao.id]||sessao):"")||""}:null;
       const doc={...r,ass:{...(r.ass||{}),[k]:{nome:me[1],cargo:me[2]||"",lado:me[0],uid:sessao.id,mat,em,cod,...(por?{por}:{})}}}; delete doc._k;
@@ -13645,7 +13654,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fis
     const ok=ev.target.closest("[data-fosok]"); if(!ok) return; const er=box.querySelector("#fosErr");
     ok.disabled=true; const r=await conferirAss("fosF",sessao.id); if(r){ er.textContent="Assinatura: "+r; er.hidden=false; ok.disabled=false; return; }
     const em=new Date().toISOString(), cod=Math.random().toString(36).slice(2,8).toUpperCase();
-    if(await fisOsAtualiza(g,{fim:{por:sessao.nome,uid:sessao.id,em,ass:{nome:sessao.nome,uid:sessao.id,mat:matDe(acesso?.[sessao.id]||{}),cargo:supFisEu()?"Supervisor (sem fiscal)":"Fiscal de turma",em,cod}}},`${supFisEu()?"Supervisor (sem fiscal)":"Fiscal"} assinou e finalizou a O.S nº ${g.os.num}`)){ box.remove(); const nb=await fisBaixaAuto(g); toast("O.S assinada e finalizada."+(nb?" A baixa já foi lançada com o que você informou: o supervisor revisa e completa.":" O supervisor já pode dar a baixa."),6000); }
+    if(await fisOsAtualiza(g,{fim:{por:sessao.nome,uid:sessao.id,em,ass:{nome:sessao.nome,uid:sessao.id,mat:matFull(acesso?.[sessao.id]||{}),cargo:supFisEu()?"Supervisor (sem fiscal)":"Fiscal de turma",em,cod}}},`${supFisEu()?"Supervisor (sem fiscal)":"Fiscal"} assinou e finalizou a O.S nº ${g.os.num}`)){ box.remove(); const nb=await fisBaixaAuto(g); toast("O.S assinada e finalizada."+(nb?" A baixa já foi lançada com o que você informou: o supervisor revisa e completa.":" O supervisor já pode dar a baixa."),6000); }
     else { ok.disabled=false; er.textContent="Não foi possível salvar agora. Tente de novo."; er.hidden=false; } }; });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fisrec],[data-fisstart]"); if(!b||!(ehFiscal()||supFisEu())) return;
   const key=b.dataset.fisrec||b.dataset.fisstart, g=fisOsGrupos(30).find(x=>(x.os.num||x.os.em)===key); if(!g) return toast("O.S não encontrada.");
@@ -13716,11 +13725,11 @@ function sigPad(cv){ const ctx=cv.getContext("2d"); let feito=false, ativo=false
       if(x1<=x0) return null; const m=12; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w,x1+m); y1=Math.min(h,y1+m);
       const e=Math.min(1,600/(x1-x0)), o=document.createElement("canvas"); o.width=Math.round((x1-x0)*e); o.height=Math.round((y1-y0)*e); o.getContext("2d").drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height); return o.toDataURL("image/png"); } }; }
 const termoPadHtml=(id,tit)=>`<div class="tr-pad"><b>${tit}</b><div class="tr-box"><canvas id="${id}"></canvas><span class="tr-x">✕</span><span class="tr-base"></span><span class="tr-hint">Assine aqui com o dedo</span></div><button type="button" class="btn sec" data-trlimpa="${id}" style="min-height:36px">Limpar</button></div>`;
-const termoMat=()=>String(acesso?.[sessao?.id]?.matricula||"").replace(/^m/i,"");
+const termoMat=()=>matShow(acesso?.[sessao?.id]?.matricula||"");
 // colhe o termo: devolve o objeto do termo, ou null se cancelar
 function termoColher(r,g){ return new Promise(res=>{ const mid={}, box=document.createElement("div"); box.className="sheet"; box.style.zIndex=50;
   const membros=((g?.os?.membros)||[]).map(m=>m.nome).filter(Boolean);
-  const tst=i=>`<div class="tr-t"><b>Testemunha ${i}</b><label class="f">Nome<input id="trT${i}N" list="trEq" autocomplete="off" placeholder="Funcionário da COMURG"></label><label class="f">Matrícula<input id="trT${i}M" inputmode="numeric" autocomplete="off"></label>${termoPadHtml("trT"+i+"S","Assinatura da testemunha "+i)}</div>`;
+  const tst=i=>`<div class="tr-t"><b>Testemunha ${i}</b><label class="f">Nome<input id="trT${i}N" list="trEq" autocomplete="off" placeholder="Funcionário da COMURG"></label><label class="f">Matrícula completa<input id="trT${i}M" autocomplete="off" placeholder="Ex.: 853852-02"></label>${termoPadHtml("trT"+i+"S","Assinatura da testemunha "+i)}</div>`;
   box.innerHTML=`<div class="panel" role="dialog" aria-label="Termo de responsabilidade"><style>
     .tr-box{position:relative;border:2px dashed #0f870c;border-radius:12px;background:#fbfdfb;touch-action:none;overflow:hidden}.tr-box canvas{display:block;width:100%;height:170px;touch-action:none}
     .tr-hint{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#8aa293;font-size:14px;pointer-events:none}.tr-box.on .tr-hint{display:none}
@@ -13802,7 +13811,7 @@ function termoDocHtml(r){ const t=r.termoResp; if(!t) return ""; const L=t.local
     <tr><td class="k">Processo / O.S</td><td>${esc([L.proc,L.ped?"PED "+L.ped:"",L.os?"O.S "+L.os:""].filter(Boolean).join(" · ")||"—")}</td><td class="k">Parecer técnico</td><td>${esc(L.parecer||"—")}</td></tr>
     <tr><td class="k">Endereço</td><td colspan="3">${esc(L.end||"")}</td></tr>
     <tr><td class="k">Serviço previsto</td><td>${esc([L.servico,L.qtd].filter(Boolean).join(" · ")||"—")}</td><td class="k">Localização (GPS)</td><td>${esc(gps)}</td></tr>
-    <tr><td class="k">Equipe</td><td>${esc([L.sup,L.equipe].filter(Boolean).join(" · "))}</td><td class="k">Fiscal</td><td>${esc(F.nome||"")}${F.mat?" · mat. "+esc(F.mat):""}</td></tr></table>
+    <tr><td class="k">Equipe</td><td>${esc([L.sup,L.equipe].filter(Boolean).join(" · "))}</td><td class="k">Fiscal</td><td>${esc(F.nome||"")}${F.mat?" · matrícula "+esc(matShow(F.mat)):""}</td></tr></table>
   <p>Eu, <b>${esc(M.nome||"")}</b>, ${docTxt}, telefone <b>${esc(M.tel||(M.semTel?"NÃO INFORMADO – o(a) declarante recusou-se a fornecer":"não informado"))}</b>, na condição de <b>${esc(M.cond||"responsável")}</b> do imóvel localizado no endereço acima, <b>declaro que NÃO AUTORIZO</b> a execução do serviço acima descrito, a ser realizado pela COMURG nesta data.</p>
   <p>Declaro ainda que:</p>
   <ol><li>Fui informado(a) pela equipe da COMURG sobre o serviço, o motivo da sua necessidade e o parecer técnico que o indicou.</li>
@@ -13811,7 +13820,7 @@ function termoDocHtml(r){ const t=r.termoResp; if(!t) return ""; const L=t.local
     <li>Estou ciente de que, para a execução futura do serviço, deverei fazer uma nova solicitação aos órgãos competentes.</li></ol>
   <div class="dest">Motivo informado pelo morador: ${esc(M.motivo||"não informado")}</div>
   <div class="ass"><div>${sig(M.recusou?null:M.sig,`<span class="marca">RECUSOU-SE A ASSINAR</span>`)}<div class="lin">Assinatura do(a) morador(a)<br><b>${esc(M.nome||"")}</b></div></div>
-    <div>${sig(F.sig)}<div class="lin">Fiscal da COMURG<br><b>${esc(F.nome||"")}</b>${F.mat?" · mat. "+esc(F.mat):""}</div></div></div>
+    <div>${sig(F.sig)}<div class="lin">Fiscal da COMURG<br><b>${esc(F.nome||"")}</b>${F.mat?" · matrícula "+esc(matShow(F.mat)):""}</div></div></div>
   ${(t.testemunhas||[]).length?`<div class="sec">TESTEMUNHAS – ${M.recusou&&M.semDoc?"MORADOR RECUSOU-SE A ASSINAR E NÃO INFORMOU O DOCUMENTO":M.recusou?"MORADOR RECUSOU-SE A ASSINAR":"MORADOR NÃO INFORMOU O DOCUMENTO"}</div>
     <p>Declaramos que o(a) responsável pelo imóvel foi informado(a) do conteúdo deste termo e recusou a execução do serviço${M.recusou?", recusando-se a assinar":""}${M.semDoc?`${M.recusou?" e":", recusando-se"} a informar o documento`:""}.</p>
     <div class="ass">${t.testemunhas.map((x,i)=>`<div>${sig(x.sig)}<div class="lin">Testemunha ${i+1} – <b>${esc(x.nome)}</b><br>Matrícula ${esc(x.mat)}</div></div>`).join("")}</div>`:""}
