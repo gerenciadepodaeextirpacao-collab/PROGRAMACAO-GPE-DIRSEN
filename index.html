@@ -3241,9 +3241,11 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.17q";
+const APP_VERSAO="2026.12.17s";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.17s", d:"17/12/2026", itens:["Backup de fotos no Google Drive sem cópia repetida: confere o que já foi registrado e o que já está na pasta do Drive antes de enviar (o que já está lá só é registrado, não vai de novo); só um backup por vez (mostra quem está fazendo); grava o registro a cada 10 arquivos, então parar ou fechar o app no meio não gera repetidos","Lembrete no Início (gerente/administrador) quando fizer 15 dias ou mais do último backup de fotos no Drive"]},
+  {v:"2026.12.17r", d:"17/12/2026", itens:["Impacto na programação do dia: corrigido o caso em que aparecia \"Nenhum serviço programado\" mesmo a turma tendo serviços no dia (a lista agora vem de todos os registros da turma). O SERVIÇO EXTRA lançado pelo supervisor/coordenador também pergunta se afetou a programação e qual serviço foi afetado (atrasou, ficou parcial ou não executado) – o serviço afetado já vem marcado na baixa"]},
   {v:"2026.12.17q", d:"17/12/2026", itens:["Início: dois cards separados – \"Serviço extra\" (fora da programação) e \"Registro emergencial\" (galho ou árvore caída)"]},
   {v:"2026.12.17p", d:"17/12/2026", itens:["Registro emergencial (galho/árvore caída) segue a regra: o FISCAL registra na hora da execução, com as fotos tiradas na hora pela câmera; o SUPERVISOR ou COORDENADOR pode registrar depois da execução, já com as 2 fotos obrigatórias – tiradas na hora ou anexadas da galeria"]},
   {v:"2026.12.17o", d:"17/12/2026", itens:["Serviço extra voltou a ser o card \"Serviço extra\" do Início, como era (fora da programação ou emergencial). Saiu o botão \"Lançar hoje como serviço extra\" de dentro do Programar"]},
@@ -4204,7 +4206,7 @@ function extraValidUI(){ const h=$("#extraValid"); if(!h) return; h.innerHTML=""
     <label class="f" style="margin:0">Quem valida<select id="exVQuem"><option value="">Selecione…</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===sel?" selected":""}>${esc(x.nome)} – ${esc(x.cargo)}</option>`).join("")}</select></label>
     <div id="exVBox">${sel?sigFormHtml("exV",sel):""}</div>`; }
 document.addEventListener("change",e=>{ if(e.target.id==="exVQuem"){ const v=e.target.value; $("#exVBox").innerHTML=v?sigFormHtml("exV",v):""; } });
-function extraUI(){ const sec=$("#secExtra"); if(!sec) return; try{ extraValidUI(); }catch(x){} const mx=form.mode==="prog"||form.mode==="avulso"; if(mx&&!form.extraModo&&$("#extraChk").checked) form.extraModo=true; sec.hidden=!mx||!form.extraModo; const on=ehExtra(); $("#extraCampos").hidden=!on;
+function extraUI(){ try{ renderImp(); }catch(x){} const sec=$("#secExtra"); if(!sec) return; try{ extraValidUI(); }catch(x){} const mx=form.mode==="prog"||form.mode==="avulso"; if(mx&&!form.extraModo&&$("#extraChk").checked) form.extraModo=true; sec.hidden=!mx||!form.extraModo; const on=ehExtra(); $("#extraCampos").hidden=!on;
   $("#extraOutroW").hidden=$("#extraOrigem").value!=="Outro"; { const o=$("#extraJustSel").value==="Outra"; $("#extraJustLbl").textContent=o?"Escreva a justificativa (obrigatória)":"Complemento (opcional)"; $("#extraJust").placeholder=o?"Ex.: pedido urgente da gerência para atender reclamação de morador":"Ex.: nº do protocolo, nome de quem pediu"; }
   if(on){ const sup=form.sup, lim=iso(new Date(Date.now()-30*864e5)), n=todosGlobal().filter(r=>r.extra&&r.supervisao===sup&&(r.data||"")>=lim&&r.id!==form.base?.id).length;
     $("#extraCont").innerHTML=n?`Esta turma já teve <b>${n} serviço${n>1?"s":""} extra${n>1?"s":""}</b> nos últimos 30 dias.${n>=3?" <b style='color:var(--bad)'>Atenção: está ficando rotineiro – a gerência acompanha esses lançamentos.</b>":""}`:"Primeiro serviço extra desta turma nos últimos 30 dias."; }
@@ -4456,7 +4458,7 @@ function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","av
   $("#dataExecW").hidden = m==="ocorr";
   $("#stChips").querySelector('[data-v="NÃO"]').hidden = m==="avulso" || m==="ocorr";
   $("#stChips").querySelector('[data-v="PROGRAMADO"]').hidden = m!=="ocorr";
-  $("#secOc").hidden = m!=="ocorr"; $("#secImp").hidden = m!=="ocorr";
+  $("#secOc").hidden = m!=="ocorr"; $("#secImp").hidden = !(m==="ocorr"||impExtraOn());
   $("#stChips").querySelector('[data-v="SIM"]').textContent = m==="ocorr" ? "Atendido" : "Executado";
   $("#execBox").hidden = !(m!=="prog" && (form.st==="SIM"||form.st==="PARCIAL"));
   const parc = m==="baixa" && form.st==="PARCIAL";
@@ -4492,7 +4494,7 @@ function modeUI(){ try{ const eb=$("#endGpsBox"); if(eb) eb.hidden=!["ocorr","av
   $("#formTitle").textContent=T[0]; $("#formLead").textContent=T[1]; $("#saveBtn").textContent=T[2];
   $("#editBar").hidden = !(form.base || m!=="prog");
   $("#secGeo").hidden = m==="prog"; geoUI(); metaUI();
-  if(m==="ocorr") renderImp();
+  if(m==="ocorr"||impExtraOn()) renderImp();
   $("#editTxt").textContent = (m==="avulso"&&form.extraModo) ? "Serviço fora de programação" : m==="baixa" ? "Baixa de programação" : m==="avulso" ? "Serviço sem programação" : m==="ocorr" ? "Ocorrência de galho / árvore caída" : "Editando programação";
 }
 
@@ -4560,17 +4562,21 @@ function abrirOcorr(r){
 }
 const EFEITO={ATRASO:"Atrasou, mas foi concluído",PARCIAL:"Ficou parcial (o resto será remarcado)",NAO:"Não foi executado (será remarcado)"};
 const EFEITO_C={ATRASO:"atrasou",PARCIAL:"ficou parcial",NAO:"não executado"};
+// 17/12/2026: impacto na programação também no SERVIÇO EXTRA lançado pelo supervisor/coordenador; e a lista dos programados vem de todos os registros da turma (não depende do escopo de quem está logado)
+const impExtraOn=()=>(form.mode==="prog"||form.mode==="avulso")&&typeof ehExtra==="function"&&ehExtra()&&!ehFiscal()&&!form.base;
+const impLbl=t=>t==="EXTRA"?"serviço extra":(OC[t]||"queda").toLowerCase();
 function impCands(){ const d=$("#data").value, sup=form.sup, oid=form.base?.id;
-  return todos().filter(r=>r.supervisao===sup && r.data===d && !r.ocorrencia && !r.avulso && !r.arquivado && r.id!==oid)
+  return todosGlobal().filter(r=>r.supervisao===sup && r.data===d && !r.ocorrencia && !r.avulso && !r.arquivado && r.id!==oid)
     .sort((a,b)=>(a.equipe||"").localeCompare(b.equipe||"")); }
 function renderImp(){
-  if(form.mode!=="ocorr") return;
+  { const sec=$("#secImp"); if(sec) sec.hidden=!(form.mode==="ocorr"||impExtraOn()); }
+  if(form.mode!=="ocorr"&&!impExtraOn()) return; const oQue=form.mode==="ocorr"?"O atendimento desta emergência":"Este serviço extra";
   const list=impCands(), d=$("#data").value;
   form.impSel=form.impSel||{};
   if(ehFiscal()){ $("#impInfo").innerHTML=list.length?`A turma tinha <b>${list.length} serviço${list.length>1?"s":""} programado${list.length>1?"s":""}</b> em ${fmtD(d)}. <b>O supervisor da turma confirma</b> se este atendimento afetou a programação do dia.`:"Sem serviço programado para a turma neste dia."; $("#impChips").innerHTML=""; $("#impList").hidden=true; return; }
   if(!form.sup||!d){ $("#impInfo").textContent="Escolha a turma e a data para verificar a programação do dia."; $("#impChips").innerHTML=""; $("#impList").hidden=true; return; }
-  if(!list.length){ $("#impInfo").innerHTML=`Nenhum serviço programado para <b>${esc(form.sup)}</b> em ${fmtD(d)}. O atendimento fica registrado <b>sem impacto</b> na programação.`; $("#impChips").innerHTML=""; $("#impList").hidden=true; return; }
-  $("#impInfo").innerHTML=`A turma tinha <b>${list.length} serviço${list.length>1?"s":""} programado${list.length>1?"s":""}</b> em ${fmtD(d)}. O atendimento desta emergência afetou algum deles?`;
+  if(!list.length){ $("#impInfo").innerHTML=`Nenhum serviço programado para <b>${esc(form.sup)}</b> em ${fmtD(d)}. ${form.mode==="ocorr"?"O atendimento":"O serviço extra"} fica registrado <b>sem impacto</b> na programação.`; $("#impChips").innerHTML=""; $("#impList").hidden=true; return; }
+  $("#impInfo").innerHTML=`A turma tinha <b>${list.length} serviço${list.length>1?"s":""} programado${list.length>1?"s":""}</b> em ${fmtD(d)}. ${oQue} afetou algum deles?`;
   chipRow($("#impChips"),[{v:"N",h:"Não afetou"},{v:"S",h:"Sim, afetou"}],v=>{form.impHouve=v==="S"; renderImp();});
   setPressed($("#impChips"), form.impHouve===undefined?"":(form.impHouve?"S":"N"));
   $("#impList").hidden=!form.impHouve;
@@ -4637,7 +4643,7 @@ $("#geoTxt").addEventListener("input",()=>{ const g=parseCoord($("#geoTxt").valu
 // em baixa e queda tenta pegar o GPS sozinho uma vez, sem mostrar erro
 const _modeUIgeo=modeUI; modeUI=function(...a){ const v=_modeUIgeo.apply(this,a); if((form.mode==="baixa"||form.mode==="ocorr"||form.mode==="avulso")&&!form.geo&&!form.geoAuto&&!(form.base&&form.base.geo&&form.mode==="ocorr")){ form.geoAuto=true; try{pegarGPS(true)}catch(e){} } return v; };
 $("#impList").addEventListener("change",e=>{const s=e.target.closest("[data-imp]"); if(s){ if(s.value) form.impSel[s.dataset.imp]=s.value; else delete form.impSel[s.dataset.imp]; }});
-$("#data").addEventListener("change",()=>{ if(form.mode==="ocorr") renderImp(); });
+$("#data").addEventListener("change",()=>{ if(form.mode==="ocorr"||impExtraOn()) renderImp(); });
 // processo / O.S programado sem endereço completo: precisa de tipo e nome da via + (QD. e LT.) ou Nº para dar baixa
 function endIncompleto(r){ if(!r||!temProc(r.tipo)) return false; const t=abrevEnd(r.logradouro||""); const via=/^(R\.|AV\.|AL\.|PÇ\.|PC\.|ROD\.|TV\.|ESTR\.)\s*\S/.test(t), qdlt=/\bQD\.\s*\S/.test(t)&&/\bLT\.\s*\S/.test(t), num=/\bN[º°]\s*\d/.test(t); return !(via&&(qdlt||num)); }
 // ⚡ serviço feito no lugar = um serviço extra que já está lançado no app (mesma supervisão, perto do dia programado)
@@ -4670,8 +4676,8 @@ function abrirBaixa(r, pre){ if(ehFiscal()&&(!fisPode("baixa")||(r&&relTem(r))))
     { const fx=r.osDia?.sv?.[r.id]?.fim?.exec; if(fx&&!pre){ form.st=fx.sit; setPressed($("#stChips"),fx.sit); if(fx.sit==="PARCIAL"){ const q={}; ITENS.forEach(i=>{ const v=(+pq[i.c]||0)-(+fx.falta?.[i.c]||0); if(v>0) q[i.c]=v; }); writeQ("q_",q,$("#qtdMain")); if(fx.obs&&!$("#obs").value) $("#obs").value="Fiscal: "+fx.obs; }
       if(fx.sit==="NÃO"){ try{ setMotivo(fx.motivo||""); }catch(e){} if(!$("#obs").value) $("#obs").value="Fiscal: "+[fx.motivo,fx.obs].filter(Boolean).join(" · "); } } }
     const iq=r.impactoQueda; if(iq&&!pre){ const st=iq.efeito==="NAO"?"NÃO":iq.efeito==="PARCIAL"?"PARCIAL":""; if(st){form.st=st;setPressed($("#stChips"),st);}
-      if(iq.efeito!=="ATRASO"){ setMotivo("Atendimento de galho / árvore caída"); }
-      if(iq.efeito==="NAO"){ $("#semSub").checked=true; if(!$("#obs").value) $("#obs").value="Equipe deslocada para atender "+(OC[iq.tipo]||"queda").toLowerCase()+(iq.local?" em "+iq.local:"")+(iq.hora?" às "+iq.hora:"")+"."; } } }
+      if(iq.efeito!=="ATRASO"){ setMotivo(iq.tipo==="EXTRA"?"Remanejado pela gerência (emergência)":"Atendimento de galho / árvore caída"); }
+      if(iq.efeito==="NAO"){ $("#semSub").checked=true; if(!$("#obs").value) $("#obs").value="Equipe deslocada para atender "+impLbl(iq.tipo)+(iq.local?" em "+iq.local:"")+(iq.hora?" às "+iq.hora:"")+"."; } } }
   else { // corrigindo uma baixa existente
     form.st=r.status; setPressed($("#stChips"),form.st);
     writeQ("q_",r.qtd||{},$("#qtdMain")); $("#dataExec").value=r.dataExec||r.data;
@@ -4888,6 +4894,7 @@ $("#form").addEventListener("submit", async ev=>{
       origem:base?.origem||"app", historico:base?.historico||[], remarcadaDe:base?.remarcadaDe||null,
       autor:base?.autor||myId||null, criadoEm:base?.criadoEm||now, atualizadoEm:now, atualizadoPor:myId||null};
     body.extra = (gerEd&&ehExtra()&&(!$("#extraOrigem").value||!$("#extraJustSel").value||($("#extraJustSel").value==="Outra"&&$("#extraJust").value.trim().length<10))) ? (base.extra||null) : ehExtra() ? {origem:$("#extraOrigem").value==="Outro"?$("#extraOutro").value.trim().toUpperCase():$("#extraOrigem").value, ...(()=>{ const sel=$("#extraJustSel").value, c=$("#extraJust").value.trim().toUpperCase(); return sel==="Outra"?{just:c,justSel:"Outra",justComp:""}:{just:sel.toUpperCase()+(c?" – "+c:""),justSel:sel,justComp:c}; })(), por:sessao?.nome||"", uid:myId||null, em:base?.extra?.em||now} : null;
+    if(body.extra&&impExtraOn()){ const cands=impCands(); body.extra.impacto=!cands.length?{houve:false,semProg:true,servicos:[]}:{houve:!!form.impHouve,servicos:form.impHouve?cands.filter(r=>form.impSel?.[r.id]).map(r=>({id:r.id,efeito:form.impSel[r.id],local:r.bairro+" — "+r.logradouro,equipe:r.equipe||""})):[]}; }
     delete body.id; delete body._fila;
     if(dup) body.dupCiente={com:dup.id,em:now,por:nomeAutor()||""};
     // serviço em etapas
@@ -4918,7 +4925,7 @@ $("#form").addEventListener("submit", async ev=>{
     if(m==="ocorr" && !form.oc) e.push("marque se é galho caído ou árvore caída");
     if(m==="ocorr"){ if([...document.querySelectorAll("#ocFotos .midst")].some(x=>/enviando|reduzindo/.test(x.textContent))) e.push("espere terminar o envio das fotos"); else if(ocPosterior()&&!(base&&!base.ocAberta&&!base.fotosFiscal?.ocAntes)&&!(ocMidia[OC_SLOTS[0].k]&&ocMidia[OC_SLOTS[1].k])) e.push("anexe as 2 fotos (como encontrou e local liberado) – registro feito depois da execução já é salvo completo; pode tirar agora ou anexar da galeria"); else if(!ocMidia[OC_SLOTS[0].k]) e.push("tire a 1ª foto (como encontrou) para salvar o atendimento – a 2ª (local liberado) você tira quando terminar"); }
     { const g=m==="ocorr"?quedaRegra(form.oc,""):m==="prog"?"":quedaRegra("",servLer()), q=readQ("q_"); if(g&&ITENS.some(i=>i.g!==g&&+q[i.c])) e.push(g==="E"?"árvore caída é faturada como EXTIRPAÇÃO: tire o item de poda (DAP até 20 cm não tem item de extirpação no contrato)":"galho caído é faturado como PODA: tire o item de extirpação"); }
-    if(m==="ocorr" && form.sup && impCands().length && !ehFiscal()){ if(form.impHouve===undefined) e.push("informe se a emergência afetou a programação do dia");
+    if((m==="ocorr"||impExtraOn()) && form.sup && impCands().length && !ehFiscal()){ if(form.impHouve===undefined) e.push(m==="ocorr"?"informe se a emergência afetou a programação do dia":"informe se o serviço extra afetou a programação do dia");
       else if(form.impHouve && !impCands().some(r=>form.impSel?.[r.id])) e.push("marque qual serviço programado foi afetado (ou responda “Não afetou”)"); }
     if(m==="ocorr" && execOk && !Object.keys(q).length && !e.length && !form.okSemItens){ form.okSemItens=true;
       $("#err").textContent="Nenhum item do contrato foi lançado. Assim este atendimento não entra na receita nem no controle do contrato. Lance os itens ou toque em Salvar de novo para confirmar sem itens."; $("#err").hidden=false; $("#qtdCard").scrollIntoView({block:"center"}); return; }
@@ -4961,7 +4968,7 @@ $("#form").addEventListener("submit", async ev=>{
       const cands=impCands(); body.ocorrencia.impacto = !cands.length ? {houve:false, semProg:true, servicos:[]}
         : ehFiscal() ? (base?.ocorrencia?.impacto&&!base.ocorrencia.impacto.pend ? base.ocorrencia.impacto : {pend:true, houve:false, servicos:[], fiscal:sessao.nome||""}) // fiscal registra; o supervisor confirma o impacto
         : {houve:!!form.impHouve, servicos: form.impHouve ? cands.filter(r=>form.impSel?.[r.id]).map(r=>({id:r.id, efeito:form.impSel[r.id], local:r.bairro+" — "+r.logradouro, equipe:r.equipe||""})) : []}; }
-    if(m==="avulso"){ body.extra = ehExtra() ? {origem:$("#extraOrigem").value==="Outro"?$("#extraOutro").value.trim().toUpperCase():$("#extraOrigem").value, ...(()=>{ const sel=$("#extraJustSel").value, c=$("#extraJust").value.trim().toUpperCase(); return sel==="Outra"?{just:c,justSel:"Outra",justComp:""}:{just:sel.toUpperCase()+(c?" – "+c:""),justSel:sel,justComp:c}; })(), por:sessao?.nome||"", uid:myId||null, em:base?.extra?.em||now} : null; if(!body.extra) delete body.extra; body.avulso=true; body.origem=base?.origem||"app"; body.autor=base?.autor||myId||null; body.criadoEm=base?.criadoEm||now; body.dataExec=$("#dataExec").value||common.data; body.qtdPrevista={};
+    if(m==="avulso"){ body.extra = ehExtra() ? {origem:$("#extraOrigem").value==="Outro"?$("#extraOutro").value.trim().toUpperCase():$("#extraOrigem").value, ...(()=>{ const sel=$("#extraJustSel").value, c=$("#extraJust").value.trim().toUpperCase(); return sel==="Outra"?{just:c,justSel:"Outra",justComp:""}:{just:sel.toUpperCase()+(c?" – "+c:""),justSel:sel,justComp:c}; })(), por:sessao?.nome||"", uid:myId||null, em:base?.extra?.em||now} : null; if(body.extra&&impExtraOn()){ const cands=impCands(); body.extra.impacto=!cands.length?{houve:false,semProg:true,servicos:[]}:{houve:!!form.impHouve,servicos:form.impHouve?cands.filter(r=>form.impSel?.[r.id]).map(r=>({id:r.id,efeito:form.impSel[r.id],local:r.bairro+" — "+r.logradouro,equipe:r.equipe||""})):[]}; } if(!body.extra) delete body.extra; body.avulso=true; body.origem=base?.origem||"app"; body.autor=base?.autor||myId||null; body.criadoEm=base?.criadoEm||now; body.dataExec=$("#dataExec").value||common.data; body.qtdPrevista={};
       bxSupAplica(base,body,e,now); { const fs=form.st; if(!fs) form.st="SIM"; bxTritAplica(base||{},body,e,now); form.st=fs; } }
     // o que ficou por fazer: tudo (não executado) ou a diferença previsto − executado (parcial)
     let remQ=null;
@@ -5064,15 +5071,16 @@ $("#form").addEventListener("submit", async ev=>{
       const ex={data:body.dataExec||body.data,obs:"Executado pela O.S (serviço extra) – baixa de "+nomeAutor(),fotos:Object.keys(fotos).length===3?fotos:null,qtd:body.qtd||{},fiscal:body.fiscal||"",sup:body.supervisao||"",por:nomeAutor(),uid:myId||null,em:new Date().toISOString(),viaOS:id,ass:body.relat?.ass||null};
       await ref.set({...fr,processo_id:vid,execucao:ex,atualizado_em:ex.em,atualizado_por:nomeAutor()}); }catch(e){} }
   if(extraMulti&&(res==="ok"||res==="fila")){ for(const x of extraMulti){ x.body._acao="Programou para "+fmtD(x.body.data)+(x.body.etapa?` (etapa ${x.body.etapa.n} do serviço em etapas)`:` (parte ${x.body.multiDia.n} de ${x.body.multiDia.de})`); if(x.body.etapa) delete x.body.multiDia; const r3=await saveDoc(x.id,x.body); if(r3!=="ok") res=r3; } }
-  if(m==="ocorr" && (res==="ok"||res==="fila")){
-    const novos=(body.ocorrencia.impacto?.servicos||[]), antigos=(base?.ocorrencia?.impacto?.servicos||[]);
+  if((m==="ocorr"||body.extra?.impacto) && (res==="ok"||res==="fila")){
+    const ehOc=m==="ocorr", tipoI=ehOc?form.oc:"EXTRA", horaI=ehOc?(body.ocorrencia.hora||""):new Date().toTimeString().slice(0,5);
+    const novos=((ehOc?body.ocorrencia.impacto:body.extra.impacto)?.servicos||[]), antigos=((ehOc?base?.ocorrencia?.impacto:base?.extra?.impacto)?.servicos||[]);
     const ids=new Set([...novos.map(s=>s.id),...antigos.map(s=>s.id)]);
-    for(const sid of ids){ const rec=byId(sid); if(!rec) continue; const s=novos.find(x=>x.id===sid);
+    for(const sid of ids){ const rec=todosGlobal().find(x=>x.id===sid); if(!rec) continue; const s=novos.find(x=>x.id===sid);
       const upd={...rec}; delete upd.id; delete upd._fila;
       if(s){ if(rec.impactoQueda?.oc===id && rec.impactoQueda?.efeito===s.efeito) continue;
-        upd.impactoQueda={oc:id, tipo:form.oc, efeito:s.efeito, hora:body.ocorrencia.hora||"", local:body.bairro+" — "+body.logradouro};
-        upd._acao="Afetado por "+(OC[form.oc]||"queda").toLowerCase()+": "+EFEITO_C[s.efeito]; }
-      else { if(rec.impactoQueda?.oc!==id) continue; delete upd.impactoQueda; upd._acao="Retirado o impacto da queda"; }
+        upd.impactoQueda={oc:id, tipo:tipoI, efeito:s.efeito, hora:horaI, local:body.bairro+" — "+body.logradouro};
+        upd._acao="Afetado por "+impLbl(tipoI)+": "+EFEITO_C[s.efeito]; }
+      else { if(rec.impactoQueda?.oc!==id) continue; delete upd.impactoQueda; upd._acao="Retirado o impacto "+(ehOc?"da queda":"do serviço extra"); }
       await saveDoc(sid, upd); } }
   $("#saveBtn").disabled=false;
   if(res==="perm"){ $("#err").textContent="Você não tem permissão para gravar neste app. Peça acesso de Colaborador à gerência."; $("#err").hidden=false; return; }
@@ -9062,7 +9070,7 @@ function progCard(r, late){
   const futuro = (r.data||"") > hoje();
   return `<div class="prog${late?" late":""}" data-ver="${esc(r.id)}" style="cursor:pointer" title="Toque para abrir">
     <div class="l1" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="when" style="font:600 15px var(--display);letter-spacing:.03em">${fmtD(r.data)} · ${esc(r.dia||diaDe(r.data))} · ${esc(r.equipe)}</span><span class="pill ${stKey(r)}">${r.ocorrencia?"Aguardando atendimento":stTxt[stKey(r)]}</span></div>
-    <div class="where" style="font-weight:600;overflow-wrap:anywhere">${tagOc(r)}${r.impactoQueda?`<span class="tagimp">Afetado por ${esc((OC[r.impactoQueda.tipo]||"queda").toLowerCase())}</span>`:""}${esc(r.bairro)} — ${esc(r.logradouro)}</div>
+    <div class="where" style="font-weight:600;overflow-wrap:anywhere">${tagOc(r)}${r.impactoQueda?`<span class="tagimp">Afetado por ${esc(impLbl(r.impactoQueda.tipo))}</span>`:""}${esc(r.bairro)} — ${esc(r.logradouro)}</div>
     <div class="meta" style="font-size:13px;color:var(--muted)">${r.extra?'<span class="extrab">⚡ EXTRA</span> ':""}${esc(r.supervisao)} · ${esc(tipoTxt(r)||"sem tipo")}${r.processo?" · "+esc(procNum(r)):""}${r.remarcadaDe?` · <b>remarcado de ${fmtDs((r.historico||[]).slice(-1)[0]?.de)}</b>`:""}</div>
     <div class="nums" style="font-size:13px">${r.ocorrencia?`Chamado ${esc(r.ocorrencia.hora||"")}${r.ocorrencia.origem?" · "+esc(r.ocorrencia.origem):""}${r.ocorrencia.rede?" · <b>rede elétrica</b>":""}${r.ocorrencia.via?" · <b>via bloqueada</b>":""}`:`${p?int(p)+" podas":""}${p&&x?" · ":""}${x?int(x)+" extirp.":""} · previsto ${brl(receitaDe(pq))}`}</div>
     <div class="acts" style="grid-template-columns:1fr auto auto;align-items:stretch">
@@ -12781,21 +12789,33 @@ drop policy if exists "gpe_midia_apagar_drive" on storage.objects;
 create policy "gpe_midia_apagar_drive" on storage.objects for delete to anon, authenticated
   using (bucket_id = 'midia' and exists (select 1 from public.documentos d where d.colecao = 'gdrive' and (d.dados->'m') ? storage.objects.name));`;
 const GD_UI={meses:6,rodando:false,parar:false,log:""};
+// 17/12/2026: backup SEM CÓPIA REPETIDA – (1) relê do banco o que já foi para o Drive; (2) lê os arquivos que já estão na pasta do Drive
+// e não envia de novo (só registra); (3) só um backup por vez (trava com o nome de quem está fazendo); (4) grava o registro a cada 10 arquivos
+async function gdMapaFresco(){ try{ const sn=await db.collection("gdrive").get(); const M={}; (sn.docs||[]).forEach(d=>Object.assign(M,(d.data()||{}).m||{})); if(Object.keys(M).length>=Object.keys(GD_MAP).length) GD_MAP=M; else Object.assign(GD_MAP,M); }catch(e){ console.warn("gdrive mapa",e); } }
+async function gdNaPasta(pasta){ const M={}; let tok=""; for(let i=0;i<200;i++){ const u="https://www.googleapis.com/drive/v3/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=nextPageToken,files(id,name)&q="+encodeURIComponent("'"+pasta+"' in parents and trashed=false")+(tok?"&pageToken="+encodeURIComponent(tok):"");
+    const r=await gdApi(u); if(!r.ok) throw new Error("Drive: não consegui conferir o que já está na pasta ("+r.status+"). O backup não foi feito para não repetir arquivos.");
+    const j=await r.json(); (j.files||[]).forEach(f=>{ const k=String(f.name||"").replace(/^[^_]*_/,"").replace(/\.(mp4|png|jpe?g)$/i,""); if(k&&!M[k]) M[k]=f.id; }); tok=j.nextPageToken||""; if(!tok) break; } return M; }
 async function gdExecutar(onProg){ const c=gdCfg(); if(!c.clientId||!c.apiKey) throw new Error("Preencha o ID do cliente e a chave da API");
+  { const rd=c.rodando; if(rd&&rd.em&&Date.now()-Date.parse(rd.em)<15*60e3&&rd.uid!==(sessao?.id||"")) throw new Error("Já tem um backup sendo feito por "+(rd.por||"outra pessoa")+" (desde "+new Date(rd.ini||rd.em).toTimeString().slice(0,5)+"). Espere terminar para não repetir arquivos."); }
+  const trava=async()=>{ try{ await gdCfgSalva({rodando:{por:sessao?.nome||"",uid:sessao?.id||"",ini:(gdCfg().rodando?.uid===(sessao?.id||"")&&gdCfg().rodando?.ini)||new Date().toISOString(),em:new Date().toISOString()}}); }catch(e){} };
+  await trava();
+  try{
   const ate=new Date(); ate.setMonth(ate.getMonth()-(+GD_UI.meses||0)); const lim=ate.toISOString();
+  onProg("Conferindo o que já foi para o Drive…"); await gdMapaFresco();
   onProg("Listando as fotos do app…"); const L=(await gdListar()).filter(o=>!gdFid(o.name)&&String(o.created_at||"")<lim);
-  if(!L.length) return {n:0,bytes:0,msg:"Nenhuma foto ou vídeo antes de "+fmtD(lim.slice(0,10))+" para enviar."};
-  onProg("Conectando ao Google…"); const pasta=await gdPasta(); let lote={}, nL=0, bytes=0, feitos=0, falhas=0; const liberar=[];
+  if(!L.length) return {n:0,bytes:0,msg:"Nenhuma foto ou vídeo antes de "+fmtD(lim.slice(0,10))+" para enviar (o que já está no Drive não é enviado de novo)."};
+  onProg("Conectando ao Google…"); const pasta=await gdPasta(); onProg("Conferindo os arquivos que já estão na pasta do Drive…"); const NA=await gdNaPasta(pasta); let lote={}, nL=0, bytes=0, feitos=0, falhas=0, jaTinha=0; const liberar=[];
   const fecha=async()=>{ const ks=Object.keys(lote); if(!ks.length) return; const k="lote_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-    await db.collection("gdrive").doc(k).set({m:lote,n:ks.length,em:new Date().toISOString(),por:sessao?.nome||""}); Object.assign(GD_MAP,lote); liberar.push(...ks); lote={}; nL=0; };
-  for(const o of L){ if(GD_UI.parar) break; try{ const b=await gdBaixaSupa(o.name); const ext=/video/.test(b.type)?".mp4":/png/.test(b.type)?".png":".jpg";
-      const d=String(o.created_at||"").slice(0,7)||"sem-data"; const fid=await gdEnvia(b,d+"_"+o.name+ext,pasta); lote[o.name]=fid; nL++; bytes+=b.size; feitos++; if(nL>=40) await fecha(); }
+    await db.collection("gdrive").doc(k).set({m:lote,n:ks.length,em:new Date().toISOString(),por:sessao?.nome||""}); Object.assign(GD_MAP,lote); liberar.push(...ks); lote={}; nL=0; await trava(); };
+  for(const o of L){ if(GD_UI.parar) break; if(gdFid(o.name)) continue; if(NA[o.name]){ lote[o.name]=NA[o.name]; nL++; jaTinha++; if(nL>=10) await fecha(); continue; } try{ const b=await gdBaixaSupa(o.name); const ext=/video/.test(b.type)?".mp4":/png/.test(b.type)?".png":".jpg";
+      const d=String(o.created_at||"").slice(0,7)||"sem-data"; const fid=await gdEnvia(b,d+"_"+o.name+ext,pasta); NA[o.name]=fid; lote[o.name]=fid; nL++; bytes+=b.size; feitos++; if(nL>=10) await fecha(); }
     catch(e){ falhas++; console.warn("backup",o.name,e); if(/401|403|login/i.test(String(e?.message))) break; }
-    onProg(`Enviando para o Drive: ${feitos+falhas} de ${L.length} · ${usoMB(bytes)}${falhas?" · "+falhas+" com erro":""}`); }
+    onProg(`Enviando para o Drive: ${feitos+falhas+jaTinha} de ${L.length} · ${usoMB(bytes)}${jaTinha?" · "+jaTinha+" já estavam no Drive (não repetidos)":""}${falhas?" · "+falhas+" com erro":""}`); }
   await fecha();
   onProg("Liberando espaço no app…"); let apag=0; for(let i=0;i<liberar.length;i+=100){ try{ apag+=await gdApagaSupa(liberar.slice(i,i+100)); }catch(e){ console.warn(e); } }
   await gdCfgSalva({ult:{em:new Date().toISOString(),n:feitos,bytes,apag,falhas,ate:lim.slice(0,10)}});
-  return {n:feitos,bytes,apag,falhas,msg:`${feitos} arquivo${feitos===1?"":"s"} (${usoMB(bytes)}) copiado${feitos===1?"":"s"} para o Drive · ${apag} apagado${apag===1?"":"s"} do app${falhas?` · ${falhas} com erro (tente de novo depois)`:""}${GD_UI.parar?" · parado por você":""}.`}; }
+  return {n:feitos,bytes,apag,falhas,msg:`${feitos} arquivo${feitos===1?"":"s"} (${usoMB(bytes)}) copiado${feitos===1?"":"s"} para o Drive${jaTinha?` · ${jaTinha} já estava${jaTinha===1?"":"m"} no Drive e não fo${jaTinha===1?"i":"ram"} copiado${jaTinha===1?"":"s"} de novo`:""} · ${apag} apagado${apag===1?"":"s"} do app${falhas?` · ${falhas} com erro (tente de novo depois)`:""}${GD_UI.parar?" · parado por você":""}.`};
+  } finally { try{ await gdCfgSalva({rodando:null}); }catch(e){} } }
 function abrirGDrive(){ if(!isGerente()&&!isAdm()) return; gdCarregaGis().catch(()=>{}); const host=$("#sheetHost"), c=gdCfg(), nMap=Object.keys(GD_MAP).length, u=c.ult;
   host.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-label="Backup no Google Drive"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-family:var(--display);font-size:21px">☁️ Backup de fotos e vídeos no Google Drive</b><button type="button" class="btn sec" id="gdX" style="min-height:44px;padding:0 14px">Fechar</button></div>
     <p class="note" style="margin:4px 0 8px">Copia as fotos e vídeos antigos para o Drive da gerência e <b>apaga do app</b> para liberar espaço. Os dados dos serviços continuam no app. Quando alguém abrir uma foto que foi para o Drive, o app <b>puxa de lá</b> sozinho (PDF e relatório também).</p>
@@ -12835,7 +12855,10 @@ async function bkpBaixar(){ if(!db||!(isGerente()||isAdm())) return toast("Só g
     const csv="\ufeff"+[["Data","Supervisão","Equipe","Bairro","Endereço","Tipo","Processo","Situação","Executado em","Previsto","Executado","Motivo","Id"],...L].map(r=>r.map(q).join(";")).join("\r\n"); await downloads.save({filename:`gpe-programacao-e-baixas-${dt}.csv`,data:new Blob([csv],{type:"text/csv;charset=utf-8"})}); }catch(e){}
   try{ await db.collection(ASS_COL).doc("bkp_info").set({em:new Date().toISOString(),por:sessao?.nome||"",n}); if(assins) assins.bkp_info={em:new Date().toISOString()}; }catch(e){}
   toast(`Cópia de segurança baixada: ${n} registros. Guarde o arquivo .json num lugar seguro (as senhas não vão na cópia).`,9000); }
-function bkpLembrete(){ const h=$("#inicioBox"); if(!h||!sessao||!(isGerente()||isAdm())) return; const old=$("#bkpIni"); if(old) old.remove(); const u=(assins||{}).bkp_info?.em, dias=u?(Date.now()-Date.parse(u))/864e5:999; if(dias<7) return;
+// 17/12/2026: lembrete do backup de fotos e vídeos no Google Drive a cada 15 dias (gerente / administrador)
+function gdLembrete(){ const h=$("#inicioBox"); if(!h||!sessao||!(isGerente()||isAdm())) return; const old=$("#gdIni"); if(old) old.remove(); const c=gdCfg(); if(!c.clientId) return; const u=c.ult?.em, dias=u?(Date.now()-Date.parse(u))/864e5:999; if(dias<15) return;
+  const d=document.createElement("button"); d.type="button"; d.id="gdIni"; d.className="inav warn"; d.style.cssText="margin:0 0 12px;width:100%;text-align:left"; d.innerHTML=`☁️<span><b>${u?"Faz "+Math.floor(dias)+" dias do último backup de fotos e vídeos no Drive":"Backup de fotos e vídeos no Drive ainda não feito"}</b><small>Faça o backup a cada 15 dias para liberar espaço no app (o que já está no Drive não é copiado de novo)</small></span><em>Fazer</em>`; d.onclick=()=>abrirGDrive(); h.prepend(d); }
+function bkpLembrete(){ try{ gdLembrete(); }catch(e){} const h=$("#inicioBox"); if(!h||!sessao||!(isGerente()||isAdm())) return; const old=$("#bkpIni"); if(old) old.remove(); const u=(assins||{}).bkp_info?.em, dias=u?(Date.now()-Date.parse(u))/864e5:999; if(dias<7) return;
   const d=document.createElement("button"); d.type="button"; d.id="bkpIni"; d.className="inav warn"; d.style.cssText="margin:0 0 12px;width:100%;text-align:left"; d.innerHTML=`💾<span><b>${u?"Faz "+Math.floor(dias)+" dias da última cópia de segurança":"Nenhuma cópia de segurança do banco ainda"}</b><small>Baixe a cópia da semana (arquivo .json + planilha)</small></span><em>Baixar</em>`; d.onclick=()=>bkpBaixar(); h.prepend(d); }
 async function usoEstimado(){ const cols=[COL,ASS_COL,MAN_COL,CHK_COL,VIST_COL,ORC_COL,MID_COL,HORI_COL,...Array.from({length:8},(_,i)=>"proc"+i)], L=[], tipos={};
   for(const c of cols){ try{ const sn=await db.collection(c).get(); let b=0; sn.docs.forEach(d=>{ const t=JSON.stringify(d.data()||{}).length; b+=t; if(c===ASS_COL){ const dd=d.data()||{}, k=(dd.hash||dd.ini||dd.salt)?"senha":String(d.id).split("_")[0]; const o=(tipos[k]=tipos[k]||{tipo:k,n:0,bytes:0}); o.n++; o.bytes+=t; } }); if(sn.size) L.push({colecao:c,n:sn.size,bytes:b}); }catch(e){} }
