@@ -3253,9 +3253,11 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.23h";
+const APP_VERSAO="2026.12.23j";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.23j", d:"23/12/2026", itens:["O MESMO SERVIÇO NÃO VAI PARA DUAS PODAS: o envio da vistoria agora confere a programação de TODAS as podas – não envia se o mesmo processo ou o mesmo endereço já está programado em aberto em qualquer poda, se o processo já foi executado, ou se o endereço foi executado nos últimos 60 dias","Programar O.S / processo: processo já executado (ou endereço executado nos últimos 60 dias) também bloqueia – antes liberava na hora depois de concluído","Nº do processo com zero a mais ou a menos é reconhecido como o mesmo processo (25.30.0000006773-9 = 25.30.000006773-9); endereço “RUA 1105, ST PEDRO LUDOVICO” = “R. 1105, QD. 206, LT. 15” no mesmo setor"]},
+  {v:"2026.12.23i", d:"23/12/2026", itens:["Vistoria – Enviado para execução: além de quem enviou, o gerente e o administrador também podem trocar a supervisão ou cancelar o envio"]},
   {v:"2026.12.23h", d:"23/12/2026", itens:["Minhas O.S (fiscal): botão ↩ Voltar o START (dei por engano) fica sempre visível enquanto o serviço está em execução – também depois de tirar foto (as fotos do fiscal desse serviço são apagadas, com aviso) e no START antigo da O.S inteira. Não volta se o relatório já foi assinado ou o serviço foi finalizado"]},
   {v:"2026.12.23g", d:"23/12/2026", itens:["Orçamento: corrigido – tocar em Salvar ou Salvar e baixar PDF logo depois de assinar apagava as assinaturas. Agora elas só saem se mudar o escopo, os itens, as quantidades ou os valores; e salvar não apaga a assinatura que outra pessoa fez enquanto a tela estava aberta"]},
   {v:"2026.12.23f", d:"23/12/2026", itens:["Relatório de serviço (PDF e Word): o campo FISCAL DE TURMA sai com o nome do fiscal que recebeu a O.S do serviço (ou quem tirou as fotos / deu a baixa em campo); se não houver, o fiscal cadastrado no serviço"]},
@@ -4833,7 +4835,23 @@ function chaveBairro(s){ const t=chaveEnd(s).split(" ").filter(w=>w&&!BAIRRO_GEN
 // nº do processo / O.S só com os dígitos
 const procKey=x=>String(x||"").replace(/\D/g,"");
 const dupProc=()=>{ try{ return (form.tipo==="O.S"||form.tipo==="PROCESSO")?procKey($("#processo")?.value):""; }catch(e){ return ""; } };
-const dupProcIgual=r=>{ const k=dupProc(); return k.length>=5&&(r.tipo==="O.S"||r.tipo==="PROCESSO")&&procKey(r.processo)===k; };
+const dupProcIgual=r=>{ const k=dupProc(); return k.length>=5&&(r.tipo==="O.S"||r.tipo==="PROCESSO")&&(procKey(r.processo)===k||procMesmo(r.processo,$("#processo")?.value)); };
+// 23/12/2026: nº do processo com zero a mais ou a menos é o MESMO processo ("25.30.0000006773-9" = "25.30.000006773-9"; "GED 0010548/2024" = "GED 10548/2024")
+function procNums(x){ const out=new Set(); (String(x||"").match(/\d[\d.\-\/]*\d|\d/g)||[]).forEach(t=>{ const n=t.split(/\D+/).map(g=>g.length>=5?(g.replace(/^0+/,"")||"0"):g).join(""); if(n.length>=5) out.add(n); }); return out; }
+const procMesmo=(a,b)=>{ const A=procNums(a); if(!A.size) return false; for(const n of procNums(b)) if(A.has(n)) return true; return false; };
+// mesmo endereço, aceitando "RUA 1105, ST PEDRO LUDOVICO" = "R. 1105, QD. 206, LT. 15" (bairro igual e a rua com número igual)
+function mesmoEnd2(b1,l1,b2,l2){ if(mesmoEndereco(b1,l1,b2,l2)) return true; const kb1=chaveBairro(b1), kb2=chaveBairro(b2); if(!kb1||kb1!==kb2) return false;
+  let n1=nucleoEnd(l1), n2=nucleoEnd(l2); if(!n1||!n2) return false; if(n1.length>n2.length) [n1,n2]=[n2,n1]; return n1.split(" ").length>=2&&/\d/.test(n1)&&n2.startsWith(n1+" ")&&/^(ST|JD|RES|PQ|VL|CJ)?\b/.test(n2.slice(n1.length+1))&&(n2.slice(n1.length+1).split(" ")[0]==="ST"||n2.slice(n1.length+1).includes(kb1)); }
+// 23/12/2026: o MESMO serviço não vai para duas podas – serve para Programar e para o envio da vistoria
+// bloqueia: mesmo processo/O.S (ou mesmo endereço) com programação EM ABERTO em qualquer poda; mesmo processo/O.S já EXECUTADO (SIM); mesmo endereço executado nos últimos 60 dias
+const DUP_EXEC_DIAS=60;
+function dupServ(c){ const lim=(()=>{const d=new Date();d.setDate(d.getDate()-DUP_EXEC_DIAS);return iso(d)})(), dem=t=>t==="O.S"||t==="PROCESSO";
+  const L=todosGlobal().filter(r=>r&&r.id!==c.ignoreId&&!r.arquivado&&!r.ocorrencia&&!r.etapa&&!(typeof cancBx==="function"&&cancBx(r))&&dem(r.tipo||"PROCESSO"));
+  const pm=r=>procMesmo(r.processo,c.processo)||(r.procSec&&procMesmo(r.procSec,c.processo)), em=r=>!!(c.bairro&&c.logradouro)&&mesmoEnd2(c.bairro,c.logradouro,r.bairro,r.logradouro);
+  return L.find(r=>isProg(r)&&(pm(r)||em(r))) || L.find(r=>r.status==="SIM"&&pm(r)) || L.find(r=>r.status==="SIM"&&em(r)&&(r.dataExec||r.data||"")>=lim) || null; }
+function dupServMsg(r){ const quem=`${r.supervisao} (${r.equipe||"—"})`;
+  return isProg(r)?`Este serviço já está programado na ${quem} para ${fmtD(r.data)}${r.processo?" – processo "+r.processo:""} · ${r.bairro||""} — ${r.logradouro||""}. O mesmo serviço não pode ir para outra poda.`
+    :`Este serviço já foi EXECUTADO pela ${quem} em ${fmtD(r.dataExec||r.data)}${r.processo?" – processo "+r.processo:""} · ${r.bairro||""} — ${r.logradouro||""}. Não pode ser programado de novo.`; }
 function mesmoEndereco(b1,l1,b2,l2){
   const kb1=chaveBairro(b1), kb2=chaveBairro(b2); if(!kb1||kb1!==kb2) return false;
   const k1=chaveEnd(l1), k2=chaveEnd(l2); if(!k1||!k2) return false; if(k1===k2) return true;
@@ -4858,10 +4876,12 @@ function progNoEndereco(bairro, logr, ignoreId){
   const cat=t=>(t==="O.S"||t==="PROCESSO")?"DEMANDA":"ROTINA";
   // praça, entre-pista e área pública com ID do Urbantrim: o bloqueio é pelo ID (mesmo ID = mesmo local; IDs diferentes = locais diferentes, mesmo com endereço parecido)
   const meusIds=dupIds(), porId=r=>meusIds.length&&TIPOS_180.has(r.tipo)&&areaLista(r.areaId).length;
-  const cand=todosGlobal().filter(r=>r.id!==ignoreId && !r.arquivado && !r.ocorrencia && (dupProcIgual(r)||((porId(r)?dupIdsComuns(r).length>0:(temEnd&&mesmoEndereco(bairro,logr,r.bairro,r.logradouro))) && (!form.tipo||cat(r.tipo)===cat(form.tipo)))));
+  const cand=todosGlobal().filter(r=>r.id!==ignoreId && !r.arquivado && !r.ocorrencia && (dupProcIgual(r)||((porId(r)?dupIdsComuns(r).length>0:(temEnd&&(cat(form.tipo)==="DEMANDA"?mesmoEnd2:mesmoEndereco)(bairro,logr,r.bairro,r.logradouro))) && (!form.tipo||cat(r.tipo)===cat(form.tipo)))));
   // remarcação da própria programação não conta como duplicidade
   const ligado=r=>base&&(r.id===base.remarcadaDe||r.remarcadaPara===base.id||r.id===base.remarcadaPara||r.remarcadaDe===base.id);
   const aberto=cand.find(r=>isProg(r)&&!ligado(r)); if(aberto) return aberto;
+  // 23/12/2026: O.S / processo já executado – mesmo nº (sempre) ou mesmo endereço (últimos 60 dias) não é programado de novo, em nenhuma poda
+  if(cat(form.tipo)==="DEMANDA"){ const l60=(()=>{const d=new Date();d.setDate(d.getDate()-DUP_EXEC_DIAS);return iso(d)})(); const ex=cand.find(r=>!ligado(r)&&!r.etapa&&r.status==="SIM"&&cat(r.tipo)==="DEMANDA"&&(dupProcIgual(r)||(r.dataExec||r.data||"")>=l60)); if(ex) return ex; }
   return cand.find(r=>!ligado(r) && !isProg(r) && r.supervisao!==sup && TIPOS_180.has(r.tipo) && (r.status==="SIM"||r.status==="PARCIAL") && ((r.dataExec||r.data||"")>=lim)) || null;
 }
 // quem lançou a programação: primeiro registro do histórico (ou o último usuário que alterou)
@@ -4871,6 +4891,7 @@ function lancadoPor(r){ const l0=(r.log||[]).find(l=>/Program|Lançou|Criado/i.t
 function msgDup(r){ const ci=dupIdsComuns(r); return (ci.length?`Mesmo ID no Urbantrim (${ci.join(", ")}). `:"")+(dupProcIgual(r)?`Mesmo nº de processo (${r.processo}). `:"")+msgDup0(r)+lancadoPor(r)+` Local cadastrado: ${r.bairro} — ${r.logradouro}.`; }
 function msgDup0(r){
   const mesma = r.supervisao===form.sup, quem=`supervisão ${r.supervisao} (supervisor ${supOf(r.supervisao)?.enc||r.encarregado||"—"}, ${r.equipe||"—"})`;
+  if(!isProg(r)&&(r.tipo==="O.S"||r.tipo==="PROCESSO")) return `Programação em duplicidade: ${dupProcIgual(r)?(r.tipo==="O.S"?"esta O.S":"este processo"):"este endereço"} já foi EXECUTADO pela ${quem} em ${fmtD(r.dataExec||r.data)}. O mesmo serviço não pode ser programado de novo em nenhuma poda. Se for preciso, fale com a gerência.`;
   if(!isProg(r)) return `Programação em duplicidade: este endereço (${(r.tipo||"local").toLowerCase()}) já foi atendido pela ${quem} em ${fmtD(r.dataExec||r.data)}. Em área pública, canteiro central e praça, outra supervisão só pode programar o mesmo endereço ${DUP_DIAS} dias após a execução, ou seja, a partir de ${fmtD(libera180(r))}. Se for preciso, fale com a gerência.`;
   if(r.tipo==="O.S"||r.tipo==="PROCESSO") return `Programação em duplicidade: este endereço tem ${r.tipo==="O.S"?"a O.S":"o processo"}${r.processo?" nº "+r.processo:""} em aberto pela ${quem}, programada para ${fmtD(r.data)}. Só será possível programar de novo depois que ${r.tipo==="O.S"?"essa O.S for concluída":"esse processo for concluído"}.`;
   return mesma ? `Este endereço já está programado pela sua supervisão para ${fmtD(r.data)} (${r.equipe}). Não é possível programar novamente.`
@@ -4885,7 +4906,7 @@ function checaDup(){
   if(r&&etapaAtiva()&&(r.etapa||dupProcIgual(r))) r=null; // serviço em etapas: o mesmo processo pode ser programado para várias podas
   box.hidden=!r; if(!r){ dupAceito=""; return r; }
   const qm=`${r.supervisao} – supervisor ${supOf(r.supervisao)?.enc||r.encarregado||"—"}${r.equipe?" – "+r.equipe:""}`;
-  if(!dupPodeForcar(r)){ dupAceito=""; box.innerHTML=`<b>⛔ ${dupIdsComuns(r).length?"Mesmo ID do Urbantrim já programado":dupProcIgual(r)?"Mesmo nº de processo/O.S já programado":"Neste endereço já existe programação"}${dupOutraSup(r)?" de outra equipe":" da sua equipe"}</b><br>Equipe que está com o local: <b>${esc(qm)}</b>${isProg(r)?" · dia "+esc(fmtD(r.data)):" · executado em "+esc(fmtD(r.dataExec||r.data))}<br>${esc(msgDup(r))}<br><b>Não é possível programar de novo.</b> Se precisar, fale com a gerência.`; return r; }
+  if(!dupPodeForcar(r)){ dupAceito=""; box.innerHTML=`<b>⛔ ${dupIdsComuns(r).length?"Mesmo ID do Urbantrim já programado":dupProcIgual(r)?(isProg(r)?"Mesmo nº de processo/O.S já programado":"Este processo/O.S já foi EXECUTADO"):(isProg(r)?"Neste endereço já existe programação":"Este endereço já foi atendido")}${dupOutraSup(r)?(isProg(r)?" de outra equipe":" por outra equipe"):(isProg(r)?" da sua equipe":" pela sua equipe")}</b><br>Equipe que está com o local: <b>${esc(qm)}</b>${isProg(r)?" · dia "+esc(fmtD(r.data)):" · executado em "+esc(fmtD(r.dataExec||r.data))}<br>${esc(msgDup(r))}<br><b>Não é possível programar de novo.</b> Se precisar, fale com a gerência.`; return r; }
   box.innerHTML=`<b>⚠ Endereço já programado</b><br>${dupOutraSup(r)?`Programado para: <b>${esc(qm)}</b><br>`:""}${esc(msgDup(r))}<label class="ck" style="margin-top:8px;color:var(--ink)"><input type="checkbox" id="dupOk" ${dupAceito===r.id?"checked":""}><span><b>Programar mesmo assim</b> (fica registrado que a programação foi feita sabendo da duplicidade)</span></label>`;
   box.querySelector("#dupOk").onchange=e=>{ dupAceito=e.target.checked?r.id:""; if(e.target.checked) $("#err").hidden=true; }; return r;
 }
@@ -5389,7 +5410,7 @@ function montar(root) {
   const usuario = () => (typeof sessao !== "undefined" && sessao && sessao.nome) || "";
   const meuId = () => (typeof sessao !== "undefined" && sessao && sessao.id) || "";
   // envio para a supervisão: só o coordenador que enviou pode trocar a supervisão ou cancelar (2026.12.03v)
-  const envDono = (p) => { const e = (R(p) || {}).envio; return !e || !e.uid || e.uid === meuId(); };
+  const envDono = (p) => { const e = (R(p) || {}).envio; return !e || !e.uid || e.uid === meuId() || (typeof isGerente === "function" && (isGerente() || isAdm())); }; /* 23/12/2026: quem enviou, o gerente ou o administrador */
   const S = { proc: [], reg: {}, rotas: {}, sups: [], tela: "rotas", grp: LS("vp-grp") || "all", pdf: LS("vp-pdf") || "all", yr: LS("vp-yr") || "all", cur: LS("vp-reg") || "CENTRO OESTE",
     start: LS("vp-start") || "", per: +(LS("vp-per2") || 0), q: "", hide: true, minhas: false, ver: LS("vp-ver2") || "todas", f: {}, doc: {}, x: {}, lim: 40, supF: "", erro: "", carregando: true, busy: {} };
   // cadastrador(a): também cuida dos PDFs dos processos
@@ -6898,7 +6919,7 @@ function montar(root) {
     const r = R(p), e = r.envio, ef = r.envio_fiscal, x = (S.ev || {})[p.id] || {};
     if (r.execucao) return execFeitaHtml(p, true);
     if (e && !x.edit) return `<div class="vp-vb" style="border-color:var(--bk)"><div class="vp-row"><span class="vp-sp vp-s-nao_executado">📤 Enviado para execução</span><span><b>${esc(supNome(e.sup))}</b> em ${fHora(e.em)} por ${esc(e.por || "–")}</span></div>
-      <span class="vp-msg">${ef ? `📲 O supervisor repassou ao fiscal <b>${esc(ef.nome)}</b> em ${fHora(ef.em)}. Aguardando a execução e as 3 fotos.` : "Aguardando o supervisor repassar ao fiscal."}</span>${pode.coord() ? (envDono(p) ? `<div class="vp-row"><button class="vp-btn" data-evedit="${p.id}">Trocar a supervisão</button><button class="vp-btn" data-evcancel="${p.id}">Cancelar envio</button></div>` : `<span class="vp-msg">🔒 Só <b>${esc((R(p).envio || {}).por || "quem enviou")}</b> pode trocar a supervisão ou cancelar este envio.</span>`) : ""}</div>`;
+      <span class="vp-msg">${ef ? `📲 O supervisor repassou ao fiscal <b>${esc(ef.nome)}</b> em ${fHora(ef.em)}. Aguardando a execução e as 3 fotos.` : "Aguardando o supervisor repassar ao fiscal."}</span>${pode.coord() ? (envDono(p) ? `<div class="vp-row"><button class="vp-btn" data-evedit="${p.id}">Trocar a supervisão</button><button class="vp-btn" data-evcancel="${p.id}">Cancelar envio</button></div>` : `<span class="vp-msg">🔒 Só <b>${esc((R(p).envio || {}).por || "quem enviou")}</b>, o gerente ou o administrador podem trocar a supervisão ou cancelar este envio.</span>`) : ""}</div>`;
     if (!pode.coord()) return !urbOk(p) && podeUrbMarcar() ? `<div class="vp-vb">${urbHtml(p)}</div>` : `<div class="vp-msg">Ainda não enviado para execução.</div>`;
     const sups = SUPS.filter((q) => noEscopo(q.id));
     if (!urbOk(p)) return `<div class="vp-vb"><span class="vp-lab">Enviar para uma supervisão executar</span>${urbHtml(p)}</div>`;
@@ -6992,6 +7013,7 @@ function montar(root) {
   async function vistProgCriar(p, sup) { if (typeof saveDoc !== "function") throw new Error("programação indisponível");
     // nunca cria repetido: se o mesmo processo já está na programação desta supervisão (aberto), usa o que já existe
     try { const k = vistDupKey({ supervisao: sup, processo: p.processo, vistId: p.id }), ja = todosGlobal().find((x) => x && !x.arquivado && x.vistId && x.status === "PROGRAMADO" && (x.vistId === p.id && x.supervisao === sup || vistDupKey(x) === k)); if (ja) return ja.id; } catch (e) {}
+    { const dp = typeof dupServ === "function" ? dupServ({ processo: [p.processo, p.ged, p.ped].filter(Boolean).join(" "), bairro: String(p.setor || ""), logradouro: String(p.endereco || "") }) : null; if (dp) throw new Error(dupServMsg(dp) + " Se for outro serviço, fale com o gerente."); }
     const r = R(p), so = (typeof supOf === "function" && supOf(sup)) || {}, dt = typeof vistDiaProg === "function" ? vistDiaProg(sup) : hoje(), sis = sistemaDe(p), os = sis === "INTRANET";
     const q = {}; if (+p.qtd_poda) q["30.2.1"] = +p.qtd_poda; if (+p.qtd_extirpacao) q["31.1.1"] = +p.qtd_extirpacao;
     const end = String(p.endereco || "").toUpperCase(), bai = String(p.setor || "").toUpperCase(), agora = new Date().toISOString();
@@ -7284,7 +7306,7 @@ function montar(root) {
     if (ds.urbnaox) { if (!podeUrbMarcar()) return; if (await gravar([ds.urbnaox], { urb_nao: null })) { S.proc = todosProc(); _idx = null; render(); toast("Desfeito: voltou para cadastrar no Urbantrim"); } return; }
     if (ds.urbok) { if (await gravar([ds.urbok], { urb_cad: { por: usuario(), uid: meuId(), em: new Date().toISOString() } })) { S.proc = todosProc(); _idx = null; render(); toast("Marcado como cadastrado no Urbantrim"); } return; }
     if (ds.evenviar) { const id = ds.evenviar, sel = root.querySelector("#vp-ev-" + cssId(id)), sup = sel ? sel.value : ""; if (!sup) { toast("Escolha a supervisão"); return; }
-      { const pp = S.proc.find((q) => q.id === id); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode trocar a supervisão"); return; } }
+      { const pp = S.proc.find((q) => q.id === id); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + ", o gerente ou o administrador podem trocar a supervisão"); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).precisa_parecer) { toast("Sem parecer técnico (AMMA): não vai para execução, vai para dar baixa no sistema (e no Urbantrim, se estiver registrado). Dê baixa com o relatório ou altere a vistoria quando o parecer sair."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && R(pp).urb_nao) { toast("Marcado como \"Não vai pro Urbantrim\": não vai para execução, fica só para dar baixa no sistema. Desfaça para enviar."); return; } }
       { const pp = S.proc.find((q) => q.id === id); if (pp && !urbOk(pp)) { toast("Cadastre o processo no Urbantrim antes de enviar para execução"); return; } }
@@ -7293,9 +7315,9 @@ function montar(root) {
       const pp = S.proc.find((q) => q.id === id), progAnt = ((R(pp) || {}).envio || {}).progId; let progId = "";
       try { if (progAnt) await vistProgCancelar(progAnt); progId = await vistProgCriar(pp, sup); } catch (e) { toast("Não consegui cadastrar como serviço extra: " + (e && e.message || e)); return; }
       if (await gravar([id], { envio: { sup, em: new Date().toISOString(), por: usuario(), uid: meuId(), progId }, envio_fiscal: null, execucao: null })) { if (S.ev) delete S.ev[id]; toast("Enviado para o supervisor da " + supNome(sup) + ": ele escolhe o fiscal e envia a O.S"); } return; }
-    if (ds.evedit) { { const pp = S.proc.find((q) => q.id === ds.evedit); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode trocar a supervisão"); return; } } S.ev = S.ev || {}; S.ev[ds.evedit] = { edit: 1 }; render(); return; }
+    if (ds.evedit) { { const pp = S.proc.find((q) => q.id === ds.evedit); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + ", o gerente ou o administrador podem trocar a supervisão"); return; } } S.ev = S.ev || {}; S.ev[ds.evedit] = { edit: 1 }; render(); return; }
     if (ds.evx) { delete S.ev[ds.evx]; render(); return; }
-    if (ds.evcancel) { { const pp = S.proc.find((q) => q.id === ds.evcancel); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + " pode cancelar este envio"); return; } } if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para cancelar"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } { const pa = ((R(S.proc.find((q) => q.id === ds.evcancel)) || {}).envio || {}).progId; if (pa) await vistProgCancelar(pa); } if (await gravar([ds.evcancel], { envio: null, envio_fiscal: null })) toast("Envio cancelado"); return; }
+    if (ds.evcancel) { { const pp = S.proc.find((q) => q.id === ds.evcancel); if (pp && !envDono(pp)) { toast("Só " + ((R(pp).envio || {}).por || "quem enviou") + ", o gerente ou o administrador podem cancelar este envio"); return; } } if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para cancelar"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } { const pa = ((R(S.proc.find((q) => q.id === ds.evcancel)) || {}).envio || {}).progId; if (pa) await vistProgCancelar(pa); } if (await gravar([ds.evcancel], { envio: null, envio_fiscal: null })) toast("Envio cancelado"); return; }
     if (ds.exdesfaz) { if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Toque de novo para desfazer"; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ""; render(); } }, 4000); return; } if (await gravar([ds.exdesfaz], { execucao: null })) toast("Execução desfeita"); return; }
     if (ds.exabrir) { S.ex = S.ex || {}; S.ex[ds.exabrir] = exNovo(ds.exabrir); render(); return; }
     if (ds.fxtroca) { S.fx = S.fx || {}; S.fx[ds.fxtroca] = {}; render(); return; }
