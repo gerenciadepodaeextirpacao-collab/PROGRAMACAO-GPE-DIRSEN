@@ -3253,9 +3253,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.23u";
+const APP_VERSAO="2026.12.23v";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.23v", d:"23/12/2026", itens:["Vistoria – andamento: quando o serviço foi remarcado mais de uma vez, mostra quantas vezes e o motivo da ÚLTIMA remarcação (antes mostrava só o da primeira)"]},
   {v:"2026.12.23u", d:"23/12/2026", itens:["Vistoria – processo aberto (Enviado para execução): mostra só a situação de agora (remarcado, atrasado, com o fiscal, em execução…), sem o texto fixo “Aguardando o supervisor repassar ao fiscal” que confundia"]},
   {v:"2026.12.23t", d:"23/12/2026", itens:["Vistoria – Enviados: o andamento segue a remarcação – quando o fiscal deu não executado e o supervisor remarcou, mostra 🔁 remarcado (motivo) para o novo dia e o andamento do novo dia; serviço que era para um dia que passou e não foi enviado ao fiscal aparece como ⚠ atrasado"]},
   {v:"2026.12.23s", d:"23/12/2026", itens:["Vistoria – Resumo: ao abrir um processo da lista, o endereço não aparece mais repetido (fica só no alto da linha)"]},
@@ -6931,11 +6932,11 @@ function montar(root) {
   // 23/12/2026: em que pé está o serviço enviado: com o fiscal, EM EXECUÇÃO (START), finalizado
   function envFase(r) { try { const id = r && r.envio && r.envio.progId; if (!id) return null; let x = todosGlobal().find((y) => y.id === id); if (!x || x.arquivado) return null;
       // 23/12/2026: segue a remarcação (não executado → remarcado para outro dia): mostra o andamento do serviço remarcado
-      let rem = null; for (let i = 0; i < 8 && x.status === "NÃO" && x.remarcadaPara; i++) { const y = todosGlobal().find((z) => z.id === x.remarcadaPara); if (!y || y.arquivado) break; rem = rem || { de: x.data, mot: x.motivo || "" }; x = y; } const o = x.osDia, sv = (o && o.sv && o.sv[x.id]) || {};
+      let rem = null; for (let i = 0; i < 8 && x.status === "NÃO" && x.remarcadaPara; i++) { const y = todosGlobal().find((z) => z.id === x.remarcadaPara); if (!y || y.arquivado) break; rem = { de: x.data, mot: x.motivo || "", n: ((rem && rem.n) || 0) + 1 }; x = y; } // a última remarcação (motivo e dia) e quantas vezes const o = x.osDia, sv = (o && o.sv && o.sv[x.id]) || {};
       const hm = (e) => { if (!e) return ""; const d = new Date(e); return isNaN(d) ? "" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " às " + d.toTimeString().slice(0, 5); }; // 23/12/2026: dia e hora
       if (x.status === "SIM" || x.status === "PARCIAL") { const lb = [...(x.log || [])].reverse().find((l) => /baixa/i.test(l.acao || "")); return { k: "fim", t: "✔ baixa dada pelo supervisor" + (lb ? " " + hm(lb.em) : x.dataExec ? " · executado " + fDia(x.dataExec).slice(0, 5) : ""), c: "#15803d", b: "#dcfce7" }; }
       if (typeof eqtAguarda === "function" && eqtAguarda(x)) return { k: "eqt", t: "⚡ aguardando a Equatorial" + (x.equatorial && x.equatorial.em ? " desde " + hm(x.equatorial.em) : ""), c: "#92400e", b: "#fef3c7" };
-      const rt = rem ? "🔁 remarcado (" + (rem.mot || "não executado") + " em " + fDia(rem.de).slice(0, 5) + ") para " + fDia(x.data).slice(0, 5) + " · " : "";
+      const rt = rem ? "🔁 remarcado" + (rem.n > 1 ? " " + rem.n + "x" : "") + " (" + (rem.n > 1 ? "último: " : "") + (rem.mot || "não executado") + " em " + fDia(rem.de).slice(0, 5) + ") para " + fDia(x.data).slice(0, 5) + " · " : "";
       if (x.status === "NÃO") return { k: "nao", t: "✖ não executado em " + fDia(x.dataExec || x.data).slice(0, 5) + (x.motivo ? " · " + x.motivo : "") + " · sem nova data", c: "#b42318", b: "#fde2e0" };
       if (!o && typeof turnoAcabou === "function" && turnoAcabou(x.supervisao, x.data)) return { k: "atr", t: rt + "⚠ era para " + fDia(x.data).slice(0, 5) + " e não foi enviado ao fiscal – atrasado", c: "#9f1239", b: "#ffe4e6" };
       if (!o) return { k: "sup", t: rt + "⏳ supervisor ainda não repassou ao fiscal" + (rem ? " (dia " + fDia(x.data).slice(0, 5) + ")" : ""), c: "#57534e", b: "#f1f0ec" };
