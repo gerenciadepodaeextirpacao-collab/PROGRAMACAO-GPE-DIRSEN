@@ -3253,9 +3253,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.23g";
+const APP_VERSAO="2026.12.23h";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.23h", d:"23/12/2026", itens:["Minhas O.S (fiscal): botão ↩ Voltar o START (dei por engano) fica sempre visível enquanto o serviço está em execução – também depois de tirar foto (as fotos do fiscal desse serviço são apagadas, com aviso) e no START antigo da O.S inteira. Não volta se o relatório já foi assinado ou o serviço foi finalizado"]},
   {v:"2026.12.23g", d:"23/12/2026", itens:["Orçamento: corrigido – tocar em Salvar ou Salvar e baixar PDF logo depois de assinar apagava as assinaturas. Agora elas só saem se mudar o escopo, os itens, as quantidades ou os valores; e salvar não apaga a assinatura que outra pessoa fez enquanto a tela estava aberta"]},
   {v:"2026.12.23f", d:"23/12/2026", itens:["Relatório de serviço (PDF e Word): o campo FISCAL DE TURMA sai com o nome do fiscal que recebeu a O.S do serviço (ou quem tirou as fotos / deu a baixa em campo); se não houver, o fiscal cadastrado no serviço"]},
   {v:"2026.12.23e", d:"23/12/2026", itens:["Orçamento: assinatura eletrônica de quem fez o orçamento e do gerente (com a senha de entrar no app). Em ✏️ Abrir / editar aparece o quadro Assinaturas; o PDF sai com as duas assinaturas e o código verificador; a lista mostra o que falta assinar. Se o orçamento for alterado depois, as assinaturas saem e é preciso assinar de novo"]},
@@ -14418,12 +14419,18 @@ function svFimPerguntar(r,op){ return new Promise(res=>{ const pq=prevQ(r), its=
 // START dado por engano: o fiscal desfaz enquanto ainda não tirou nenhuma foto do serviço (03/12/2026)
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-svdesf]"); if(!b||!(ehFiscal()||supFisEu())) return;
   const rid=b.dataset.svdesf, g=fisOsGrupos(30).find(x=>x.rs.some(r=>r.id===rid)); if(!g) return toast("O.S não encontrada."); const r=g.rs.find(x=>x.id===rid), ant=svDe(g.os,r);
-  if(!ant.start||ant.fim) return; if(fotoSlots(r).some(x=>r.fotosFiscal?.[x.k]||r.relat?.midia?.[x.k])) return toast("Já tem foto deste serviço: o START não pode mais ser cancelado.");
-  if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Toque de novo para cancelar o START"; setTimeout(()=>{ if(b.isConnected&&b.dataset.arm==="1"){ b.dataset.arm=""; b.textContent="↩ Cancelar START"; } },5000); return; }
+  /* 23/12/2026: o fiscal volta o START dado por engano – também depois de tirar foto (as fotos do fiscal deste serviço são apagadas) e no START antigo da O.S inteira */
+  const osIni=!ant.start&&g.os.start&&!g.os.porServ; if(ant.fim||g.os.fim||(!ant.start&&!osIni)) return toast("Este serviço não está em execução.");
+  if(r.relat?.ass) return toast("O relatório deste serviço já foi assinado: o START não pode mais voltar.");
+  if(fotoSlots(r).some(x=>r.relat?.midia?.[x.k])) return toast("O supervisor já lançou fotos deste serviço no relatório: peça a ele para voltar.");
+  if(osIni&&g.rs.some(y=>svDe(g.os,y).fim)) return toast("Já tem serviço finalizado nesta O.S: o START da O.S não pode mais voltar.");
+  const temF=fotoSlots(r).some(x=>r.fotosFiscal?.[x.k]);
+  if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent=temF?"Toque de novo: volta o START e APAGA as fotos deste serviço":(osIni?"Toque de novo para voltar o START da O.S":"Toque de novo para voltar o START"); setTimeout(()=>{ if(b.isConnected&&b.dataset.arm==="1"){ b.dataset.arm=""; b.textContent="↩ Voltar o START (dei por engano)"; } },6000); return; }
   b.disabled=true; const nv={...ant}; delete nv.start; const sv={...(g.os.sv||{})}; if(Object.keys(nv).length) sv[rid]=nv; else delete sv[rid];
-  const patch={sv}; if(g.os.porServ&&!Object.values(sv).some(x=>x&&x.start)){ patch.start=null; patch.porServ=null; }
+  const patch={sv}; if(osIni||(g.os.porServ&&!Object.values(sv).some(x=>x&&x.start))){ patch.start=null; patch.porServ=null; }
+  if(temF){ const fr=todosGlobal().find(x=>x.id===rid)||r, ff={...(fr.fotosFiscal||{})}; fotoSlots(r).forEach(x=>delete ff[x.k]); const keep=fotoSlots(r).some(x=>ff[x.k]); const u={...fr}; delete u.id; delete u._fila; u.fotosFiscal=keep?ff:null; u.fotosFiscalApagadas=[...(fr.fotosFiscalApagadas||[]),{em:new Date().toISOString(),por:sessao.nome,fotos:fr.fotosFiscal}]; u._acao=`Fiscal voltou o START por engano: fotos do serviço apagadas`; const rs=await saveDoc(rid,u); if(rs!=="ok"&&rs!=="fila"){ b.disabled=false; return toast("Não foi possível salvar agora. Tente de novo."); } [r,fr].forEach(z=>{ z.fotosFiscal=u.fotosFiscal; z.fotosFiscalApagadas=u.fotosFiscalApagadas; }); }
   const end=`${r.bairro||""} — ${r.logradouro||""}`;
-  if(await fisOsAtualiza(g,patch,`Fiscal cancelou o START do serviço ${end} (dado por engano) – O.S nº ${g.os.num}`)) toast("START cancelado: o serviço voltou para aguardando o START."); else b.disabled=false; });
+  if(await fisOsAtualiza(g,patch,`Fiscal voltou o START do serviço ${end} (dado por engano)${temF?" – fotos do serviço apagadas":""} – O.S nº ${g.os.num}`)) toast("START voltado: o serviço está aguardando o START de novo."); else b.disabled=false; });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-svstart],[data-svfim]"); if(!b||!(ehFiscal()||supFisEu())) return;
   const rid=b.dataset.svstart||b.dataset.svfim, g=fisOsGrupos(30).find(x=>x.rs.some(r=>r.id===rid)); if(!g) return toast("O.S não encontrada."); const r=g.rs.find(x=>x.id===rid);
   const quem={por:sessao.nome,uid:sessao.id,em:new Date().toISOString()}, ant=svDe(g.os,r), end=`${r.bairro||""} — ${r.logradouro||""}`;
@@ -14661,7 +14668,7 @@ function fisOsCardSimples(g,GA,modoSup){ const o=g.os, d=g.rs[0]?.data||"", K=es
       else if(nf&&fp) mais.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver / refazer fotos"));
       if(!sv.cont) mais.push(LINK(`data-svcont="${esc(r.id)}"`,"⏭ Não vai terminar hoje"));
       mais.push(LINK(`data-eqtsin="${esc(r.id)}"`,"⚡ Precisa da Equatorial")); mais.push(LINK(`data-svfim="${esc(r.id)}" data-svja="1"`,"🔁 Já estava feito"));
-      if(sv.start&&!nf&&!r.relat?.ass) mais.push(LINK(`data-svdesf="${esc(r.id)}"`,"↩ Cancelar START (dei por engano)")); }
+      if(!o.fim&&!r.relat?.ass&&!SO.some(y=>r.relat?.midia?.[y.k])&&(sv.start||!g.rs.some(y=>svDe(o,y).fim))) lk.push(LINK(`data-svdesf="${esc(r.id)}"`,"↩ Voltar o START (dei por engano)")); }
     if(sv.fim&&S.length&&nf&&fotosFisPode(r)) lk.push(LINK(`data-fotfis="${esc(r.id)}"`,"📷 Ver as fotos"));
     return `<div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--line)">${cab}${fx}${bt}${lk.length||mais.length?`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${lk.concat(mais).join("")}</div>`:""}<details data-osdet="${esc(r.id)}"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:center"><span style="min-height:42px;display:inline-flex;align-items:center;border-radius:999px;background:var(--sunk,#eef1ec);color:var(--ink,#1d2a20);font:700 13.5px var(--body,Inter),sans-serif;padding:6px 18px">📋 Detalhes, fotos e mapa ▾</span></summary>${S.length?`<div data-osfotos="${esc(r.id)}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0"></div>`:""}${osSpecHtml(r)}</details></div>`; }).join("");
   const nT=g.rs.length, nOk=g.rs.filter(r=>svFeito(o,r)).length;
