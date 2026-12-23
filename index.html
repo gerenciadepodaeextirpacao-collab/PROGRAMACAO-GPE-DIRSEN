@@ -3253,9 +3253,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.23d";
+const APP_VERSAO="2026.12.23e";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.23e", d:"23/12/2026", itens:["Orçamento: assinatura eletrônica de quem fez o orçamento e do gerente (com a senha de entrar no app). Em ✏️ Abrir / editar aparece o quadro Assinaturas; o PDF sai com as duas assinaturas e o código verificador; a lista mostra o que falta assinar. Se o orçamento for alterado depois, as assinaturas saem e é preciso assinar de novo"]},
   {v:"2026.12.23d", d:"23/12/2026", itens:["Histórico de execução: o filtro de supervisões agora deixa marcar MAIS DE UMA poda (caixinhas), com \"Todas\" e \"Pronto\"; o PDF e a imagem de todos saem com as podas marcadas"]},
   {v:"2026.12.23c", d:"23/12/2026", itens:["Vistoria: processo já EXECUTADO ou FINALIZADO no Controle de processos aparece como executado (com a equipe, a data e a baixa) e não pode mais ser enviado para a turma – foi o que aconteceu com a O.S 1945722 (executada em 07/11 pela Poda III Noturno e mandada de novo em 16/12)","Nenhum processo já executado ou finalizado pode voltar para a vistoria (nem pelo gerente)"]},
   {v:"2026.12.23b", d:"23/12/2026", itens:["Serviços em etapas: as etapas aparecem na ordem dos dias (relatório, PDF, fotos do dia, assinaturas e a tela Serviços em etapas), numeradas 1, 2, 3… pela data"]},
@@ -11883,7 +11884,7 @@ function renderOrc(){
     return true; }).sort((a,b)=>ord==="val-"?orcTotal(b)-orcTotal(a):ord==="val+"?orcTotal(a)-orcTotal(b):ord==="num+"?(a.num||"").localeCompare(b.num||""):(b.num||"").localeCompare(a.num||""));
   const nFx=[de||ate,sv,v("orcSol"),gr,vl].filter(Boolean).length+(ord!=="num-"?1:0); const fxn=$("#orcFxN"); if(fxn) fxn.textContent=nFx?`· ${nFx} ativo${nFx>1?"s":""}`:"";
   const q=qs.length||nFx; const rs=$("#orcResumo"); if(rs) rs.innerHTML=orcs.length?`<b>${L.length}</b> de ${orcs.length} orçamento${orcs.length>1?"s":""}${L.length?` · total <b>${brl(L.reduce((a,o)=>a+orcTotal(o),0))}</b>`:""}`:"";
-  host.innerHTML=L.length?L.map(o=>`<div class="orccard"><button type="button" class="rec orcrec" data-orc="${esc(o.id)}"><div class="l1"><span class="when"><b>${esc(o.num||"")}</b> · ${fmtD(o.data)}</span><b class="orcv">${brl(orcTotal(o))}</b></div><div class="where">${esc(o.escopo||"")}</div><div class="nums">${o.exec?.dias?`${o.exec.dias} ${o.exec.dias>1?"dias":"dia"} · ${o.exec.serv||0} servidores · `:""}${esc(o.solicitante||"—")}${o.bairro?" · "+esc(o.bairro):o.local?" · "+esc(o.local):""} · ${(o.itens||[]).length} ${(o.itens||[]).length===1?"item":"itens"}</div></button><div class="orcbts"><button type="button" class="btn sec" data-orcpdf="${esc(o.id)}">📄 Baixar PDF</button><button type="button" class="btn sec" data-orc="${esc(o.id)}">✏️ Abrir / editar</button></div></div>`).join("")
+  host.innerHTML=L.length?L.map(o=>`<div class="orccard"><button type="button" class="rec orcrec" data-orc="${esc(o.id)}"><div class="l1"><span class="when"><b>${esc(o.num||"")}</b> · ${fmtD(o.data)}</span><b class="orcv">${brl(orcTotal(o))}</b></div><div class="where">${esc(o.escopo||"")}</div><div class="nums">${o.exec?.dias?`${o.exec.dias} ${o.exec.dias>1?"dias":"dia"} · ${o.exec.serv||0} servidores · `:""}${esc(o.solicitante||"—")}${o.bairro?" · "+esc(o.bairro):o.local?" · "+esc(o.local):""} · ${(o.itens||[]).length} ${(o.itens||[]).length===1?"item":"itens"}<br><span style="font-size:12px">${o.assResp?.em?"✅ responsável assinou":"⏳ falta assinatura do responsável"} · ${o.assGer?.em?"✅ gerente assinou":"⏳ falta assinatura do gerente"}</span></div></button><div class="orcbts"><button type="button" class="btn sec" data-orcpdf="${esc(o.id)}">📄 Baixar PDF</button><button type="button" class="btn sec" data-orc="${esc(o.id)}">✏️ Abrir / editar</button></div></div>`).join("")
     :`<div class="empty">${q?"Nenhum orçamento encontrado com essa busca ou filtros. Toque em Limpar filtros.":"Nenhum orçamento ainda. Toque em Novo orçamento."}</div>`;
 }
 document.addEventListener("click",e=>{ const p=e.target.closest("[data-orcpdf]"); if(p){ const o=orcs.find(x=>x.id===p.dataset.orcpdf); if(o) baixarFormPdf(p,orcDocHtml(o),`orcamento-${o.num}.pdf`,"Proposta orçamentária "+o.num); return; }
@@ -11921,9 +11922,32 @@ function orcDocHtml(o){
         <tr class="tot"><td>Servidores (equipe)</td><td class="c">${X.serv||"—"}</td></tr><tr class="tot"><td>Prazo para execução</td><td class="c">${X.dias?X.dias+(X.dias>1?" dias":" dia"):"—"}</td></tr></table>`; })()}
     <div class="info"><div><div>Emissão: <b>${fmtD(o.data)}</b></div><div>Validade da proposta: ${+o.validade||30} dias após a emissão (até ${fmtD(iso(vd))})</div></div><div class="tg">TOTAL GERAL:&nbsp;&nbsp; R$ ${nf2(orcTotal(o))}</div></div>
     ${o.nota?`<div class="nota"><b>Nota técnica:</b> ${esc(o.nota)}</div>`:`<div class="nota"><b>Nota técnica:</b></div>`}
-    <div class="ass"><div>Ass. Responsável pela Vistoria</div><b>${esc(o.resp?.nome||"")}</b><div>${esc(o.resp?.cargo||"")}</div><div>${o.resp?.reg?"Matrícula "+esc(matShow(o.resp.reg)):""}</div></div>
+    <div style="margin-top:auto;padding-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:28px;text-align:center;line-height:1.5">
+      <div>${o.assResp?.em?`<div style="font-size:10.5px;text-align:left;border:1px solid #9cc79a;background:#f1f8f0;border-radius:6px;padding:5px 7px;margin-bottom:6px">${esc(relAssTxt(o.assResp))}</div>`:""}<div style="border-top:1px solid #111;padding-top:5px">Responsável pela vistoria / orçamento</div><b>${esc(o.assResp?.nome||o.resp?.nome||"")}</b><div>${esc(o.assResp?.cargo||o.resp?.cargo||"")}</div><div>${(o.assResp?.mat||o.resp?.reg)?"Matrícula "+esc(matShow(o.assResp?.mat||o.resp?.reg)):""}</div></div>
+      <div>${o.assGer?.em?`<div style="font-size:10.5px;text-align:left;border:1px solid #9cc79a;background:#f1f8f0;border-radius:6px;padding:5px 7px;margin-bottom:6px">${esc(relAssTxt(o.assGer))}</div>`:""}<div style="border-top:1px solid #111;padding-top:5px">Gerente de Poda e Extirpação</div><b>${esc(o.assGer?.nome||"")}</b><div>${o.assGer?.mat?"Matrícula "+esc(matShow(o.assGer.mat)):""}</div></div></div>
   </div></div>`;
 }
+// 23/12/2026: ASSINATURAS DO ORÇAMENTO – quem fez o orçamento e o gerente assinam com a senha (a mesma de entrar no app)
+const orcEhAutor=o=>!!sessao&&(o.criadoPorUid?o.criadoPorUid===sessao.id:String(o.criadoPor||"").toUpperCase()===String(sessao.nome||"").toUpperCase());
+const orcEhGer=()=>!!sessao&&["gerencia","gerencia_op"].includes(sessao.perfil);
+function orcAssLinha(a,tit){ return a&&a.em?`<div style="border:1.5px solid #1f6b3a;background:#eef7ef;border-radius:10px;padding:8px 10px;font-size:13px">✅ <b>${tit}:</b> assinado por <b>${esc(a.nome)}</b> em ${esc(dataBR(a.em))} às ${esc(new Date(a.em).toTimeString().slice(0,5))} · código ${esc(a.cod||"")}</div>`:""; }
+function orcAssBloco(o){ const ar=o.assResp, ag=o.assGer;
+  const form=(k,tit)=>`<div style="border:1.5px dashed #eb6834;border-radius:10px;padding:8px 10px;display:grid;gap:6px"><b style="font-size:13.5px">✍ ${tit}</b><label class="f" style="margin:0">Senha (a mesma de entrar no app)<input type="password" id="oxAss${k}" autocomplete="new-password"></label><button type="button" class="btn pri" data-orcass="${k}" style="min-height:44px">✍ Assinar ${k==="R"?"como responsável pelo orçamento":"como gerente"}</button><small class="err" id="oxAssE${k}" hidden></small></div>`;
+  return `<div class="ckgrp">Assinaturas</div><div style="display:grid;gap:8px">
+    ${ar?.em?orcAssLinha(ar,"Responsável pelo orçamento"):orcEhAutor(o)?form("R","Assinar como responsável (quem fez o orçamento)"):`<div class="note" style="margin:0">⏳ Falta a assinatura de quem fez o orçamento${o.criadoPor?` (<b>${esc(o.criadoPor)}</b>)`:""}.</div>`}
+    ${ag?.em?orcAssLinha(ag,"Gerente"):orcEhGer()?form("G","Assinar como gerente"):`<div class="note" style="margin:0">⏳ Falta a assinatura do gerente.</div>`}
+    <small class="note" style="margin:0">Se o orçamento for alterado depois de assinado, as assinaturas saem e é preciso assinar de novo.</small></div>`; }
+async function orcAssinar(o,k,btn,o0){ const er=$("#oxAssE"+k), pw=$("#oxAss"+k)?.value||"", show=t=>{ if(er){ er.textContent=t; er.hidden=false; } };
+  if(k==="R"&&!orcEhAutor(o)) return show("Só quem fez o orçamento assina como responsável."); if(k==="G"&&!orcEhGer()) return show("Só o gerente assina como gerente.");
+  if(!pw) return show("Digite a sua senha."); btn.disabled=true; const t0=btn.textContent; btn.textContent="Conferindo…";
+  try{ if(!(await senhaAssOk(sessao.id,pw))){ btn.disabled=false; btn.textContent=t0; return show("Senha não confere."); }
+    const u=acesso?.[sessao.id]||sessao, em=new Date().toISOString(), a={uid:sessao.id,nome:sessao.nome||u.nome||"",cargo:k==="G"?"Gerente de Poda e Extirpação":(cargoNome(u)||"Responsável pelo orçamento"),mat:matFull(u),em};
+    a.cod=await codVerif({id:"orc-"+(o.id||o.num),num:o.num,total:orcTotal(o),uid:a.uid,em,k});
+    const ref=db.collection(ORC_COL).doc(o.id); let fr={}; try{ fr=(await ref.get()).data()||{}; }catch(e){}
+    const doc={...o,...fr,[k==="G"?"assGer":"assResp"]:a,log:[...((fr.log||o.log)||[]),{em,por:sessao.nome,acao:k==="G"?"Gerente assinou o orçamento":"Responsável assinou o orçamento"}].slice(-20)}; delete doc.id;
+    await ref.set(doc); Object.assign(o,doc); if(o0) o0[k==="G"?"assGer":"assResp"]=a; const i=orcs.findIndex(x=>x.id===o.id); if(i>=0) orcs[i]={...doc,id:o.id};
+    toast(k==="G"?"Orçamento assinado pelo gerente.":"Orçamento assinado."); const box=btn.closest("div[style*='dashed']"); if(box) box.outerHTML=orcAssLinha(a,k==="G"?"Gerente":"Responsável pelo orçamento");
+  }catch(e){ btn.disabled=false; btn.textContent=t0; show("Não foi possível assinar agora. Tente de novo."); } }
 function abrirOrc(o0){
   if(!podeOrc()) return;
   const novo=!o0, R=ls.get("gpe_orc_resp",{nome:sessao?.nome||"",cargo:cargoNome(acesso?.[sessao?.id]||sessao)||"",reg:matFull(acesso?.[sessao?.id]||{})||""});
@@ -11961,6 +11985,7 @@ function abrirOrc(o0){
     <div class="ckgrp">Responsável pela vistoria</div>
     <div class="row2"><label class="f">Nome<input id="oxRN" value="${esc(o.resp?.nome||"")}"></label><label class="f">Cargo<input id="oxRC" value="${esc(o.resp?.cargo||"")}" placeholder="Ex.: Gerente, Coordenador"></label></div>
     <label class="f">Matrícula<input id="oxRR" value="${esc(o.resp?.reg||"")}" placeholder="Ex.: 853852-02"></label>
+    ${novo?`<p class="note" style="margin:0">✍ Depois de salvar, quem fez o orçamento e o gerente assinam aqui.</p>`:orcAssBloco(o)}
     <div class="err" id="oxErr" hidden></div>
     <div class="actions" style="grid-template-columns:1fr 1fr;margin:0"><button type="button" class="btn pri" id="oxSalvar">Salvar</button><button type="button" class="btn sec" id="oxPdf">Salvar e baixar PDF</button></div>
     ${novo?"":`<button type="button" class="btn danger" id="oxDel" style="min-height:44px;font-size:14px">Excluir orçamento</button>`}
@@ -12006,11 +12031,14 @@ function abrirOrc(o0){
     if(f.length){ erro("Falta: "+f.join("; ")+"."); return false; }
     if(!db){ erro("Sem conexão com o banco."); return false; }
     ls.set("gpe_orc_resp",o.resp);
-    const agora=new Date().toISOString(), id=o.id||("orc_"+o.num), body={...o,total:orcTotal(o),em:o.em||agora,criadoPor:o.criadoPor||sessao.nome,log:[...(o.log||[]),{em:agora,por:sessao.nome,acao:novo&&!o.id?"Criou o orçamento":"Alterou o orçamento"}].slice(-20)}; delete body.id;
+    const agora=new Date().toISOString(), id=o.id||("orc_"+o.num);
+    { const chave=x=>JSON.stringify([x.escopo,x.itens,x.exec,x.nota,x.solicitante,x.processo,x.end,x.bairro,x.data,x.validade,orcTotal(x)]); if(o0&&(o0.assResp||o0.assGer)&&chave(o)!==chave(o0)){ delete o.assResp; delete o.assGer; o.log=[...(o.log||[]),{em:agora,por:sessao.nome,acao:"Assinaturas retiradas: o orçamento foi alterado (assinar de novo)"}]; } }
+    const body={...o,total:orcTotal(o),em:o.em||agora,criadoPor:o.criadoPor||sessao.nome,criadoPorUid:o.criadoPorUid||(o.criadoPor&&o.criadoPor!==sessao.nome?"":sessao.id),log:[...(o.log||[]),{em:agora,por:sessao.nome,acao:novo&&!o.id?"Criou o orçamento":"Alterou o orçamento"}].slice(-20)}; delete body.id;
     try{ await db.collection(ORC_COL).doc(id).set(body); o.id=id; toast("Orçamento "+o.num+" salvo."); return true; }
     catch(x){ erro(window.GPE_NETLIFY?"Não foi possível salvar. O banco (Supabase) ainda não aceita orçamentos: rode no SQL Editor do Supabase o comando que libera a coleção \"orcamentos\".":"Não foi possível salvar agora. Tente de novo."); return false; } };
   $("#oxSalvar").onclick=async()=>{ if(await salvar()) close(); };
   $("#oxPdf").onclick=async e=>{ if(!(await salvar())) return; await baixarFormPdf(e.currentTarget,orcDocHtml(o),`orcamento-${o.num}.pdf`,"Proposta orçamentária "+o.num); };
+  host.querySelectorAll("[data-orcass]").forEach(b=>b.onclick=()=>orcAssinar(o,b.dataset.orcass,b,o0));
   if($("#oxDel")) $("#oxDel").onclick=async e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Toque de novo para excluir"; return; }
     try{ await db.collection(ORC_COL).doc(o0.id).delete(); toast("Orçamento excluído."); close(); }catch(x){ erro("Não foi possível excluir agora."); } };
 }
