@@ -3253,9 +3253,11 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-orcper]")
   $("#orcDe").value=iso(de); $("#orcAte").value=hoje(); orcFxSalvar(); renderOrc(); });
 $("#orcLimpa").onclick=()=>{ ORC_FX.forEach(k=>$("#"+k).value=k==="orcOrd"?"num-":""); $("#orcBusca").value=""; orcFxSalvar(); renderOrc(); };
 /* ---------- atualizações do app (só gerente): versões + arquivos para GitHub / Netlify / AI Studio ---------- */
-const APP_VERSAO="2026.12.23e";
+const APP_VERSAO="2026.12.23g";
 try{ document.addEventListener("DOMContentLoaded",()=>{ const e=document.getElementById("verRod"); if(e) e.textContent="versão "+APP_VERSAO; }); const e0=document.getElementById("verRod"); if(e0) e0.textContent="versão "+APP_VERSAO; }catch(e){}
 const VERSOES=[
+  {v:"2026.12.23g", d:"23/12/2026", itens:["Orçamento: corrigido – tocar em Salvar ou Salvar e baixar PDF logo depois de assinar apagava as assinaturas. Agora elas só saem se mudar o escopo, os itens, as quantidades ou os valores; e salvar não apaga a assinatura que outra pessoa fez enquanto a tela estava aberta"]},
+  {v:"2026.12.23f", d:"23/12/2026", itens:["Relatório de serviço (PDF e Word): o campo FISCAL DE TURMA sai com o nome do fiscal que recebeu a O.S do serviço (ou quem tirou as fotos / deu a baixa em campo); se não houver, o fiscal cadastrado no serviço"]},
   {v:"2026.12.23e", d:"23/12/2026", itens:["Orçamento: assinatura eletrônica de quem fez o orçamento e do gerente (com a senha de entrar no app). Em ✏️ Abrir / editar aparece o quadro Assinaturas; o PDF sai com as duas assinaturas e o código verificador; a lista mostra o que falta assinar. Se o orçamento for alterado depois, as assinaturas saem e é preciso assinar de novo"]},
   {v:"2026.12.23d", d:"23/12/2026", itens:["Histórico de execução: o filtro de supervisões agora deixa marcar MAIS DE UMA poda (caixinhas), com \"Todas\" e \"Pronto\"; o PDF e a imagem de todos saem com as podas marcadas"]},
   {v:"2026.12.23c", d:"23/12/2026", itens:["Vistoria: processo já EXECUTADO ou FINALIZADO no Controle de processos aparece como executado (com a equipe, a data e a baixa) e não pode mais ser enviado para a turma – foi o que aconteceu com a O.S 1945722 (executada em 07/11 pela Poda III Noturno e mandada de novo em 16/12)","Nenhum processo já executado ou finalizado pode voltar para a vistoria (nem pelo gerente)"]},
@@ -3792,6 +3794,8 @@ function wmCanvas(cv){ try{ if(!cv||cv.__wm||!WM_IMG.complete||!WM_IMG.naturalWi
 // toda imagem PNG gerada pelo app (relatórios, listas, gráficos, avisos) sai com a marca; fotos (JPEG) ficam como estão
 { const tb=HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob=function(cb,tipo,q){ if(tipo==="image/png") wmCanvas(this); return tb.call(this,cb,tipo,q); }; }
 function wmPdf(pdf){ try{ const n=pdf.internal.getNumberOfPages(), w=120, h=w*WM_RAZ; for(let i=1;i<=n;i++){ pdf.setPage(i); let gs=false; try{ pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({opacity:WM_OPA})); gs=true; }catch(e){} if(!gs) continue; pdf.addImage(LOGO_WM,"PNG",(210-w)/2,(297-h)/2,w,h,"gpewm","FAST"); pdf.restoreGraphicsState(); } }catch(e){} }
+// 23/12/2026: fiscal de turma no relatório = o fiscal que recebeu a O.S do serviço (ou quem tirou as fotos / deu a baixa em campo); se não tiver, o fiscal cadastrado no serviço
+const relFiscal=r=>{ if(!r) return ""; const o=r.osDia||(Array.isArray(r.osAnt)&&r.osAnt.length?r.osAnt[r.osAnt.length-1]:null)||{}; const m=(o.membros||[]).find(x=>/FISCAL/i.test(x.funcao||"")); return String(o.fiscal?.nome||m?.nome||r.baixaFiscal?.por||r.fotosFiscal?.por||r.fiscal||"").toUpperCase().trim(); };
 const relAssTxt=a=>a&&a.em?`Documento assinado eletronicamente por ${a.nome}, ${a.cargo||"Supervisor"}, em ${dataBR(a.em)}, às ${new Date(a.em).toTimeString().slice(0,5)}, mediante senha pessoal de assinatura (matrícula ${matShow(a.mat)||"—"}) no sistema GPE Gestão – COMURG. Código verificador: ${a.cod||"—"}.`:"";
 const morTxt=r=>"Serviço não executado: o proprietário/morador não autorizou a execução.";
 const morObs=r=>`O proprietário/morador${r.termoResp?.morador?.nome?" ("+r.termoResp.morador.nome+")":""} não aceitou a execução do serviço, conforme Termo de Responsabilidade${r.termoResp?.num?" nº "+r.termoResp.num:""} assinado (anexo).`+(r.obs&&!/Morador não autorizou/i.test(r.obs)?" "+r.obs:"");
@@ -3838,7 +3842,7 @@ function relDocHtml0(r){ const R={...(r.relat||{}),midia:relMid(r)}, q=relQtd(r)
   <table><tr><td colspan="3" class="tit">RELATÓRIO DE SERVIÇO</td></tr>
    ${(()=>{ const I=relId(r); return `<tr class="pr"><td colspan="3"><span style="display:inline-block;width:40%">${esc(I.lbl)}: <span style="font-weight:400">${v(I.num)}</span></span><span style="display:inline-block;width:25%">PED Nº: <span style="font-weight:400">${v(I.ped)}</span></span>PARECER TÉCNICO Nº: <span style="font-weight:400">${v(I.par)}</span></td></tr>`; })()}
    <tr><td class="k">EQUIPE:</td><td colspan="2" class="c">${esc(r._eqTxt||relEquipe(r))}</td></tr>
-   <tr><td class="k">FISCAL DE TURMA:</td><td colspan="2" class="c">${esc(r.fiscal||"")}</td></tr>
+   <tr><td class="k">FISCAL DE TURMA:</td><td colspan="2" class="c">${esc(relFiscal(r))}</td></tr>
    <tr><td class="k">SOLICITANTE SERVIÇO:</td><td colspan="2"><b>Nome:</b> ${v(R.solicitante||r.solicitante)}</td></tr>
    <tr><td class="k">LOCAL DO SERVIÇO:</td><td colspan="2">${esc([r.bairro,r.logradouro].filter(Boolean).join(" — "))}</td></tr>
    ${(()=>{ // só os itens que tiveram quantidade executada (poupa espaço na folha)
@@ -3903,7 +3907,7 @@ async function relDocx(r,btn){
     let x=await zip.file("word/document.xml").async("string"), rels=await zip.file("word/_rels/document.xml.rels").async("string");
     const naoExec=moR?morTxt(r):jaR?jaTxt(r)+".":r.status==="NÃO"?(r.outraEquipe?outraTxt(r)+".":`Serviço não executado. Motivo: ${r.motivo||"—"}${r.proxData?` · remarcado para ${fmtD(r.proxData)}`:""}`):morParc(r)?`Executado: ${qtdTxtPlano(execQ(r))||"—"}. Não executado por recusa do proprietário/morador${r.termoResp?.morador?.nome?" ("+r.termoResp.morador.nome+")":""}: ${qtdTxtPlano(r.qtdRemarcada||r.termoResp?.parcial?.falta||{})||r.termoResp?.parcial?.txt||"—"}, conforme Termo de Responsabilidade${r.termoResp?.num?" nº "+r.termoResp.num:""} (anexo), que se refere somente a essa parte.`:r.status==="PARCIAL"?`Executado parcialmente. Faltou: ${qtdTxtPlano(r.qtdRemarcada||{})||"—"}. Motivo: ${r.motivo||"—"}${r.proxData?` · restante remarcado para ${fmtD(r.proxData)}`:""}`:"";
     const V={PROCLBL:relId(r).lbl,PROC:relId(r).num+"   ·   PED Nº: "+(relId(r).ped||"—"),PARECER:relId(r).par,EQUIPE:relEquipe(r),SOLIC:R.solicitante||r.solicitante||"",LOCAL:[r.bairro,r.logradouro].filter(Boolean).join(" — "),
-      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:moR?morObs(r):(r.obs||""),FISCAL:r.fiscal||"",SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:matShow(R.matricula)||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
+      ARV:R.arvore||"",GALHO:R.galho||"",NAOEXEC:naoExec,OBS:moR?morObs(r):(r.obs||""),FISCAL:relFiscal(r),SUPNOME:R.ass?.nome||nomeSupDe(r.supervisao)||"",ASSIN:R.ass?.em?relAssTxt(R.ass):"Relatório ainda sem assinatura eletrônica do supervisor.",MAT:matShow(R.matricula)||"",VIST:R.vistoria?fmtD(R.vistoria):"",EXEC:relExecTxt(r)};
     ITENS.forEach((it,i)=>V["Q"+(i+1)]=+q[it.c]?String(q[it.c]).replace(".",","):"");
     // Word também só com os itens que tiveram quantidade (poupa espaço)
     { const vaz=k=>{ const t=String(V[k]||"").trim(); return !t||t==="0"; };
@@ -12032,7 +12036,11 @@ function abrirOrc(o0){
     if(!db){ erro("Sem conexão com o banco."); return false; }
     ls.set("gpe_orc_resp",o.resp);
     const agora=new Date().toISOString(), id=o.id||("orc_"+o.num);
-    { const chave=x=>JSON.stringify([x.escopo,x.itens,x.exec,x.nota,x.solicitante,x.processo,x.end,x.bairro,x.data,x.validade,orcTotal(x)]); if(o0&&(o0.assResp||o0.assGer)&&chave(o)!==chave(o0)){ delete o.assResp; delete o.assGer; o.log=[...(o.log||[]),{em:agora,por:sessao.nome,acao:"Assinaturas retiradas: o orçamento foi alterado (assinar de novo)"}]; } }
+    { /* 23/12/2026: as assinaturas só saem quando muda o que foi assinado (escopo, itens, quantidades, valores, total); salvar ou baixar o PDF sem mudar isso mantém as assinaturas – e não apaga a assinatura que outra pessoa fez enquanto a tela estava aberta */
+      let fr=null; if(o.id){ try{ fr=(await db.collection(ORC_COL).doc(o.id).get()).data()||null; }catch(e){} }
+      const base=fr||o0; if(base){ ["assResp","assGer"].forEach(k=>{ if(base[k]&&!o[k]) o[k]=base[k]; }); }
+      const chave=x=>JSON.stringify([String(x.escopo||"").trim(),(x.itens||[]).map(i=>[i.c||"",String(i.d||"").trim(),i.u||"",+i.q||0,+i.p||0]),Math.round(orcTotal(x)*100)]);
+      if(base&&(o.assResp||o.assGer)&&chave(o)!==chave(base)){ delete o.assResp; delete o.assGer; o.log=[...(o.log||[]),{em:agora,por:sessao.nome,acao:"Assinaturas retiradas: itens ou valores do orçamento foram alterados (assinar de novo)"}]; } }
     const body={...o,total:orcTotal(o),em:o.em||agora,criadoPor:o.criadoPor||sessao.nome,criadoPorUid:o.criadoPorUid||(o.criadoPor&&o.criadoPor!==sessao.nome?"":sessao.id),log:[...(o.log||[]),{em:agora,por:sessao.nome,acao:novo&&!o.id?"Criou o orçamento":"Alterou o orçamento"}].slice(-20)}; delete body.id;
     try{ await db.collection(ORC_COL).doc(id).set(body); o.id=id; toast("Orçamento "+o.num+" salvo."); return true; }
     catch(x){ erro(window.GPE_NETLIFY?"Não foi possível salvar. O banco (Supabase) ainda não aceita orçamentos: rode no SQL Editor do Supabase o comando que libera a coleção \"orcamentos\".":"Não foi possível salvar agora. Tente de novo."); return false; } };
